@@ -130,9 +130,12 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - The Filter response display's dot drags on both looks, like the
   Retro Synth guide's: sideways for Cutoff, up and down for Resonance
   (`FilterVisualizer.tsx`; it sits on the curve at the cutoff). Shared
-  mouse/touch drag helper is `dragUtils.ts`.
-- The app opens on the Modern Synth everywhere (Learn, Playground,
-  Challenges); the header button still switches to Vintage.
+  mouse/touch drag helper is `dragUtils.ts`. Learn's Resonance step
+  points students to it. Mouse and touch only; no keyboard control
+  (fine, the knobs beside it cover that).
+- The app opens on the Modern Synth. If a student switches to Vintage
+  with the header button, it stays that way across Learn, Playground
+  and Challenges.
 - Touch screens must clearly separate swipe-to-scroll from
   touch-and-drag on knobs. A touch that starts on a knob dial or slider
   track turns it and never scrolls (`touch-none` on just those parts);
@@ -140,8 +143,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   readout, scrolls the page.
 
 ## Open items (check the repo first)
-- `npm run lint` has 5 type errors in `App.tsx` (restored-progress
-  parsing, around line 273). The app still builds.
+- `npm run lint` has 8 type errors in `App.tsx`, all where restored
+  tasks are merged with this visit's (`handleRestoreSaved` and
+  `handleRestore`, around lines 400-450: tasks come back typed
+  `unknown`). The app still builds.
 - Leftover Google AI Studio scaffolding that the app doesn't use:
   `@google/genai`, `express`, `dotenv`, `tsx` in package.json; the
   package name "react-example"; `.env.example` (Gemini key);

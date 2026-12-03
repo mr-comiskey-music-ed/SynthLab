@@ -164,12 +164,13 @@ export const LEARN_STEPS: LearnStep[] = [
     what:
       'Resonance boosts the frequencies right at the Cutoff, adding a peak. A little gives a vocal, “wah” quality. A lot makes a sharp whistle that follows wherever the Cutoff goes.',
     listen: 'A ringing, whistly peak riding on top of the sound.',
+    scope: 'Watch the Filter response display: Resonance is the bump on the curve at the Cutoff. You can also grab the dot on the curve and drag it: sideways moves the Cutoff, up and down sets the Resonance.',
     start: { filterCutoff: 1000 },
     phrase: [one('G2', 1.0), one('D3', 1.0, 1.1)],
     missions: [
       { text: 'Turn {res} up to 8 or more.', check: (p) => p.filterResonance >= 8 },
       {
-        text: 'Keep it high and move Cutoff to a new spot: below 500 Hz or above 2,500 Hz.',
+        text: 'Keep it high and move Cutoff to a new spot: below 500 Hz or above 2,500 Hz. Try dragging the dot sideways to sweep it.',
         check: (p) => p.filterResonance >= 8 && (p.filterCutoff <= 500 || p.filterCutoff >= 2500),
       },
     ],

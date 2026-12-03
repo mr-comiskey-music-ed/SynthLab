@@ -122,11 +122,6 @@ export default function App() {
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
-  // The app starts on the Modern Synth; Challenges always open on it.
-  useEffect(() => {
-    if (activeMode === 'challenges') setTheme('hardware-bench');
-  }, [activeMode]);
-
   // A guide panel's extra hardware (HPF, Sub-Osc, Chorus, two LFOs...) is only on while that guide is open.
   const stPatchRef = useRef(stPatch);
   stPatchRef.current = stPatch;
