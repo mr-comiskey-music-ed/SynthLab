@@ -60,6 +60,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   answers are rebuilt from the saved score (100 = picked the right tone).
 - Learn has 9 steps with labeled step buttons. Once finished, it is
   freely navigable and ends with "Review steps" and "Go to Challenges".
+- Learn and guide missions tick only when a note starts with the right
+  settings (not when a slider reaches them), in order. A mission whose
+  setting is already at the target by default is too easy: set the
+  step's `start` so students have to move it.
 - Synth guides: optional, ungraded extras that map SynthLab onto the
   DAW synths students use, deliberately kept out of the main path. One
   shared screen (`ModeGuide.tsx`) runs each guide from a `GuideDef`
