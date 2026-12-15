@@ -1,18 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { X, Link2, Copy, Check } from 'lucide-react';
+import { Link2, Copy, Check } from 'lucide-react';
 import { ALL_TASKS, TASK_CATEGORIES } from '../utils/taskCatalog';
 import { copyText } from '../utils/copyText';
-
-interface AssignmentLinkBuilderProps {
-  onClose: () => void;
-}
 
 /**
  * Teacher tool: pick tasks, get a link to post in Google Classroom.
  * Students who open the link are graded only on the picked tasks.
  * The link just carries the task list; nothing is stored anywhere.
+ * Shown inline inside the Grade Report's Teacher Tools (no pop-up).
  */
-export const AssignmentLinkBuilder: React.FC<AssignmentLinkBuilderProps> = ({ onClose }) => {
+export const AssignmentLinkBuilder: React.FC = () => {
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<'idle' | 'copied' | 'manual'>('idle');
@@ -61,26 +58,18 @@ export const AssignmentLinkBuilder: React.FC<AssignmentLinkBuilderProps> = ({ on
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="w-full max-w-3xl rounded-2xl bg-slate-950 border-2 border-amber-500/40 p-5 shadow-2xl text-slate-100 font-mono flex flex-col max-h-[92vh]">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400">
-              <Link2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white">Make an Assignment Link</h3>
-              <p className="text-[11px] text-slate-400">
-                Pick the tasks to grade. Students who open the link are graded only on these.
-              </p>
-            </div>
+    <section aria-labelledby="assignment-link-title" className="rounded-xl border border-white/10 bg-black/30 p-4 text-slate-100 font-mono">
+        <div className="flex items-center gap-2.5 border-b border-white/10 pb-3 mb-4">
+          <Link2 className="w-4 h-4 text-slate-300 shrink-0" />
+          <div>
+            <h4 id="assignment-link-title" className="text-sm font-bold text-white">Make an Assignment Link</h4>
+            <p className="text-[11px] text-slate-400">
+              Pick the tasks to grade. Students who open the link are graded only on these.
+            </p>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto pr-1 min-h-0 text-xs">
+        <div className="space-y-4 text-xs">
           <label className="block">
             <span className="block text-slate-300 font-semibold mb-1.5">Assignment name (shows in the gradebook):</span>
             <input
@@ -88,7 +77,7 @@ export const AssignmentLinkBuilder: React.FC<AssignmentLinkBuilderProps> = ({ on
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Filters-Week-6"
-              className="w-full sm:w-80 px-3 py-2 rounded-lg bg-black/50 text-amber-300 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-amber-400"
+              className="w-full sm:w-80 px-3 py-2 rounded-lg bg-black/50 text-slate-100 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
           </label>
 
@@ -98,8 +87,8 @@ export const AssignmentLinkBuilder: React.FC<AssignmentLinkBuilderProps> = ({ on
             return (
               <div key={cat} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-amber-300">
-                    {cat} <span className="text-slate-500 font-normal">({n}/{tasks.length})</span>
+                  <span className="font-bold text-slate-100">
+                    {cat} <span className="text-slate-400 font-normal">({n}/{tasks.length})</span>
                   </span>
                   <span className="flex gap-1.5">
                     <button type="button" onClick={() => setCategory(cat, true)} className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">
@@ -113,7 +102,7 @@ export const AssignmentLinkBuilder: React.FC<AssignmentLinkBuilderProps> = ({ on
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                   {tasks.map((t) => (
                     <label key={t.id} className="flex items-start gap-2 px-2 py-1 rounded hover:bg-white/5 cursor-pointer text-[11px] text-slate-200">
-                      <input type="checkbox" checked={picked.has(t.id)} onChange={() => toggle(t.id)} className="mt-0.5 accent-amber-500" />
+                      <input type="checkbox" checked={picked.has(t.id)} onChange={() => toggle(t.id)} className="mt-0.5 accent-slate-200" />
                       <span>{t.shortTitle}</span>
                     </label>
                   ))}
@@ -176,7 +165,7 @@ export const AssignmentLinkBuilder: React.FC<AssignmentLinkBuilderProps> = ({ on
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold uppercase flex items-center justify-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-bold uppercase flex items-center justify-center gap-1.5"
                 >
                   {copied === 'copied' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   {copied === 'copied' ? 'Link Copied!' : 'Copy Link'}
@@ -184,10 +173,9 @@ export const AssignmentLinkBuilder: React.FC<AssignmentLinkBuilderProps> = ({ on
               </div>
             </>
           ) : (
-            <p className="text-slate-500">Pick at least one task to make a link.</p>
+            <p className="text-slate-400">Pick at least one task to make a link.</p>
           )}
         </div>
-      </div>
-    </div>
+    </section>
   );
 };

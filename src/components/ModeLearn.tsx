@@ -43,15 +43,26 @@ const FlowStrip: React.FC<{ lit: FlowPart[] }> = ({ lit }) => {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const mk = { flow: `flow-arrow-${uid}`, on: `mod-arrow-on-${uid}`, off: `mod-arrow-off-${uid}` };
   const on = (p: FlowPart) => lit.includes(p);
+  // Lit parts take their synth section's color (the same four as the panel dots and the header bars):
+  // oscillators amber, filter red, envelopes green, LFO blue. The amp has no section, so it lights silver.
+  const SECTION: Record<FlowPart, string> = {
+    osc: '#f59e0b',
+    noise: '#f59e0b',
+    filter: '#ef4444',
+    filterEnv: '#10b981',
+    ampEnv: '#10b981',
+    lfo: '#3b82f6',
+    amp: '#e2e8f0',
+  };
   const box = (p: FlowPart) =>
     on(p)
-      ? { fill: '#fbbf24', stroke: '#fde68a', text: '#111827' }
+      ? { fill: SECTION[p], stroke: 'rgba(255,255,255,0.55)', text: '#0b0f17' }
       : { fill: 'rgba(0,0,0,0.4)', stroke: 'rgba(255,255,255,0.14)', text: '#94a3b8' };
   const FONT = "'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif";
   const Block: React.FC<{ part: FlowPart; x: number; y: number; w: number; h: number; label: string }> = ({ part, x, y, w, h, label }) => {
     const c = box(part);
     return (
-      <g style={on(part) ? { filter: 'drop-shadow(0 0 5px rgba(251,191,36,0.6))' } : undefined}>
+      <g style={on(part) ? { filter: `drop-shadow(0 1px 4px ${SECTION[part]}99)` } : undefined}>
         <rect x={x} y={y} width={w} height={h} rx={7} fill={c.fill} stroke={c.stroke} strokeWidth={1.5} />
         <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" fontSize={13} fontWeight={700} fill={c.text} fontFamily={FONT} letterSpacing="0.06em">
           {label}
@@ -59,8 +70,8 @@ const FlowStrip: React.FC<{ lit: FlowPart[] }> = ({ lit }) => {
       </g>
     );
   };
-  // A modulator's arrow glows cyan when that modulator is the lit one.
-  const mod = (p: FlowPart) => (on(p) ? '#22d3ee' : 'rgba(148,163,184,0.45)');
+  // A modulator's arrow takes its section color when that modulator is the lit one.
+  const mod = (p: FlowPart) => (on(p) ? SECTION[p] : 'rgba(148,163,184,0.45)');
   const sound = 'rgba(203,213,225,0.7)';
 
   return (
@@ -71,7 +82,7 @@ const FlowStrip: React.FC<{ lit: FlowPart[] }> = ({ lit }) => {
             <path d="M0 0 L8 4 L0 8 z" fill={sound} />
           </marker>
           <marker id={mk.on} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0 0 L8 4 L0 8 z" fill="#22d3ee" />
+            <path d="M0 0 L8 4 L0 8 z" fill="context-stroke" />
           </marker>
           <marker id={mk.off} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 0 L8 4 L0 8 z" fill="rgba(148,163,184,0.6)" />
@@ -245,7 +256,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
 
   if (finished) {
     return (
-      <div id="mode-learn-overlay" className="rounded-xl bg-gradient-to-r from-emerald-950/70 via-slate-900 to-indigo-950/70 p-5 border border-emerald-500/40 shadow-2xl text-slate-100">
+      <div id="mode-learn-overlay" className="rounded-xl bg-[#0f141c] p-5 border border-white/15 shadow-2xl text-slate-100">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <span className="text-[10px] font-mono tracking-widest text-emerald-300 uppercase font-bold">Walkthrough complete</span>
@@ -266,7 +277,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
             <button
               type="button"
               onClick={onGoToChallenges}
-              className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-mono font-bold uppercase flex items-center gap-1.5"
+              className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 text-xs font-mono font-bold uppercase flex items-center gap-1.5"
             >
               <Trophy className="w-4 h-4" /> Go to Challenges <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -321,15 +332,15 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
     return (
       <div key={i} className="min-w-0">
       {/* Header: step + flow strip */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-amber-500/20 pb-3 mb-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
         <div className="flex items-center gap-3">
-          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-amber-500 text-black font-bold text-sm shrink-0">{i + 1}</span>
+          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-950 font-bold text-sm shrink-0">{i + 1}</span>
           <div>
-            <span className="text-[10px] font-mono tracking-widest text-amber-300 uppercase font-bold">
+            <span className="text-[10px] font-mono tracking-widest text-slate-300 uppercase font-bold">
               Step {i + 1} of {LEARN_STEPS.length}
             </span>
             <h3 className="text-lg font-bold text-white leading-tight">{st.title}</h3>
-            <p className="text-[11px] font-mono text-amber-200/80 leading-snug mt-0.5">
+            <p className="text-[11px] font-mono text-slate-400 leading-snug mt-0.5">
               {st.flow.map((p) => CAPTIONS[p]).join('  ·  ')}
             </p>
           </div>
@@ -371,8 +382,8 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
             </div>
           )}
           {(st.extra === 'ampEnv' || st.extra === 'filterEnv') && (
-            <div className="p-2 rounded-lg bg-black/50 border border-amber-500/30 max-w-md">
-              <span className="text-[10px] font-mono text-amber-300 font-bold block mb-1 uppercase tracking-wide">
+            <div className="p-2 rounded-lg bg-black/50 border border-white/10 max-w-md">
+              <span className="text-[10px] font-mono text-slate-300 font-bold block mb-1 uppercase tracking-wide">
                 {st.extra === 'ampEnv' ? 'Your Amp EG' : 'Your Filter EG'}
               </span>
               <AdsrVisualizer
@@ -391,11 +402,11 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
         {/* Missions */}
         <div ref={missionsRef} className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider font-mono">Try it</span>
+            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono">Try it</span>
             <button
               type="button"
               onClick={showOnSynth}
-              className="text-[11px] font-mono text-amber-200/90 hover:text-amber-100 underline underline-offset-2 decoration-amber-400/50 flex items-center gap-1"
+              className="text-[11px] font-mono text-slate-300 hover:text-white underline underline-offset-2 decoration-slate-500 flex items-center gap-1"
             >
               Find it on the synth <ArrowDown className="w-3 h-3" />
             </button>
@@ -409,7 +420,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
                   {isDone ? (
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
                   ) : (
-                    <Circle className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-amber-400' : 'text-slate-600'}`} />
+                    <Circle className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-slate-200' : 'text-slate-600'}`} />
                   )}
                   <span>{fillKnobNames(m.text, theme)}</span>
                 </li>
@@ -422,7 +433,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               type="button"
               onClick={active ? listen : undefined}
               className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all ${
-                right ? 'bg-amber-400 hover:bg-amber-300 text-black animate-pulse' : 'bg-amber-500 hover:bg-amber-400 text-black'
+                right ? 'bg-slate-100 hover:bg-white text-slate-950 animate-pulse' : 'bg-slate-100 hover:bg-white text-slate-950'
               }`}
             >
               <Volume2 className="w-4 h-4" />
@@ -437,7 +448,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   };
 
   return (
-    <div ref={cardRef} id="mode-learn-overlay" className="rounded-xl bg-gradient-to-r from-amber-950/70 via-slate-900 to-indigo-950/70 p-4 border border-amber-500/40 shadow-2xl text-slate-100">
+    <div ref={cardRef} id="mode-learn-overlay" className="rounded-xl bg-[#0f141c] p-4 border border-white/15 shadow-2xl text-slate-100">
       {renderStep(stepIdx)}
 
       {/* Mission strip: pinned under the header while the student is down at the synth */}
@@ -450,17 +461,17 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
         inert={!stripShown}
         data-testid="learn-mission-strip"
       >
-        <div ref={stripRef} className="max-w-7xl mx-auto mt-1.5 rounded-lg border border-amber-500/50 bg-slate-950/95 backdrop-blur-md shadow-[0_6px_18px_rgba(0,0,0,0.5)] px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div ref={stripRef} className="max-w-7xl mx-auto mt-1.5 rounded-lg border border-white/20 bg-slate-950/95 backdrop-blur-md shadow-[0_6px_18px_rgba(0,0,0,0.5)] px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <button
             type="button"
             onClick={() => scrollUnderHeader(cardRef.current)}
             title="Back up to the lesson"
             className="flex items-center gap-2 shrink-0 text-left rounded hover:bg-white/5 -m-1 p-1"
           >
-            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-amber-500 text-black font-bold text-xs">{stepIdx + 1}</span>
+            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-950 font-bold text-xs">{stepIdx + 1}</span>
             <span className="text-xs font-bold text-white leading-tight">
               {step.title}
-              <span className="block text-[11px] font-mono font-normal text-amber-200/80">
+              <span className="block text-[11px] font-mono font-normal text-slate-400">
                 Lesson <ArrowUp className="inline w-3 h-3 -mt-0.5" />
               </span>
             </span>
@@ -470,7 +481,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
             {stepComplete ? (
               <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-400" />
             ) : (
-              <Circle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+              <Circle className="w-4 h-4 mt-0.5 shrink-0 text-slate-200" />
             )}
             <span className={stepComplete ? 'text-emerald-200' : 'text-slate-100'}>
               {stepComplete ? 'Step done!' : fillKnobNames(current.text, theme)}
@@ -481,12 +492,16 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
           </span>
 
           <span className="flex items-center gap-2 shrink-0">
-            {!stepComplete && right && <span className="hidden md:inline text-[11px] font-mono text-amber-200">Settings look right!</span>}
+            {!stepComplete && right && <span className="hidden md:inline text-[11px] font-mono text-emerald-300">Settings look right!</span>}
             <button
               type="button"
               onClick={listen}
-              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all text-black ${
-                right ? 'bg-amber-400 hover:bg-amber-300 animate-pulse' : 'bg-amber-500 hover:bg-amber-400'
+              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all ${
+                stepComplete
+                  ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15'
+                  : right
+                  ? 'bg-slate-100 hover:bg-white text-slate-950 animate-pulse'
+                  : 'bg-slate-100 hover:bg-white text-slate-950'
               }`}
             >
               <Volume2 className="w-4 h-4" />
@@ -496,7 +511,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               <button
                 type="button"
                 onClick={goNext}
-                className="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 text-black"
+                className="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 bg-slate-100 hover:bg-white text-slate-950"
               >
                 {isLast ? 'Finish' : 'Next Step'} <ChevronRight className="w-4 h-4" />
               </button>
@@ -520,7 +535,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               aria-current={current ? 'step' : undefined}
               className={`px-1.5 py-0.5 rounded text-[10px] font-mono leading-4 border flex items-center gap-1 transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
                 current
-                  ? 'bg-amber-400 text-black border-amber-300 font-bold'
+                  ? 'bg-slate-200 text-slate-950 border-white font-bold'
                   : complete
                   ? 'bg-emerald-500/10 text-emerald-200 border-emerald-500/40 hover:bg-emerald-500/20'
                   : 'bg-black/30 text-slate-300 border-white/10 hover:bg-white/10'
@@ -582,7 +597,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
           disabled={!canNext}
           onClick={goNext}
           className={`px-4 py-1.5 rounded font-bold flex items-center gap-1 transition-all ${
-            canNext ? 'bg-amber-400 hover:bg-amber-300 text-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+            canNext ? 'bg-slate-100 hover:bg-white text-slate-950' : 'bg-slate-800 text-slate-400 cursor-not-allowed'
           }`}
         >
           <span>{isLast ? 'Finish' : 'Next Step'}</span>

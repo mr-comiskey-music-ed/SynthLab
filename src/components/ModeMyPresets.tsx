@@ -147,9 +147,9 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
   const btn = 'px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs flex items-center gap-1.5 border border-white/10';
 
   return (
-    <div className="rounded-xl bg-gradient-to-r from-violet-950/40 via-slate-900 to-slate-900 border border-violet-500/30 p-4 shadow-xl">
+    <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
       <div className="border-b border-white/10 pb-3 mb-3">
-        <span className="text-[10px] font-mono text-violet-300 uppercase tracking-widest font-bold">
+        <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
           QUEST 3: MY PRESETS
           <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· build your own sounds. Your teacher listens to what you made.</span>
         </span>
@@ -165,7 +165,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
               type="button"
               onClick={() => selectSlot(s.id)}
               className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono flex items-center gap-2 border ${
-                s.id === activeId ? 'bg-violet-500 text-black font-bold border-violet-400' : 'bg-slate-800/80 text-slate-200 border-white/5 hover:bg-slate-700'
+                s.id === activeId ? 'bg-slate-200 text-slate-950 font-bold border-white' : 'bg-slate-800/80 text-slate-200 border-white/5 hover:bg-slate-700'
               }`}
             >
               {kindIcon(s)}
@@ -173,7 +173,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                 {s.title}
                 {saved[s.id]?.name && <span className={s.id === activeId ? 'text-black/70' : 'text-slate-400'}> · {saved[s.id].name}</span>}
               </span>
-              {saved[s.id] && <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${s.id === activeId ? 'text-black' : 'text-emerald-400'}`} />}
+              {saved[s.id] && <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${s.id === activeId ? 'text-slate-950' : 'text-emerald-400'}`} />}
             </button>
           ))}
           <p className="text-[10px] text-slate-500 font-mono pt-1">
@@ -333,7 +333,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                             st.step = i + 1;
                             refresh();
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 disabled:bg-slate-800 disabled:text-slate-500 text-black font-bold font-mono text-xs flex items-center gap-1"
+                          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 disabled:bg-slate-800 disabled:text-slate-400 font-bold font-mono text-xs flex items-center gap-1"
                         >
                           {i === adventure.steps.length - 1 ? 'Finish' : 'Next step'} <ArrowRight className="w-3.5 h-3.5" />
                         </button>
@@ -435,7 +435,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                   type="button"
                   onClick={save}
                   disabled={!ready || !nameOk}
-                  className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-bold font-mono text-xs uppercase flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed font-bold font-mono text-xs uppercase flex items-center gap-1.5"
                 >
                   {justSaved === slot.id ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
                   {savedWork ? 'Save Again' : 'Save Preset'}

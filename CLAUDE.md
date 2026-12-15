@@ -101,9 +101,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - Student Grade Report: one box per challenge, in app order, plus
   whether Learn was completed.
 - Teacher side is batch only: one paste box for a whole class (can be
-  a pasted Classroom page). It and the Assignment Link button sit behind
-  a closed "Teacher Tools" button at the bottom of the Grade Report tab
-  (opens by itself if codes are already pasted or a shared code fails). One compact line per student, with the
+  a pasted Classroom page). It and the Assignment Link builder (shown
+  inline, no pop-up) sit behind a closed "Teacher Tools" button at the
+  bottom of the Grade Report tab (opens by itself if codes are already
+  pasted or a shared code fails). One compact line per student, with the
   same per-quest boxes as the student report. Ear Training and Synth
   Doctor are shown separately, not as a "Main Grade". No
   individual-code check. Sound Design choices show in an expandable
@@ -134,6 +135,15 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   is labeled "EG Amount" on both; it has a subtle green ring always and
   a strong pulsing ring on the Learn Filter envelope step.
 - LFO rate stays in Hz.
+- Color: the four section colors (amber, red, green, blue) belong to the
+  synth sections only. The chrome around the synth is neutral: active
+  tabs are silver (`bg-slate-200 text-slate-950`), main action buttons
+  off-white (`bg-slate-100 hover:bg-white text-slate-950`), panels
+  `bg-[#0f141c] border-white/15`, no glow shadows. Learn's flow strip
+  lights each part in its section's color (amp in silver). Status colors
+  stay: green done/success, red error, amber "So close!"/warnings, yellow
+  hints. My Presets keeps violet and Sound Design fuchsia accents inside
+  their quests; Grade Report boxes still use per-quest colors.
 - The Filter response display's dot drags on both looks, like the
   Retro Synth guide's: sideways for Cutoff, up and down for Resonance
   (`FilterVisualizer.tsx`; it sits on the curve at the cutoff). Shared

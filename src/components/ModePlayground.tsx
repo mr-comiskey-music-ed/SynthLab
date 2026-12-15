@@ -157,11 +157,11 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
       {(() => {
         const active = savedPresets.find((p) => p.id === activePresetId);
         return active?.why ? (
-          <div className="rounded-xl bg-amber-500/5 border border-amber-500/25 px-3 py-2 text-xs text-slate-200 flex flex-wrap items-baseline gap-x-2">
-            <span className="font-mono font-bold text-amber-300">{active.name}:</span>
+          <div className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 text-xs text-slate-200 flex flex-wrap items-baseline gap-x-2">
+            <span className="font-mono font-bold text-white">{active.name}:</span>
             <span className="text-slate-300">{active.description}</span>
-            <span className="text-amber-100">
-              <b className="font-mono text-amber-300">What makes it work:</b> {active.why}
+            <span className="text-slate-200">
+              <b className="font-mono text-slate-100">What makes it work:</b> {active.why}
             </span>
           </div>
         ) : null;
@@ -170,7 +170,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
       <div className="rounded-xl bg-[#12151b] border border-[#2b3342] p-3 shadow-xl text-slate-100 flex flex-wrap items-center justify-between gap-3">
         {/* Left: Presets Selection */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Music className="w-4 h-4 text-amber-400" />
+          <Music className="w-4 h-4 text-slate-300" />
           <span className="text-xs font-mono font-bold text-slate-300">PRESETS:</span>
           <select
             value={activePresetId}
@@ -181,7 +181,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
                 onLoadPreset(p);
               }
             }}
-            className="px-2.5 py-1 text-xs rounded bg-slate-800 text-amber-300 border border-slate-700 font-mono focus:outline-none focus:ring-1 focus:ring-amber-400"
+            className="px-2.5 py-1 text-xs rounded bg-slate-800 text-slate-100 border border-slate-700 font-mono focus:outline-none focus:ring-2 focus:ring-slate-300"
           >
             {savedPresets.map((p) => (
               <option key={p.id} value={p.id}>
@@ -203,7 +203,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-amber-400" />
+                <Copy className="w-3.5 h-3.5 text-slate-300" />
                 <span>Copy Patch Code</span>
               </>
             )}
@@ -215,7 +215,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
             className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono flex items-center gap-1 border border-white/10 transition-colors"
             title="Paste and import patch base64 code"
           >
-            <Download className="w-3.5 h-3.5 text-amber-400" />
+            <Download className="w-3.5 h-3.5 text-slate-300" />
             <span>Paste & Import Patch Code</span>
           </button>
         </div>
@@ -267,7 +267,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
             onClick={onThemeToggle}
             className="px-3 py-1 rounded-lg text-xs font-mono font-bold uppercase transition-all border flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border-white/10"
           >
-            <Activity className="w-3.5 h-3.5 text-amber-400" />
+            <Activity className="w-3.5 h-3.5 text-slate-300" />
             Theme: {theme === 'studio-retro' ? 'Vintage Synth' : 'Modern Synth'}
           </button>
         </div>
@@ -278,7 +278,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
         id="playground-arpeggiator"
         className={`rounded-xl p-3 border transition-all ${
           arpEnabled
-            ? 'bg-gradient-to-r from-amber-950/40 via-[#181d24] to-emerald-950/40 border-amber-500/50 shadow-lg'
+            ? 'bg-[#161b23] border-white/25 shadow-lg'
             : 'bg-[#121419] border-[#252b36]'
         }`}
       >
@@ -290,7 +290,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
               onClick={() => updateArp({ enabled: !arpEnabled })}
               className={`px-3 py-1.5 rounded-lg font-mono text-xs font-bold uppercase transition-all flex items-center gap-2 ${
                 arpEnabled
-                  ? 'bg-amber-500 text-black shadow-[0_0_12px_#f59e0b]'
+                  ? 'bg-slate-200 text-slate-950'
                   : 'bg-slate-800 text-slate-400 hover:text-slate-200 border border-white/10'
               }`}
             >
@@ -308,14 +308,14 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
               max={240}
               value={bpm}
               onChange={(e) => updateArp({ bpm: Number(e.target.value) })}
-              className="w-14 px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-xs text-center border border-slate-700"
+              className="w-14 px-1.5 py-0.5 rounded bg-slate-800 text-slate-100 font-mono text-xs text-center border border-slate-700"
             />
             <span className="text-xs font-mono text-slate-400">BPM</span>
 
             <button
               type="button"
               onClick={handleTapTempo}
-              className="px-2 py-1 rounded bg-slate-800 hover:bg-amber-500 hover:text-black text-amber-300 text-xs font-mono font-bold transition-colors active:scale-95 ml-1 border border-amber-500/30"
+              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-200 hover:text-slate-950 text-slate-200 text-xs font-mono font-bold transition-colors active:scale-95 ml-1 border border-white/15"
             >
               TAP
             </button>
@@ -331,7 +331,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
                 onClick={() => updateArp({ division: div })}
                 className={`px-2 py-0.5 rounded text-xs font-mono font-bold uppercase transition-colors ${
                   division === div
-                    ? 'bg-amber-500 text-black'
+                    ? 'bg-slate-200 text-slate-950'
                     : 'bg-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -357,7 +357,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
                 onClick={() => updateArp({ direction: dir.value })}
                 className={`px-2 py-0.5 rounded text-xs font-mono font-bold uppercase transition-colors ${
                   direction === dir.value
-                    ? 'bg-amber-500 text-black'
+                    ? 'bg-slate-200 text-slate-950'
                     : 'bg-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >

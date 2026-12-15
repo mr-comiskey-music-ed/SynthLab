@@ -20,7 +20,6 @@ import {
   ListChecks,
   Headphones,
   Loader2,
-  Link2,
   Circle,
   RotateCcw,
   Wrench,
@@ -224,7 +223,6 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   const [checked, setChecked] = useState<DecodedSubmission | null>(null);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [patchLoaded, setPatchLoaded] = useState(false);
-  const [showLinkBuilder, setShowLinkBuilder] = useState(false);
   // Teacher tools stay closed so students see only their own report. They open on their own
   // when the teacher already has codes pasted (coming back from grading) or a shared code failed.
   const [teacherToolsOpen, setTeacherToolsOpen] = useState(() => !!batchText.trim() || !!sharedReport);
@@ -296,12 +294,12 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
 
   return (
     <div id="mode-teacher-panel" className="space-y-4 mb-4 max-w-6xl mx-auto">
-      <div className="rounded-xl bg-gradient-to-r from-slate-900 via-[#13161c] to-slate-900 border border-amber-500/40 p-6 shadow-xl">
+      <div className="rounded-xl bg-[#0f141c] border border-white/15 p-6 shadow-xl">
         <div className="space-y-4 border-b border-white/10 pb-4 mb-5">
           <div className="flex items-center gap-3">
-            <GraduationCap className="w-7 h-7 text-amber-400" />
+            <GraduationCap className="w-7 h-7 text-slate-200" />
             <div>
-              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
+              <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
                 STUDENT GRADE REPORT & SUBMISSION
               </span>
               <h3 className="text-lg font-bold text-white">Grade Report & Submission Code</h3>
@@ -322,7 +320,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               placeholder="e.g. Maya Lin"
               value={studentName}
               onChange={(e) => setStudentName(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg bg-black/50 text-amber-300 font-mono text-sm border border-slate-700 focus:outline-none focus:ring-1 focus:ring-amber-400"
+              className="w-full px-3 py-2.5 rounded-lg bg-black/50 text-slate-100 font-mono text-sm border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
           </div>
 
@@ -340,7 +338,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               type="button"
               onClick={handleLockSubmission}
               disabled={isLocking}
-              className="w-full py-2.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-black font-mono font-bold text-xs uppercase flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(245,158,11,0.3)] active:scale-95 transition-all"
+              className="w-full py-2.5 px-3 rounded-lg bg-slate-100 hover:bg-white text-slate-950 disabled:opacity-60 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               {isLocking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               {submission ? 'Update My Code' : 'Generate My Code'}
@@ -401,13 +399,13 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 setRestoreMsg(null);
               }}
               placeholder="Paste the code you made last time..."
-              className="flex-1 min-w-0 px-3 py-1.5 rounded bg-black/70 text-slate-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-1 focus:ring-amber-400 resize-y"
+              className="flex-1 min-w-0 px-3 py-1.5 rounded bg-black/70 text-slate-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-y"
             />
             <button
               type="button"
               onClick={handleRestore}
               disabled={!restoreText.trim() || isRestoring}
-              className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-amber-500/40 text-amber-300 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1 sm:self-end"
+              className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-white/15 text-slate-200 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1 sm:self-end"
             >
               {isRestoring ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
               Restore
@@ -457,7 +455,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 <button
                   type="button"
                   onClick={handleCopySubmissionCode}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-xs uppercase flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(16,185,129,0.3)] active:scale-95 transition-all flex-shrink-0"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold text-xs uppercase flex items-center justify-center gap-2 active:scale-95 transition-all flex-shrink-0"
                 >
                   {copyState === 'copied' ? (
                     <>
@@ -497,7 +495,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           <div id="teacher-tools-panel" className="space-y-2">
           <div className="flex flex-col lg:flex-row lg:items-stretch gap-2">
             <div className="flex-1 min-w-0">
-              <label htmlFor="batch-codes" className="block text-xs font-mono text-amber-400 font-bold mb-1">
+              <label htmlFor="batch-codes" className="block text-xs font-mono text-slate-200 font-bold mb-1">
                 Grade a Class
               </label>
               <textarea
@@ -506,7 +504,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 value={batchText}
                 onChange={(e) => onBatchTextChange(e.target.value)}
                 placeholder="Paste your students' codes here: one per line, or a whole column copied from Google Classroom or a spreadsheet..."
-                className="w-full px-3 py-1.5 rounded bg-black/70 text-slate-100 font-mono text-xs border border-amber-500/30 focus:outline-none focus:ring-1 focus:ring-amber-400 resize-y"
+                className="w-full px-3 py-1.5 rounded bg-black/70 text-slate-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-y"
               />
             </div>
             <div className="flex lg:flex-col gap-2 lg:justify-end shrink-0">
@@ -514,18 +512,10 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 type="button"
                 onClick={onGradeBatch}
                 disabled={!batchText.trim()}
-                className="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-mono font-bold text-xs uppercase flex items-center justify-center gap-1"
+                className="px-3 py-1.5 rounded bg-slate-100 hover:bg-white text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed font-mono font-bold text-xs uppercase flex items-center justify-center gap-1"
               >
                 <ListChecks className="w-3.5 h-3.5" />
                 Grade Class
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowLinkBuilder(true)}
-                className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1"
-              >
-                <Link2 className="w-3.5 h-3.5" />
-                Assignment Link
               </button>
             </div>
           </div>
@@ -535,24 +525,24 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               <span>{verificationError}</span>
             </div>
           )}
+          <AssignmentLinkBuilder />
           </div>
           )}
         </div>
       </div>
 
-      {showLinkBuilder && <AssignmentLinkBuilder onClose={() => setShowLinkBuilder(false)} />}
 
       {/* Checked student's report */}
       {checkedSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-950 border-2 border-amber-500/50 p-6 shadow-2xl text-slate-100 space-y-5">
+          <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-950 border-2 border-white/15 p-6 shadow-2xl text-slate-100 space-y-5">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400">
+                <div className="p-2 rounded-xl bg-white/10 border border-white/15 text-slate-100">
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
+                  <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
                     VERIFIED GRADE REPORT
                   </span>
                   <h3 className="text-lg font-bold text-white">Subtractive Synthesis Lab</h3>
@@ -570,7 +560,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
             <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-slate-900/80 border border-white/10 font-mono text-xs">
               <div>
                 <span className="text-slate-400 block mb-0.5">Student Name:</span>
-                <strong className="text-amber-300 text-sm">{checkedSub.studentName}</strong>
+                <strong className="text-white text-sm">{checkedSub.studentName}</strong>
                 {checkedSub.timestamp > 0 && (
                   <span className="block text-[10px] text-slate-500 mt-0.5">Submitted {formatDate(checkedSub.timestamp)}</span>
                 )}
@@ -604,7 +594,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                   onLoadParams(checked.patchParams!);
                   setPatchLoaded(true);
                 }}
-                className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-xs uppercase flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1.5"
               >
                 {patchLoaded ? <Check className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}
                 {patchLoaded ? 'Patch loaded on the synth' : 'Load their current patch onto the synth'}
