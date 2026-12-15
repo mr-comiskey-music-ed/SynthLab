@@ -158,10 +158,10 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
         const active = savedPresets.find((p) => p.id === activePresetId);
         return active?.why ? (
           <div className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 text-xs text-slate-200 flex flex-wrap items-baseline gap-x-2">
-            <span className="font-mono font-bold text-white">{active.name}:</span>
+            <span className="font-mono font-bold text-amber-300">{active.name}:</span>
             <span className="text-slate-300">{active.description}</span>
             <span className="text-slate-200">
-              <b className="font-mono text-slate-100">What makes it work:</b> {active.why}
+              <b className="font-mono text-amber-300">What makes it work:</b> {active.why}
             </span>
           </div>
         ) : null;
@@ -170,7 +170,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
       <div className="rounded-xl bg-[#12151b] border border-[#2b3342] p-3 shadow-xl text-slate-100 flex flex-wrap items-center justify-between gap-3">
         {/* Left: Presets Selection */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Music className="w-4 h-4 text-slate-300" />
+          <Music className="w-4 h-4 text-amber-400" />
           <span className="text-xs font-mono font-bold text-slate-300">PRESETS:</span>
           <select
             value={activePresetId}
@@ -203,7 +203,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-slate-300" />
+                <Copy className="w-3.5 h-3.5 text-amber-400" />
                 <span>Copy Patch Code</span>
               </>
             )}
@@ -215,7 +215,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
             className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono flex items-center gap-1 border border-white/10 transition-colors"
             title="Paste and import patch base64 code"
           >
-            <Download className="w-3.5 h-3.5 text-slate-300" />
+            <Download className="w-3.5 h-3.5 text-amber-400" />
             <span>Paste & Import Patch Code</span>
           </button>
         </div>
@@ -267,7 +267,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
             onClick={onThemeToggle}
             className="px-3 py-1 rounded-lg text-xs font-mono font-bold uppercase transition-all border flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border-white/10"
           >
-            <Activity className="w-3.5 h-3.5 text-slate-300" />
+            <Activity className="w-3.5 h-3.5 text-amber-400" />
             Theme: {theme === 'studio-retro' ? 'Vintage Synth' : 'Modern Synth'}
           </button>
         </div>

@@ -297,9 +297,9 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
       <div className="rounded-xl bg-[#0f141c] border border-white/15 p-6 shadow-xl">
         <div className="space-y-4 border-b border-white/10 pb-4 mb-5">
           <div className="flex items-center gap-3">
-            <GraduationCap className="w-7 h-7 text-slate-200" />
+            <GraduationCap className="w-7 h-7 text-amber-400" />
             <div>
-              <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
+              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                 STUDENT GRADE REPORT & SUBMISSION
               </span>
               <h3 className="text-lg font-bold text-white">Grade Report & Submission Code</h3>
@@ -495,7 +495,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           <div id="teacher-tools-panel" className="space-y-2">
           <div className="flex flex-col lg:flex-row lg:items-stretch gap-2">
             <div className="flex-1 min-w-0">
-              <label htmlFor="batch-codes" className="block text-xs font-mono text-slate-200 font-bold mb-1">
+              <label htmlFor="batch-codes" className="block text-xs font-mono text-amber-400 font-bold mb-1">
                 Grade a Class
               </label>
               <textarea
@@ -538,11 +538,11 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-950 border-2 border-white/15 p-6 shadow-2xl text-slate-100 space-y-5">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-white/10 border border-white/15 text-slate-100">
+                <div className="p-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400">
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
+                  <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                     VERIFIED GRADE REPORT
                   </span>
                   <h3 className="text-lg font-bold text-white">Subtractive Synthesis Lab</h3>

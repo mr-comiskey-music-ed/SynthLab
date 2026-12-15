@@ -372,7 +372,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
         <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
-              <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
+              <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
                 QUEST 1: A/B EAR TRAINING · QUESTION {activeBlindIdx + 1} OF {BLIND_TEST_CHALLENGES.length}
               </span>
               <h3 className="text-base font-bold text-white mt-1">{currentBlind.question}</h3>
@@ -396,7 +396,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                   );
                 })}
               </div>
-              <span className="text-sm font-mono font-bold text-slate-100">
+              <span className="text-sm font-mono font-bold text-cyan-400">
                 {blindCorrectCount} / {blindAnsweredCount || 0}
               </span>
             </div>
@@ -476,7 +476,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
         <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
-              <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">QUEST 2: SYNTH DOCTOR</span>
+              <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-bold">QUEST 2: SYNTH DOCTOR</span>
               <h3 className="text-base font-bold text-white">
                 Ticket #{currentTicket.ticketNumber}: {currentTicket.title}
               </h3>
@@ -624,13 +624,13 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
         <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
-              <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
+              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                 QUEST 5: PATCH MASTER
                 <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· you get 50% for trying. The other 50% is based on your scores</span>
               </span>
               <h3 className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                 <span>{currentPatch.title}</span>
-                <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-slate-300 font-mono">{currentPatch.difficulty}</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">{currentPatch.difficulty}</span>
                 <button
                   type="button"
                   onClick={handleHint}
@@ -706,7 +706,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 onClick={playMine}
                 className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs flex items-center gap-2 border border-white/10 active:scale-95"
               >
-                <Volume2 className="w-4 h-4 text-slate-300" />
+                <Volume2 className="w-4 h-4 text-amber-400" />
                 Play My Synth
               </button>
             </div>

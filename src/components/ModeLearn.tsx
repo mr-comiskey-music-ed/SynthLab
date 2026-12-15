@@ -340,7 +340,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               Step {i + 1} of {LEARN_STEPS.length}
             </span>
             <h3 className="text-lg font-bold text-white leading-tight">{st.title}</h3>
-            <p className="text-[11px] font-mono text-slate-400 leading-snug mt-0.5">
+            <p className="text-[11px] font-mono text-amber-200/80 leading-snug mt-0.5">
               {st.flow.map((p) => CAPTIONS[p]).join('  ·  ')}
             </p>
           </div>
@@ -383,7 +383,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
           )}
           {(st.extra === 'ampEnv' || st.extra === 'filterEnv') && (
             <div className="p-2 rounded-lg bg-black/50 border border-white/10 max-w-md">
-              <span className="text-[10px] font-mono text-slate-300 font-bold block mb-1 uppercase tracking-wide">
+              <span className="text-[10px] font-mono text-amber-300 font-bold block mb-1 uppercase tracking-wide">
                 {st.extra === 'ampEnv' ? 'Your Amp EG' : 'Your Filter EG'}
               </span>
               <AdsrVisualizer
@@ -406,7 +406,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
             <button
               type="button"
               onClick={showOnSynth}
-              className="text-[11px] font-mono text-slate-300 hover:text-white underline underline-offset-2 decoration-slate-500 flex items-center gap-1"
+              className="text-[11px] font-mono text-amber-200/90 hover:text-amber-100 underline underline-offset-2 decoration-amber-400/50 flex items-center gap-1"
             >
               Find it on the synth <ArrowDown className="w-3 h-3" />
             </button>
@@ -420,7 +420,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
                   {isDone ? (
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
                   ) : (
-                    <Circle className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-slate-200' : 'text-slate-600'}`} />
+                    <Circle className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-amber-400' : 'text-slate-600'}`} />
                   )}
                   <span>{fillKnobNames(m.text, theme)}</span>
                 </li>
@@ -471,7 +471,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-950 font-bold text-xs">{stepIdx + 1}</span>
             <span className="text-xs font-bold text-white leading-tight">
               {step.title}
-              <span className="block text-[11px] font-mono font-normal text-slate-400">
+              <span className="block text-[11px] font-mono font-normal text-amber-200/80">
                 Lesson <ArrowUp className="inline w-3 h-3 -mt-0.5" />
               </span>
             </span>
@@ -481,7 +481,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
             {stepComplete ? (
               <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-400" />
             ) : (
-              <Circle className="w-4 h-4 mt-0.5 shrink-0 text-slate-200" />
+              <Circle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
             )}
             <span className={stepComplete ? 'text-emerald-200' : 'text-slate-100'}>
               {stepComplete ? 'Step done!' : fillKnobNames(current.text, theme)}

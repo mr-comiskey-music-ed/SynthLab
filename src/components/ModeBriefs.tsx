@@ -89,7 +89,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
   return (
     <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
       <div className="border-b border-white/10 pb-3 mb-3">
-        <span className="text-[10px] font-mono text-slate-300 uppercase tracking-widest font-bold">
+        <span className="text-[10px] font-mono text-fuchsia-300 uppercase tracking-widest font-bold">
           QUEST 4: SOUND DESIGN BRIEFS
           <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· no single right answer. Your teacher listens to what you made.</span>
         </span>

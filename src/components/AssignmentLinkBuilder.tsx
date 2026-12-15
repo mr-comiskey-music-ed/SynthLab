@@ -60,7 +60,7 @@ export const AssignmentLinkBuilder: React.FC = () => {
   return (
     <section aria-labelledby="assignment-link-title" className="rounded-xl border border-white/10 bg-black/30 p-4 text-slate-100 font-mono">
         <div className="flex items-center gap-2.5 border-b border-white/10 pb-3 mb-4">
-          <Link2 className="w-4 h-4 text-slate-300 shrink-0" />
+          <Link2 className="w-4 h-4 text-amber-400 shrink-0" />
           <div>
             <h4 id="assignment-link-title" className="text-sm font-bold text-white">Make an Assignment Link</h4>
             <p className="text-[11px] text-slate-400">
@@ -87,7 +87,7 @@ export const AssignmentLinkBuilder: React.FC = () => {
             return (
               <div key={cat} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-slate-100">
+                  <span className="font-bold text-amber-300">
                     {cat} <span className="text-slate-400 font-normal">({n}/{tasks.length})</span>
                   </span>
                   <span className="flex gap-1.5">

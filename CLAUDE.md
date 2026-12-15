@@ -139,7 +139,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   synth sections only. The chrome around the synth is neutral: active
   tabs are silver (`bg-slate-200 text-slate-950`), main action buttons
   off-white (`bg-slate-100 hover:bg-white text-slate-950`), panels
-  `bg-[#0f141c] border-white/15`, no glow shadows. Learn's flow strip
+  `bg-[#0f141c] border-white/15`, no glow shadows. Headings, small
+  kicker labels and accent icons keep color (quest kickers in their
+  quest's color, Learn captions and mission markers amber, Grade Report
+  and Teacher Tools labels amber). Learn's flow strip
   lights each part in its section's color (amp in silver). Status colors
   stay: green done/success, red error, amber "So close!"/warnings, yellow
   hints. My Presets keeps violet and Sound Design fuchsia accents inside
