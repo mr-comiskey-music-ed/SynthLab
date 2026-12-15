@@ -60,6 +60,11 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   answers are rebuilt from the saved score (100 = picked the right tone).
 - Learn has 9 steps with labeled step buttons. Once finished, it is
   freely navigable and ends with "Review steps" and "Go to Challenges".
+  The card shows only the current step (fits its height). Once the
+  "Try it" box scrolls up behind the header, a mission strip pins under
+  it (current mission, n of m, Listen, Next Step when done, "Lesson" to
+  scroll back). "Find it on the synth" scrolls to the glowing section;
+  changing steps scrolls the lesson's top back into view.
 - Synth guides: optional, ungraded extras that map SynthLab onto the
   DAW synths students use, deliberately kept out of the main path. One
   shared screen (`ModeGuide.tsx`) runs each guide from a `GuideDef`
@@ -96,7 +101,9 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - Student Grade Report: one box per challenge, in app order, plus
   whether Learn was completed.
 - Teacher side is batch only: one paste box for a whole class (can be
-  a pasted Classroom page). One compact line per student, with the
+  a pasted Classroom page). It and the Assignment Link button sit behind
+  a closed "Teacher Tools" button at the bottom of the Grade Report tab
+  (opens by itself if codes are already pasted or a shared code fails). One compact line per student, with the
   same per-quest boxes as the student report. Ear Training and Synth
   Doctor are shown separately, not as a "Main Grade". No
   individual-code check. Sound Design choices show in an expandable

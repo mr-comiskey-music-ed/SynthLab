@@ -6,7 +6,7 @@ import { WaveformIcon } from './WaveformIcons';
 import { LEARN_STEPS, LEARN_BASE, FlowPart, fillKnobNames } from '../utils/learnSteps';
 import { playPhrase } from '../utils/playback';
 import { learnProgress } from '../utils/learnProgress';
-import { CheckCircle2, ChevronRight, ChevronLeft, Volume2, RotateCcw, Circle, Ear, Trophy, ArrowRight, Activity, Compass } from 'lucide-react';
+import { CheckCircle2, ChevronRight, ChevronLeft, Volume2, RotateCcw, Circle, Ear, Trophy, ArrowRight, ArrowDown, ArrowUp, Activity, Compass } from 'lucide-react';
 
 interface ModeLearnProps {
   engine: SubtractiveEngine;
@@ -170,11 +170,66 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
     });
   }, [engine]);
 
+  // --- Keeping the lesson and the synth together on short screens (Chromebooks) ---
+  // The lesson card sits above the synth, so turning a knob means scrolling the "Try it" box away.
+  // Once it's gone, a slim strip pins under the header with the current mission and Listen.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const missionsRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [stripShown, setStripShown] = useState(false);
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const smooth = (): ScrollBehavior =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const measureHeader = () => Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+
+  useEffect(() => {
+    const box = missionsRef.current;
+    if (!box) return;
+    const update = () => {
+      const hb = measureHeader();
+      setHeaderBottom(hb);
+      // Shown only when the "Try it" box has scrolled up behind the header, not when it's below the fold.
+      setStripShown(box.getBoundingClientRect().bottom < hb + 8);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [stepIdx, finished]);
+
+  /** Scroll the page so an element's top sits just under the sticky header. */
+  const scrollUnderHeader = (el: Element | null, gap = 12) => {
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - measureHeader() - gap;
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth() });
+  };
+
+  /** Bring the glowing synth section into view, below the mission strip. */
+  const showOnSynth = () => {
+    const ids: Record<string, [string, string]> = {
+      vco: ['minilogue-vco-section', 'module-oscillators'],
+      filter: ['minilogue-vcf-section', 'module-filter'],
+      envelope: ['minilogue-eg-section', 'module-envelopes'],
+      lfo: ['minilogue-lfo-section', 'module-lfo-master'],
+    };
+    const [modern, vintage] = ids[step.section];
+    // The strip appears once the lesson scrolls away, so leave room for it too (it wraps taller on phones).
+    scrollUnderHeader(document.getElementById(theme === 'studio-retro' ? vintage : modern), (stripRef.current?.offsetHeight ?? 52) + 12);
+  };
+
   const goTo = (idx: number) => {
     if (idx < 0 || idx >= LEARN_STEPS.length) return;
     setFinished(false);
     setStepIdx(idx);
     loadStep(idx);
+    // A new step starts with reading: bring the top of the lesson back into view if it scrolled away.
+    requestAnimationFrame(() => {
+      const card = cardRef.current;
+      if (card && card.getBoundingClientRect().top < measureHeader()) scrollUnderHeader(card);
+    });
   };
 
   const listen = async () => {
@@ -246,16 +301,25 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
     );
   }
 
-  // Every step is drawn in the same grid cell and only the current one is visible, so the panel is always
-  // as tall as the tallest step and nothing below it jumps around when the student changes steps.
-  const renderStep = (i: number, active: boolean) => {
+  // Only the current step is drawn, so the card fits it (short steps don't leave empty space above the synth).
+  // Changing steps brings the lesson's top back into view (see goTo), so the height change never strands the student.
+  const right = current ? current.check(params) : false;
+  const isLast = stepIdx === LEARN_STEPS.length - 1;
+  const goNext = () => (isLast ? setFinished(true) : goTo(stepIdx + 1));
+  const canNext = stepComplete || allDone;
+  const statusText = stepComplete
+    ? 'Step done!'
+    : right
+    ? 'Settings look right. Now listen to it!'
+    : 'Change the setting, then listen (or play the keys).';
+
+  const renderStep = (i: number) => {
     const st = LEARN_STEPS[i];
     const md = done[i];
-    const cur = st.missions[md];
-    const right = active && cur ? cur.check(params) : false;
+    const active = true;
     const complete = md >= st.missions.length;
     return (
-      <div key={i} className={`[grid-area:1/1] min-w-0 ${active ? '' : 'invisible pointer-events-none'}`} aria-hidden={!active} inert={!active}>
+      <div key={i} className="min-w-0">
       {/* Header: step + flow strip */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-amber-500/20 pb-3 mb-3">
         <div className="flex items-center gap-3">
@@ -325,8 +389,17 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
         </div>
 
         {/* Missions */}
-        <div className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
-          <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider font-mono">Try it</span>
+        <div ref={missionsRef} className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider font-mono">Try it</span>
+            <button
+              type="button"
+              onClick={showOnSynth}
+              className="text-[11px] font-mono text-amber-200/90 hover:text-amber-100 underline underline-offset-2 decoration-amber-400/50 flex items-center gap-1"
+            >
+              Find it on the synth <ArrowDown className="w-3 h-3" />
+            </button>
+          </div>
           <ol className="space-y-1.5">
             {st.missions.map((m, i) => {
               const isDone = i < md;
@@ -355,13 +428,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               <Volume2 className="w-4 h-4" />
               {active && isPlaying ? 'Playing…' : 'Listen'}
             </button>
-            <span className="text-[11px] font-mono text-slate-400">
-              {complete
-                ? 'Step done!'
-                : right
-                ? 'Settings look right. Now listen to it!'
-                : 'Change the setting, then listen (or play the keys).'}
-            </span>
+            <span className="text-[11px] font-mono text-slate-400">{statusText}</span>
           </div>
         </div>
       </div>
@@ -370,8 +437,73 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   };
 
   return (
-    <div id="mode-learn-overlay" className="rounded-xl bg-gradient-to-r from-amber-950/70 via-slate-900 to-indigo-950/70 p-4 border border-amber-500/40 shadow-2xl text-slate-100">
-      <div className="grid">{LEARN_STEPS.map((_, i) => renderStep(i, i === stepIdx))}</div>
+    <div ref={cardRef} id="mode-learn-overlay" className="rounded-xl bg-gradient-to-r from-amber-950/70 via-slate-900 to-indigo-950/70 p-4 border border-amber-500/40 shadow-2xl text-slate-100">
+      {renderStep(stepIdx)}
+
+      {/* Mission strip: pinned under the header while the student is down at the synth */}
+      <div
+        className={`fixed inset-x-0 z-40 px-3 sm:px-4 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
+          stripShown ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0 pointer-events-none'
+        }`}
+        style={{ top: headerBottom }}
+        aria-hidden={!stripShown}
+        inert={!stripShown}
+        data-testid="learn-mission-strip"
+      >
+        <div ref={stripRef} className="max-w-7xl mx-auto mt-1.5 rounded-lg border border-amber-500/50 bg-slate-950/95 backdrop-blur-md shadow-[0_6px_18px_rgba(0,0,0,0.5)] px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <button
+            type="button"
+            onClick={() => scrollUnderHeader(cardRef.current)}
+            title="Back up to the lesson"
+            className="flex items-center gap-2 shrink-0 text-left rounded hover:bg-white/5 -m-1 p-1"
+          >
+            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-amber-500 text-black font-bold text-xs">{stepIdx + 1}</span>
+            <span className="text-xs font-bold text-white leading-tight">
+              {step.title}
+              <span className="block text-[11px] font-mono font-normal text-amber-200/80">
+                Lesson <ArrowUp className="inline w-3 h-3 -mt-0.5" />
+              </span>
+            </span>
+          </button>
+
+          <span className="flex-1 min-w-[12rem] flex items-start gap-2 text-sm leading-snug">
+            {stepComplete ? (
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-400" />
+            ) : (
+              <Circle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+            )}
+            <span className={stepComplete ? 'text-emerald-200' : 'text-slate-100'}>
+              {stepComplete ? 'Step done!' : fillKnobNames(current.text, theme)}
+              <span className="ml-2 text-[11px] font-mono text-slate-400 whitespace-nowrap">
+                {Math.min(missionsDone + (stepComplete ? 0 : 1), step.missions.length)} of {step.missions.length}
+              </span>
+            </span>
+          </span>
+
+          <span className="flex items-center gap-2 shrink-0">
+            {!stepComplete && right && <span className="hidden md:inline text-[11px] font-mono text-amber-200">Settings look right!</span>}
+            <button
+              type="button"
+              onClick={listen}
+              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all text-black ${
+                right ? 'bg-amber-400 hover:bg-amber-300 animate-pulse' : 'bg-amber-500 hover:bg-amber-400'
+              }`}
+            >
+              <Volume2 className="w-4 h-4" />
+              {isPlaying ? 'Playing…' : 'Listen'}
+            </button>
+            {canNext && (
+              <button
+                type="button"
+                onClick={goNext}
+                className="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 text-black"
+              >
+                {isLast ? 'Finish' : 'Next Step'} <ChevronRight className="w-4 h-4" />
+              </button>
+            )}
+          </span>
+        </div>
+      </div>
 
       {/* Jump to any step you've reached: numbers plus short topic names */}
       <div className="flex flex-wrap items-center gap-1 mt-3 pt-2 border-t border-white/10" role="group" aria-label="Learn steps">
@@ -447,13 +579,13 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
 
         <button
           type="button"
-          disabled={!stepComplete && !allDone}
-          onClick={() => (stepIdx === LEARN_STEPS.length - 1 ? setFinished(true) : goTo(stepIdx + 1))}
+          disabled={!canNext}
+          onClick={goNext}
           className={`px-4 py-1.5 rounded font-bold flex items-center gap-1 transition-all ${
-            stepComplete || allDone ? 'bg-amber-400 hover:bg-amber-300 text-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+            canNext ? 'bg-amber-400 hover:bg-amber-300 text-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
           }`}
         >
-          <span>{stepIdx === LEARN_STEPS.length - 1 ? 'Finish' : 'Next Step'}</span>
+          <span>{isLast ? 'Finish' : 'Next Step'}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>

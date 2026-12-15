@@ -23,6 +23,8 @@ import {
   Link2,
   Circle,
   RotateCcw,
+  Wrench,
+  ChevronDown,
 } from 'lucide-react';
 
 export interface SharedReport {
@@ -223,6 +225,12 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [patchLoaded, setPatchLoaded] = useState(false);
   const [showLinkBuilder, setShowLinkBuilder] = useState(false);
+  // Teacher tools stay closed so students see only their own report. They open on their own
+  // when the teacher already has codes pasted (coming back from grading) or a shared code failed.
+  const [teacherToolsOpen, setTeacherToolsOpen] = useState(() => !!batchText.trim() || !!sharedReport);
+  useEffect(() => {
+    if (verificationError) setTeacherToolsOpen(true);
+  }, [verificationError]);
 
   useEffect(() => {
     if (!sharedReport) return;
@@ -468,12 +476,29 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           </div>
         )}
 
-        {/* Teacher tools: paste a whole class's codes to grade them */}
-        <div className="mt-6 pt-4 border-t border-white/10 space-y-2">
+        {/* Teacher tools: grade a whole class, make an assignment link. Behind a button so students aren't confused by them. */}
+        <div className="mt-6 pt-4 border-t border-white/10 space-y-3">
+          <button
+            type="button"
+            onClick={() => setTeacherToolsOpen((o) => !o)}
+            aria-expanded={teacherToolsOpen}
+            aria-controls="teacher-tools-panel"
+            className={`px-3 py-1.5 rounded-lg border font-mono font-bold text-xs uppercase flex items-center gap-1.5 transition-colors ${
+              teacherToolsOpen
+                ? 'bg-slate-700 text-white border-white/30'
+                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-white/15'
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            Teacher Tools
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform motion-reduce:transition-none ${teacherToolsOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {teacherToolsOpen && (
+          <div id="teacher-tools-panel" className="space-y-2">
           <div className="flex flex-col lg:flex-row lg:items-stretch gap-2">
             <div className="flex-1 min-w-0">
               <label htmlFor="batch-codes" className="block text-xs font-mono text-amber-400 font-bold mb-1">
-                Teacher: Grade a Class
+                Grade a Class
               </label>
               <textarea
                 id="batch-codes"
@@ -509,6 +534,8 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               <AlertTriangle className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
               <span>{verificationError}</span>
             </div>
+          )}
+          </div>
           )}
         </div>
       </div>
