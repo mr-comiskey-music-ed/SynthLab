@@ -260,17 +260,6 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
           )}
         </div>
 
-        {/* Right: Theme Switcher */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onThemeToggle}
-            className="px-3 py-1 rounded-lg text-xs font-mono font-bold uppercase transition-all border flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border-white/10"
-          >
-            <Activity className="w-3.5 h-3.5 text-amber-400" />
-            Theme: {theme === 'studio-retro' ? 'Vintage Synth' : 'Modern Synth'}
-          </button>
-        </div>
       </div>
 
       {/* Arpeggiator Dedicated Control Panel (Exclusive to Playground) */}
@@ -295,10 +284,12 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
               }`}
             >
               <Zap className={`w-3.5 h-3.5 ${arpEnabled ? 'fill-current' : ''}`} />
-              ARP: {arpEnabled ? 'ON (ACTIVE)' : 'OFF'}
+              Arpeggiator: {arpEnabled ? 'On' : 'Off'}
             </button>
           </div>
 
+          {/* Tempo, rate and direction only matter while the arp runs, so they show only then */}
+          {arpEnabled && (<>
           {/* BPM & Tap Tempo */}
           <div className="flex items-center gap-2 bg-black/40 px-3 py-1 rounded-lg border border-white/10">
             <span className="text-xs font-mono text-slate-300">TEMPO:</span>
@@ -365,6 +356,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
               </button>
             ))}
           </div>
+          </>)}
         </div>
       </div>
     </div>

@@ -546,16 +546,28 @@ export class SubtractiveEngine {
 
     // One noise source shared by every voice (each voice filters its own copy).
     this.noise = new Tone.Noise('white');
-    this.noise.start();
 
-    for (let i = 0; i < MAX_VOICES; i++) this.voices.push(new Voice(this, this.voiceBus, this.noise));
     this.applyParams(this.currentParams);
+  }
+
+  /**
+   * The voices (most of the audio nodes) are built on the first click or key, not on page load:
+   * browsers complain about every node made before the page may play sound, and it's lighter on
+   * Chromebooks too.
+   */
+  private ensureVoices() {
+    if (this.voices.length) return;
+    this.noise.start();
+    for (let i = 0; i < MAX_VOICES; i++) this.voices.push(new Voice(this, this.voiceBus, this.noise));
+    for (const v of this.voices) v.updateExtras(this.extras);
+    this.applyParams({ ...this.currentParams });
   }
 
   public async startAudioContext(): Promise<void> {
     if (!this.isStarted) {
       await Tone.start();
       this.isStarted = true;
+      this.ensureVoices();
     }
   }
 
@@ -728,6 +740,7 @@ export class SubtractiveEngine {
       Tone.start();
       this.isStarted = true;
     }
+    this.ensureVoices();
 
     const freq = Tone.Frequency(note).toFrequency();
     this.activeNotes.set(note, freq);

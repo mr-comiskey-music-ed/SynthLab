@@ -193,7 +193,8 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   const [headerBottom, setHeaderBottom] = useState(0);
   const smooth = (): ScrollBehavior =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  const measureHeader = () => Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+  // The header is sticky only on wider screens; on phones it scrolls away, so never go above 0.
+  const measureHeader = () => Math.max(0, Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0));
 
   useEffect(() => {
     const box = missionsRef.current;

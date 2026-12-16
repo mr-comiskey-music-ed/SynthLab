@@ -47,29 +47,30 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
 
       {/* Center Sandblasted Silver Aluminum Faceplate */}
       <div
-        className="flex-1 p-4 text-slate-800 font-sans"
+        className="relative flex-1 p-4 text-slate-800 font-sans"
         style={{
           background:
             'linear-gradient(180deg, #dce1e7 0%, #c8cfd8 45%, #b9c2cc 100%)',
           boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.8), inset 0 -2px 5px rgba(0,0,0,0.2)',
         }}
       >
+        {/* Faceplate screws, one in each corner (as on real hardware, so they don't read as window buttons) */}
+        {['top-1.5 left-1.5', 'top-1.5 right-1.5', 'bottom-1.5 left-1.5', 'bottom-1.5 right-1.5'].map((pos, i) => (
+          <span
+            key={pos}
+            aria-hidden="true"
+            className={`absolute ${pos} w-2 h-2 rounded-full bg-gradient-to-br from-slate-300 to-slate-500 border border-slate-600/70 flex items-center justify-center pointer-events-none`}
+          >
+            <span className={`block w-1.5 h-px bg-slate-700 ${i % 2 ? 'rotate-45' : '-rotate-12'}`} />
+          </span>
+        ))}
+
         {/* Top Header */}
         <div className="flex items-center justify-between border-b-2 border-slate-400/50 pb-2 mb-4">
           <div className="flex items-center gap-3">
             <h2 className="text-base sm:text-lg font-bold tracking-wider text-slate-900 uppercase font-sans flex items-center gap-2">
               <span>MODERN SYNTH</span>
             </h2>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Real metal screws aesthetic */}
-            <div className="w-2.5 h-2.5 rounded-full bg-slate-400 border border-slate-600 flex items-center justify-center shadow-inner">
-              <div className="w-1.5 h-[1px] bg-slate-700" />
-            </div>
-            <div className="w-2.5 h-2.5 rounded-full bg-slate-400 border border-slate-600 flex items-center justify-center shadow-inner">
-              <div className="w-1.5 h-[1px] bg-slate-700 -rotate-45" />
-            </div>
           </div>
         </div>
 

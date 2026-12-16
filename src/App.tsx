@@ -494,7 +494,7 @@ export default function App() {
       )}
 
       {/* Top Header & App Bar */}
-      <header className="sticky top-0 z-50 backdrop-blur-md bg-black/70 border-b border-white/10 px-4 py-2.5">
+      <header className="md:sticky top-0 z-50 backdrop-blur-md bg-black/70 border-b border-white/10 px-4 py-2.5">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Brand & Subtractive Lab Title */}
           <div className="flex items-center gap-3">
@@ -512,12 +512,13 @@ export default function App() {
           </div>
 
           {/* Core Four Modes Navigation Bar (with the autosave pop-up just right of the last tab) */}
-          <div className="relative">
-          <nav className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/10">
+          <div className="relative flex items-center gap-2 min-w-0 max-w-full">
+          {/* On phones the tabs scroll sideways instead of widening the page */}
+          <nav className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full min-w-0">
             <button
               type="button"
               onClick={() => setActiveMode('learn')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                 activeMode === 'learn' || isGuide
                   ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
@@ -530,7 +531,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveMode('playground')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                 activeMode === 'playground'
                   ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
@@ -543,7 +544,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveMode('challenges')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                 activeMode === 'challenges'
                   ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
@@ -556,7 +557,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveMode('teacher')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                 activeMode === 'teacher'
                   ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
@@ -566,7 +567,7 @@ export default function App() {
               <span>Grade Report</span>
             </button>
           </nav>
-          <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 z-10">
+          <div className="shrink-0 md:absolute md:left-full md:top-1/2 md:-translate-y-1/2 md:ml-2 z-10">
             <SaveIndicator status={saveStatus} savedAt={savedAt} />
           </div>
           </div>
