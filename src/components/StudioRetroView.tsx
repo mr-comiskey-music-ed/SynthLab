@@ -380,7 +380,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
               decay={activeEgTab === 'amp' ? params.ampDecay : params.modDecay}
               sustain={activeEgTab === 'amp' ? params.ampSustain : params.modSustain}
               release={activeEgTab === 'amp' ? params.ampRelease : params.modRelease}
-              height={170}
+              height={120}
               theme="studio-retro"
               engine={engine}
             />
@@ -523,10 +523,10 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
           </div>
         </div>
 
-        {/* Module 4: LFO & Master Output */}
+        {/* Module 4: LFO & Voices */}
         <div
           id="module-lfo-master"
-          className={`lg:col-span-2 rounded-xl p-3 border transition-all flex flex-col justify-between ${
+          className={`lg:col-span-2 rounded-xl p-3 border transition-all flex flex-col gap-3 ${
             isHighlighted('lfo')
               ? 'ring-2 ring-blue-400 border-blue-400 bg-blue-500/10'
               : 'bg-[#181c24]/90 border-blue-500/30'
@@ -535,12 +535,12 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
           <div>
             <div className="flex items-center justify-between border-b border-blue-500/30 pb-1.5 mb-2">
               <span className="text-xs font-mono font-bold text-blue-400 tracking-[0.02em] flex items-center gap-2">
-                4. LFO & MASTER <SectionHelp section="lfo" />
+                4. LFO & VOICES <SectionHelp section="lfo" />
               </span>
             </div>
 
             {/* LFO Controls */}
-            <div className="p-2 rounded-lg bg-black/30 border border-blue-500/10 mb-3">
+            <div className="p-2 rounded-lg bg-black/30 border border-blue-500/10">
               <div className="flex items-center justify-end mb-2">
                 <ToggleSwitch<any>
                   id="retro-lfo-wave"
@@ -607,10 +607,10 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
             </div>
           </div>
 
-          {/* Master Output Section */}
+          {/* Voices (no master volume: the output is fixed at a safe level, and the Chromebook has its own volume keys) */}
           <div className="p-2 rounded-lg bg-black/40 border border-slate-600/40 flex flex-col items-center">
             {/* Voicing: poly (chords) or mono (one note, with glide) */}
-            <div className="flex flex-col items-center gap-1 mb-2 pb-2 border-b border-slate-600/40">
+            <div className="flex flex-col items-center gap-1">
               <ToggleSwitch<VoiceMode>
                 id="retro-voice-mode"
                 label="Voices"
@@ -641,23 +641,6 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
               />
               <span className="text-[11px] font-mono font-bold uppercase text-slate-500">{params.voiceMode === 'mono' ? 'GLIDE ON' : 'MONO ONLY'}</span>
             </div>
-            <span className="text-[11px] font-mono text-slate-300 font-bold mb-1 uppercase tracking-[0.02em]">
-              Master Volume
-            </span>
-            <Knob
-              id="retro-master-volume"
-              label="Level"
-              value={params.masterVolume * 100}
-              min={0}
-              max={100}
-              step={1}
-              defaultValue={75}
-              unit="%"
-              size="lg"
-              theme="studio-retro"
-              section="master"
-              onChange={(v) => onParamChange('masterVolume', v / 100)}
-            />
           </div>
         </div>
       </div>

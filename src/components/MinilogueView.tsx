@@ -550,10 +550,10 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
             </div>
           </div>
 
-          {/* LFO & Master Section */}
+          {/* LFO & Voices Section */}
           <div
             id="minilogue-lfo-section"
-            className={`lg:col-span-2 rounded-xl p-3 border-2 transition-all flex flex-col justify-between ${
+            className={`lg:col-span-2 rounded-xl p-3 border-2 transition-all flex flex-col gap-3 ${
               isHighlighted('lfo')
                 ? 'border-cyan-500 bg-cyan-50/50 shadow-md ring-2 ring-cyan-400'
                 : 'border-slate-400/40 bg-white/40'
@@ -567,7 +567,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
               </div>
 
               {/* LFO Controls */}
-              <div className="p-2 rounded bg-black/5 border border-black/10 mb-3">
+              <div className="p-2 rounded bg-black/5 border border-black/10">
                 <div className="flex items-center justify-end mb-2">
                   <ToggleSwitch<any>
                     id="mini-lfo-wave"
@@ -632,10 +632,10 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
               </div>
             </div>
 
-            {/* Master Volume */}
+            {/* Voices (no master volume: the output is fixed at a safe level, and the Chromebook has its own volume keys) */}
             <div className="p-2 rounded bg-black/10 border border-slate-400 flex flex-col items-center">
             {/* Voicing: poly (chords) or mono (one note, with glide) */}
-            <div className="flex flex-col items-center gap-1 mb-2 pb-2 border-b border-slate-400">
+            <div className="flex flex-col items-center gap-1">
               <ToggleSwitch<VoiceMode>
                 id="mini-voice-mode"
                 label="Voices"
@@ -666,23 +666,6 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
               />
               <span className="text-[11px] font-mono font-bold uppercase text-slate-600">{params.voiceMode === 'mono' ? 'GLIDE ON' : 'MONO ONLY'}</span>
             </div>
-              <span className="text-[11px] font-bold text-slate-800 font-mono mb-1 uppercase tracking-[0.02em]">
-                Master Vol
-              </span>
-              <Knob
-                id="mini-master-volume"
-                label="Level"
-                section="master"
-                value={params.masterVolume * 100}
-                min={0}
-                max={100}
-                step={1}
-                defaultValue={75}
-                unit="%"
-                size="lg"
-                theme="hardware-bench"
-                onChange={(v) => onParamChange('masterVolume', v / 100)}
-              />
             </div>
           </div>
         </div>

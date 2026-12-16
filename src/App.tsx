@@ -81,6 +81,13 @@ const SectionBar = () => (
   </div>
 );
 
+/**
+ * The main synth has no master volume knob, so its output stays at the default level. A patch from an
+ * older code or link might carry another volume (even 0), which would leave a quiet or silent synth with
+ * no way to fix it. (The guides set their own volume from their own panels.)
+ */
+const mainVolume = (p: SynthParams): SynthParams => ({ ...p, masterVolume: DEFAULT_SYNTH_PARAMS.masterVolume });
+
 export default function App() {
   // Progress guard: warns before the page closes if work isn't in a code yet.
   const savedSigRef = useRef<string>('');
@@ -140,10 +147,10 @@ export default function App() {
     if (activeMode === 'soundtrap' || activeMode === 'retro') {
       if (!beforeGuideRef.current) beforeGuideRef.current = paramsRef.current;
       if (activeMode === 'soundtrap') {
-        loadParams(stToParams(stPatchRef.current));
+        loadGuideParams(stToParams(stPatchRef.current));
         engine.setExtras(stToExtras(stPatchRef.current));
       } else {
-        loadParams(rsToParams(rsPatchRef.current));
+        loadGuideParams(rsToParams(rsPatchRef.current));
         engine.setExtras(rsToExtras(rsPatchRef.current));
       }
     } else {
@@ -182,8 +189,9 @@ export default function App() {
           console.error('Failed to read patch from URL');
           return;
         }
-        setParams(decoded);
-        engine.applyParams(decoded);
+        const fixed = mainVolume(decoded);
+        setParams(fixed);
+        engine.applyParams(fixed);
         setActiveMode('playground');
       });
     }
@@ -252,11 +260,18 @@ export default function App() {
   };
 
   const handleLoadPreset = (preset: Preset) => {
-    setParams({ ...preset.params });
-    engine.applyParams(preset.params);
+    const fixed = mainVolume(preset.params);
+    setParams(fixed);
+    engine.applyParams(fixed);
   };
 
   const loadParams = (next: SynthParams) => {
+    const fixed = mainVolume(next);
+    setParams(fixed);
+    engine.applyParams(fixed);
+  };
+  /** The guides' panels set their own volume (Soundtrap's Gain, Retro's Volume), so theirs isn't pinned. */
+  const loadGuideParams = (next: SynthParams) => {
     setParams({ ...next });
     engine.applyParams(next);
   };
@@ -265,14 +280,14 @@ export default function App() {
   const loadStPatch = (next: SoundtrapPatch) => {
     stPatchRef.current = next; // so quick changes in a row build on each other
     setStPatch(next);
-    loadParams(stToParams(next));
+    loadGuideParams(stToParams(next));
     engine.setExtras(stToExtras(next));
   };
   const handleStChange = (change: Partial<SoundtrapPatch>) => loadStPatch({ ...stPatchRef.current, ...change });
   const loadRsPatch = (next: RetroPatch) => {
     rsPatchRef.current = next;
     setRsPatch(next);
-    loadParams(rsToParams(next));
+    loadGuideParams(rsToParams(next));
     engine.setExtras(rsToExtras(next));
   };
   const handleRsChange = (change: Partial<RetroPatch>) => loadRsPatch({ ...rsPatchRef.current, ...change });
@@ -313,7 +328,7 @@ export default function App() {
   /** Hear a student's saved sound in its musical context, then put the synth back. */
   const handlePlayBrief = (taskId: string, savedParams: SynthParams, phrase?: PhraseId) => {
     const id = phrase ?? briefInfo(taskId)?.phrase ?? 'leadLine';
-    playPhrase(engine, PHRASES[id].notes, { params: savedParams, restore: () => paramsRef.current });
+    playPhrase(engine, PHRASES[id].notes, { params: mainVolume(savedParams), restore: () => paramsRef.current });
   };
 
   const handleRecordTaskScore = (taskId: string, taskTitle: string, score: number) => {
@@ -672,10 +687,7 @@ export default function App() {
             params={params}
             theme={theme}
             onThemeChange={(newTheme) => setTheme(newTheme)}
-            onLoadParams={(newParams) => {
-              setParams({ ...newParams });
-              engine.applyParams(newParams);
-            }}
+            onLoadParams={loadParams}
             onRecordScore={handleRecordTaskScore}
             completedTasks={completedTasks}
             briefWork={briefWork}

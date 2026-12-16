@@ -165,6 +165,14 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   is labeled "EG Amount" on both; it has a subtle green ring always and
   a strong pulsing ring on the Learn Filter envelope step.
 - LFO rate stays in Hz.
+- No master volume knob on the main synth (it made the panel much
+  taller for no teaching reason; the limiter and the Chromebook's own
+  keys cover volume). The section is "LFO & Voices". The main synth's
+  `masterVolume` stays at the default 0.75: `mainVolume()` in `App.tsx`
+  pins it whenever a patch, preset, code or saved sound loads, so an old
+  code can't leave it silent. The guides set their own volume from their
+  panels (`loadGuideParams`, not pinned). The Vintage envelope graph is
+  120px tall.
 - Color: the four section colors (amber, red, green, blue) belong to the
   synth sections only. The chrome around the synth is neutral: active
   tabs are silver (`bg-slate-200 text-slate-950`), main action buttons
