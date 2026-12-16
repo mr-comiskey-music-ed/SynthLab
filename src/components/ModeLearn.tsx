@@ -260,7 +260,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <span className="text-[10px] font-mono tracking-widest text-emerald-300 uppercase font-bold">Walkthrough complete</span>
-            <h3 className="text-lg font-bold text-white">You’ve been through the whole signal path.</h3>
+            <h2 className="text-lg font-bold text-white">You’ve been through the whole signal path.</h2>
             <p className="text-sm text-slate-300 mt-1 max-w-2xl">
               Oscillators make the raw sound, the filter carves it, the amp shapes its volume, and envelopes and the LFO move things
               for you. Now put it to work: train your ears, fix broken patches, match sounds, and design your own.
@@ -339,7 +339,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
             <span className="text-[10px] font-mono tracking-widest text-slate-300 uppercase font-bold">
               Step {i + 1} of {LEARN_STEPS.length}
             </span>
-            <h3 className="text-lg font-bold text-white leading-tight">{st.title}</h3>
+            <h2 className="text-lg font-bold text-white leading-tight">{st.title}</h2>
             <p className="text-[11px] font-mono text-amber-200/80 leading-snug mt-0.5">
               {st.flow.map((p) => CAPTIONS[p]).join('  ·  ')}
             </p>

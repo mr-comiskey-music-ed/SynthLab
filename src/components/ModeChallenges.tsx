@@ -375,7 +375,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
                 QUEST 1: A/B EAR TRAINING · QUESTION {activeBlindIdx + 1} OF {BLIND_TEST_CHALLENGES.length}
               </span>
-              <h3 className="text-base font-bold text-white mt-1">{currentBlind.question}</h3>
+              <h2 className="text-base font-bold text-white mt-1">{currentBlind.question}</h2>
               <p className="text-[11px] text-slate-400 mt-0.5">Listen to both as many times as you like. You get one answer per question.</p>
             </div>
             <div className="flex items-center gap-3">
@@ -477,9 +477,9 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
               <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-bold">QUEST 2: SYNTH DOCTOR</span>
-              <h3 className="text-base font-bold text-white">
+              <h2 className="text-base font-bold text-white">
                 Ticket #{currentTicket.ticketNumber}: {currentTicket.title}
-              </h3>
+              </h2>
             </div>
             <div className="flex items-center gap-1">
               {SYNTH_DOCTOR_TICKETS.map((t, idx) => (
@@ -628,7 +628,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 QUEST 5: PATCH MASTER
                 <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· you get 50% for trying. The other 50% is based on your scores</span>
               </span>
-              <h3 className="text-base font-bold text-white flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                 <span>{currentPatch.title}</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">{currentPatch.difficulty}</span>
                 <button
@@ -645,7 +645,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                   <Lightbulb className="w-3.5 h-3.5" />
                   {hintsLeft > 0 ? `Hint (${hintsLeft} left)` : 'No hints left'}
                 </button>
-              </h3>
+              </h2>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {PATCH_MATCHER_CHALLENGES.map((p, idx) => (

@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import type { WorkSnapshot } from '../utils/autosave';
+import { LEARN_STEPS } from '../utils/learnSteps';
 import { Check, AlertTriangle } from 'lucide-react';
 
 export type SaveStatus = 'idle' | 'saved' | 'failed';
@@ -40,29 +42,66 @@ export const SaveIndicator: React.FC<{ status: SaveStatus; savedAt: number | nul
   );
 };
 
-/** Shown on load when this browser has saved work from an earlier visit. */
-export const RestorePrompt: React.FC<{ savedAt: number; onRestore: () => void; onStartFresh: () => void }> = ({
-  savedAt,
-  onRestore,
-  onStartFresh,
-}) => {
-  const when = new Date(savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+/** What's in a save, in a few words: "3 finished tasks, Learn 4 of 9 steps, and 2 saved sounds (Wobble Bass, Rain)". */
+function describeWork(w: WorkSnapshot): string {
+  const parts: string[] = [];
+  const n = w.tasks.length;
+  if (n) parts.push(`${n} finished task${n === 1 ? '' : 's'}`);
+  const steps = LEARN_STEPS.filter((s, i) => (w.learnDone[i] ?? 0) >= s.missions.length).length;
+  if (steps) parts.push(`Learn ${steps} of ${LEARN_STEPS.length} steps`);
+  const names = Object.values(w.briefs).map((b) => b.name).filter((x): x is string => !!x);
+  const sounds = Object.keys(w.briefs).length;
+  if (sounds) {
+    const shown = names.slice(0, 3).join(', ');
+    const more = names.length > 3 ? ', …' : '';
+    parts.push(`${sounds} saved sound${sounds === 1 ? '' : 's'}${shown ? ` (${shown}${more})` : ''}`);
+  }
+  if (!parts.length) return 'some progress';
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** Shown on load when this browser has saved work from an earlier visit. Restore is the default. */
+export const RestorePrompt: React.FC<{
+  saved: { snapshot: WorkSnapshot; savedAt: number };
+  onRestore: () => void;
+  onStartFresh: () => void;
+}> = ({ saved, onRestore, onStartFresh }) => {
+  const when = new Date(saved.savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const restoreRef = useRef<HTMLButtonElement>(null);
+  const freshRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { restoreRef.current?.focus(); }, []);
+  // Keep Tab inside the two buttons; Escape takes the safe choice (Restore).
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); onRestore(); return; }
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    (document.activeElement === restoreRef.current ? freshRef : restoreRef).current?.focus();
+  };
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="restore-title"
+      aria-describedby="restore-desc"
+      onKeyDown={onKeyDown}
+    >
       <div className="w-full max-w-sm rounded-xl border border-white/15 bg-slate-900 p-5 shadow-xl">
-        <h2 className="font-mono text-base font-bold text-white">Restore your last session?</h2>
-        <p className="mt-2 text-sm text-slate-300">
-          Your work from {when} is saved in this browser. Restore it to pick up where you left off, or start over.
+        <h2 id="restore-title" className="font-mono text-base font-bold text-white">Restore your last session?</h2>
+        <p id="restore-desc" className="mt-2 text-sm text-slate-300">
+          This browser saved {describeWork(saved.snapshot)} on {when}.
         </p>
         <div className="mt-4 flex gap-2">
           <button
+            ref={restoreRef}
             type="button"
             onClick={onRestore}
-            className="flex-1 rounded-lg bg-amber-500 px-3 py-2 font-mono text-sm font-bold text-black hover:bg-amber-400"
+            className="flex-1 rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm font-bold text-slate-950 hover:bg-white"
           >
             Restore
           </button>
           <button
+            ref={freshRef}
             type="button"
             onClick={onStartFresh}
             className="flex-1 rounded-lg border border-white/20 bg-slate-800 px-3 py-2 font-mono text-sm text-slate-200 hover:bg-slate-700"
@@ -70,7 +109,21 @@ export const RestorePrompt: React.FC<{ savedAt: number; onRestore: () => void; o
             Start Fresh
           </button>
         </div>
+        <p className="mt-3 text-xs text-slate-400">Not yours? Start fresh.</p>
       </div>
     </div>
   );
 };
+
+/** After Start Fresh: the old save stays until new work replaces it, so it can still be brought back. */
+export const UndoFreshBar: React.FC<{ onUndo: () => void; onDismiss: () => void }> = ({ onUndo, onDismiss }) => (
+  <div role="status" className="fixed bottom-4 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-white/15 bg-slate-900 px-4 py-2 text-sm text-slate-200 shadow-xl">
+    <span>Started fresh.</span>
+    <button type="button" onClick={onUndo} className="font-bold text-white underline underline-offset-2 hover:text-slate-200">
+      Undo
+    </button>
+    <button type="button" onClick={onDismiss} aria-label="Dismiss" className="text-slate-400 hover:text-white">
+      ×
+    </button>
+  </div>
+);

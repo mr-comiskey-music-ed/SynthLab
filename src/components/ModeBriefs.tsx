@@ -93,7 +93,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
           QUEST 4: SOUND DESIGN BRIEFS
           <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· no single right answer. Your teacher listens to what you made.</span>
         </span>
-        <h3 className="text-base font-bold text-white">Design a sound for a request</h3>
+        <h2 className="text-base font-bold text-white">Design a sound for a request</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4">
@@ -133,7 +133,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
           <div className="p-3 rounded-lg bg-black/40 border border-white/10">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200">{brief.kind}</span>
-              <h4 className="text-sm font-bold text-white">{brief.title}</h4>
+              <h3 className="text-sm font-bold text-white">{brief.title}</h3>
             </div>
             <p className="text-sm text-slate-100 italic">“{brief.ask}”</p>
             <p className="text-[11px] text-slate-400 mt-1.5">
@@ -195,7 +195,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
                   rerender((n) => n + 1);
                 }}
                 placeholder="e.g. slow LFO on the filter makes it wobble"
-                className="w-full px-3 py-2 rounded-lg bg-black/50 text-fuchsia-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-1 focus:ring-fuchsia-400 select-text"
+                className="w-full px-3 py-2 rounded-lg bg-black/50 text-fuchsia-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-fuchsia-400 select-text"
               />
             </label>
             <div className="flex flex-wrap items-center justify-between gap-2">

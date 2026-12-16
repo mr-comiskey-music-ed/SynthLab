@@ -62,7 +62,7 @@ export const AssignmentLinkBuilder: React.FC = () => {
         <div className="flex items-center gap-2.5 border-b border-white/10 pb-3 mb-4">
           <Link2 className="w-4 h-4 text-amber-400 shrink-0" />
           <div>
-            <h4 id="assignment-link-title" className="text-sm font-bold text-white">Make an Assignment Link</h4>
+            <h3 id="assignment-link-title" className="text-sm font-bold text-white">Make an Assignment Link</h3>
             <p className="text-[11px] text-slate-400">
               Pick the tasks to grade. Students who open the link are graded only on these.
             </p>

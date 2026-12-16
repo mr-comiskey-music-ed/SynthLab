@@ -12,8 +12,8 @@ import { SubtractiveEngine } from './audio/synthEngine';
 import { DEFAULT_SYNTH_PARAMS, INITIAL_PRESETS } from './utils/presets';
 import { decodeSubmission, decodePatch, DecodedSubmission } from './utils/submissionCodec';
 import { restoreLearnSteps, restoreLearnDone, learnDoneSnapshot } from './utils/learnProgress';
-import { type WorkSnapshot, hasWork, loadSaved, writeSaved, clearSaved } from './utils/autosave';
-import { SaveIndicator, RestorePrompt, type SaveStatus } from './components/AutosaveUI';
+import { type WorkSnapshot, hasWork, loadSaved, writeSaved } from './utils/autosave';
+import { SaveIndicator, RestorePrompt, UndoFreshBar, type SaveStatus } from './components/AutosaveUI';
 import { hasProgress, progressSignature } from './utils/progressGuard';
 import { parseBatch, BatchParseResult } from './utils/batchGrading';
 import { cleanTaskList, isPatchMaster, taskTitle } from './utils/taskCatalog';
@@ -228,8 +228,10 @@ export default function App() {
   }, [engine]);
 
   // Audio start on first user click anywhere
+  const audioStartingRef = useRef(false);
   const handleUserGesture = async () => {
-    if (!audioStarted) {
+    if (!audioStarted && !audioStartingRef.current) {
+      audioStartingRef.current = true;
       await engine.startAudioContext();
       setAudioStarted(true);
     }
@@ -415,11 +417,23 @@ export default function App() {
     setRestoreOffer(null);
   };
 
+  // Start Fresh keeps the old save in the browser until this visit's first save replaces it,
+  // so a mis-click can be undone (see the Undo bar below the header).
+  const [setAside, setSetAside] = useState<typeof restoreOffer>(null);
   const handleStartFresh = () => {
-    clearSaved();
     lastSavedJsonRef.current = '';
+    setSetAside(restoreOffer);
     setRestoreOffer(null);
   };
+  const handleUndoFresh = () => {
+    if (!setAside) return;
+    setRestoreOffer(setAside);
+    setSetAside(null);
+  };
+  // Once new work is saved over it, the old save is gone and Undo goes away.
+  useEffect(() => {
+    if (setAside && saveStatus === 'saved' && savedAt && savedAt > setAside.savedAt) setSetAside(null);
+  }, [setAside, saveStatus, savedAt]);
 
   /** Bring a student's earlier work back from their code, keeping anything newer they've already done here. */
   const handleRestore = (d: DecodedSubmission): string => {
@@ -466,7 +480,10 @@ export default function App() {
       } text-slate-100 flex flex-col justify-between`}
     >
       {restoreOffer && (
-        <RestorePrompt savedAt={restoreOffer.savedAt} onRestore={handleRestoreSaved} onStartFresh={handleStartFresh} />
+        <RestorePrompt saved={restoreOffer} onRestore={handleRestoreSaved} onStartFresh={handleStartFresh} />
+      )}
+      {setAside && !restoreOffer && (
+        <UndoFreshBar onUndo={handleUndoFresh} onDismiss={() => setSetAside(null)} />
       )}
 
       {/* Top Header & App Bar */}
@@ -565,17 +582,24 @@ export default function App() {
               <span>{theme === 'studio-retro' ? 'Vintage Synth' : 'Modern Synth'}</span>
             </button>}
 
-            {/* Audio Engine Status */}
-            <div
-              className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono border ${
-                audioStarted
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                  : 'bg-amber-500/20 text-amber-300 border-amber-500/40 animate-pulse'
-              }`}
-            >
-              {audioStarted ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
-              <span>{audioStarted ? 'Audio Ready' : 'Click to Enable'}</span>
-            </div>
+            {/* Audio: a real button until sound is on (any click starts it too, via the root handler), then a status */}
+            {audioStarted ? (
+              <span
+                role="status"
+                className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono border bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+              >
+                <Volume2 className="w-3 h-3" aria-hidden="true" />
+                Audio Ready
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono border bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30 animate-pulse motion-reduce:animate-none"
+              >
+                <VolumeX className="w-3 h-3" aria-hidden="true" />
+                Click to Enable
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -674,6 +698,7 @@ export default function App() {
             }}
             briefWork={briefWork}
             onPlayBrief={handlePlayBrief}
+            saveStatus={saveStatus}
           />
         )}
 

@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { ThemeMode } from '../types';
 import { taperPosition, taperValue } from '../utils/taper';
+import { sliderKeys } from './dragUtils';
 
 interface KnobProps {
   id: string;
@@ -193,6 +194,15 @@ export const Knob: React.FC<KnobProps> = ({
     }
   };
 
+  // Keyboard: the same rounding as dragging, so a key press lands on the values a drag would.
+  const quantize = (norm: number) => {
+    let v = fromNormalized(norm);
+    if (centerValue !== undefined) v = Math.round(v * 1000) / 1000;
+    else if (step && !logarithmic) v = Math.round(v / step) * step;
+    return v;
+  };
+  const handleKeyDown = sliderKeys(normVal, quantize, value, onChange);
+
   // Format value display
   const formatDisplay = (v: number): string => {
     if (format) return format(v);
@@ -237,7 +247,18 @@ export const Knob: React.FC<KnobProps> = ({
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
     >
-      <div className="relative flex items-center justify-center p-1 touch-none" onTouchStart={handleTouchStart}>
+      <div
+        className="relative flex items-center justify-center p-1 touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent"
+        onTouchStart={handleTouchStart}
+        tabIndex={0}
+        role="slider"
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={formatDisplay(value)}
+        onKeyDown={handleKeyDown}
+      >
         {/* LFO cue: the range the LFO sweeps either side of the setting, with a dot moving at the LFO's rate */}
         {swingActive ? (
           <svg viewBox="0 0 100 100" className="absolute w-[134%] h-[134%] pointer-events-none overflow-visible" aria-hidden="true">

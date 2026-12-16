@@ -153,7 +153,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
           QUEST 3: MY PRESETS
           <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· build your own sounds. Your teacher listens to what you made.</span>
         </span>
-        <h3 className="text-base font-bold text-white">Remix it, build it, invent it</h3>
+        <h2 className="text-base font-bold text-white">Remix it, build it, invent it</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4">
@@ -184,9 +184,9 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
         {/* Active slot */}
         <div className="space-y-3 min-w-0">
           <div className="p-3 rounded-lg bg-black/40 border border-white/10">
-            <h4 className="text-sm font-bold text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
               {kindIcon(slot)} {slot.title}
-            </h4>
+            </h3>
             <p className="text-xs text-slate-300 mt-0.5">{slot.blurb}</p>
           </div>
 
@@ -395,7 +395,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                     refresh();
                   }}
                   placeholder="e.g. Midnight Wobble"
-                  className="w-full px-3 py-2 rounded-lg bg-black/50 text-violet-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-1 focus:ring-violet-400 select-text"
+                  className="w-full px-3 py-2 rounded-lg bg-black/50 text-violet-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 select-text"
                 />
               </label>
               <label className="block">
@@ -409,7 +409,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                     refresh();
                   }}
                   placeholder="e.g. a darker version for a chill beat"
-                  className="w-full px-3 py-2 rounded-lg bg-black/50 text-violet-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-1 focus:ring-violet-400 select-text"
+                  className="w-full px-3 py-2 rounded-lg bg-black/50 text-violet-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-400 select-text"
                 />
               </label>
             </div>

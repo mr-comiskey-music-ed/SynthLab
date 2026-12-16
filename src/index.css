@@ -12,3 +12,10 @@
 body {
   font-variant-numeric: tabular-nums;
 }
+
+/* One clear keyboard-focus ring everywhere (shows for Tab, not for mouse clicks).
+   Sky blue reads on the dark chrome, the silver Modern Synth panel and the guides' panels. */
+:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}

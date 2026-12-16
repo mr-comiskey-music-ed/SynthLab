@@ -64,7 +64,7 @@ const Shell: React.FC<{ tone: Tone; kicker: string; title: string; summary?: Rea
     <div className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 pb-2 ${children ? `border-b ${tone.head} mb-2` : ''}`}>
       <div>
         <span className={`block text-[10px] uppercase tracking-widest font-bold ${tone.label}`}>{kicker}</span>
-        <h4 className="text-sm font-bold text-white leading-tight">{title}</h4>
+        <h3 className="text-sm font-bold text-white leading-tight">{title}</h3>
       </div>
       {summary && <div className="text-[11px] text-slate-300 text-right">{summary}</div>}
     </div>

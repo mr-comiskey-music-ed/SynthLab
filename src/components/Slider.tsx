@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ThemeMode } from '../types';
 import { taperPosition, taperValue } from '../utils/taper';
+import { sliderKeys } from './dragUtils';
 
 interface SliderProps {
   id: string;
@@ -108,6 +109,13 @@ export const VerticalSlider: React.FC<SliderProps> = ({
     }
   };
 
+  const toValue = (ratio: number) => {
+    if (centerValue !== undefined) return Math.round(taperValue(ratio, min, max, centerValue) * 1000) / 1000;
+    const v = min + ratio * (max - min);
+    return step ? Math.round(v / step) * step : v;
+  };
+  const handleKeyDown = sliderKeys(normVal, toValue, value, onChange);
+
   const formatDisplay = (v: number): string => {
     if (unit === 's') {
       return v < 1 ? `${Math.round(v * 1000)}ms` : `${v.toFixed(2)}s`;
@@ -138,10 +146,19 @@ export const VerticalSlider: React.FC<SliderProps> = ({
       {/* Slider Track Container */}
       <div
         ref={trackRef}
-        className="relative flex items-center justify-center cursor-ns-resize px-2 py-1 touch-none"
+        className="relative flex items-center justify-center cursor-ns-resize px-2 py-1 touch-none rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         style={{ height: `${height}px` }}
         onMouseDown={handleMouseDown}
         onTouchStart={handleTouchStart}
+        tabIndex={0}
+        role="slider"
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={formatDisplay(value)}
+        aria-orientation="vertical"
+        onKeyDown={handleKeyDown}
       >
         {/* Track Slot */}
         <div

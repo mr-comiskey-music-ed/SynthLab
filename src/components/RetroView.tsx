@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ShrinkToFit } from './ShrinkToFit';
-import { startDrag } from './dragUtils';
+import { startDrag, sliderKeys } from './dragUtils';
 import { LfoShape } from '../audio/synthEngine';
 import { SYNC_DIVS } from '../utils/guides';
 import { RetroPatch, RetroKey, RSPECS, RETRO_BASE, RsSection, rPos, rValue, rFormat, cutoffHz } from '../utils/retroSynth';
@@ -35,6 +35,10 @@ function useValueDrag(k: RetroKey, value: number, onChange: Change, pxPerRange =
 }
 
 const reset = (k: RetroKey, onChange: Change) => () => onChange({ [k]: RETRO_BASE[k] } as Partial<RetroPatch>);
+
+/** Arrow keys, Page Up/Down and Home/End for a Retro control, over the same travel a drag uses. */
+const retroKeys = (k: RetroKey, value: number, onChange: Change) =>
+  sliderKeys(rPos(RSPECS[k], value), (pos) => rValue(RSPECS[k], pos), value, (v) => onChange({ [k]: v } as Partial<RetroPatch>));
 
 /** Little wave pictures, for the Shape knobs and the LFO wave buttons. */
 const GLYPH: Record<string, string> = {
@@ -96,10 +100,12 @@ const Knob: React.FC<{
       <svg
         width={W}
         height={W}
-        className="touch-none cursor-ns-resize"
+        className="touch-none cursor-ns-resize rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         onMouseDown={drag}
         onTouchStart={drag}
         onDoubleClick={reset(k, onChange)}
+        tabIndex={0}
+        onKeyDown={retroKeys(k, v, onChange)}
         role="slider"
         aria-label={label ?? spec.label}
         aria-valuetext={rFormat(spec, v)}
@@ -184,11 +190,19 @@ const VSlider: React.FC<{
       {label && <span className="text-[12px] text-[#c4c4c8] mb-1">{label}</span>}
       <div
         ref={ref}
-        className={`relative w-7 touch-none ${disabled ? 'cursor-not-allowed' : 'cursor-ns-resize'}`}
+        className={`relative w-7 touch-none rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${disabled ? 'cursor-not-allowed' : 'cursor-ns-resize'}`}
         style={{ height: h }}
         onMouseDown={down}
         onTouchStart={down}
         onDoubleClick={disabled ? undefined : reset(k, onChange)}
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled || undefined}
+        aria-orientation="vertical"
+        onKeyDown={
+          disabled
+            ? undefined
+            : sliderKeys(up, (u) => rValue(spec, invert ? 1 - u : u), v, (nv) => onChange({ [k]: nv } as Partial<RetroPatch>))
+        }
         role="slider"
         aria-label={label ?? spec.label}
         aria-valuetext={rFormat(spec, v)}
@@ -213,10 +227,12 @@ const ScreenField: React.FC<{ k: RetroKey; patch: RetroPatch; onChange: Change; 
   const drag = useValueDrag(k, v, onChange, 160);
   return (
     <span
-      className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[#2a1d0c]/80 touch-none cursor-ns-resize select-none"
+      className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[#2a1d0c]/80 touch-none cursor-ns-resize select-none outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       onMouseDown={drag}
       onTouchStart={drag}
       onDoubleClick={reset(k, onChange)}
+      tabIndex={0}
+      onKeyDown={retroKeys(k, v, onChange)}
       role="slider"
       aria-label={label}
       aria-valuetext={rFormat(RSPECS[k], v)}
@@ -480,9 +496,15 @@ const LfoPanel: React.FC<{ p: RetroPatch; onChange: Change; which: 'lfo' | 'vib'
             </span>
             <div
               ref={barRef}
-              className="relative flex-1 h-4 rounded-full bg-[#2a1d0c] touch-none cursor-ew-resize"
+              className="relative flex-1 h-4 rounded-full bg-[#2a1d0c] touch-none cursor-ew-resize outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               onMouseDown={down}
               onTouchStart={down}
+              tabIndex={0}
+              onKeyDown={
+                sync
+                  ? sliderKeys(rv / (SYNC_DIVS.length - 1), (u) => Math.round(u * (SYNC_DIVS.length - 1)), rv, (nv) => onChange({ [rateKey]: nv } as Partial<RetroPatch>))
+                  : sliderKeys(t, (u) => rValue(spec, u), rv, (nv) => onChange({ [rateKey]: nv } as Partial<RetroPatch>))
+              }
               role="slider"
               aria-label={`${which === 'lfo' ? 'LFO' : 'Vibrato'} rate`}
               aria-valuetext={readout}
@@ -760,7 +782,10 @@ export const RetroView: React.FC<RetroViewProps> = ({ patch: p, onChange, highli
 
 /** A Retro Synth panel shrunk to fit its box: read-only, with every setting showing. */
 export const MiniRetroPanel: React.FC<{ patch: RetroPatch }> = ({ patch }) => (
-  <ShrinkToFit>
-    <RetroView patch={patch} onChange={() => {}} mini />
-  </ShrinkToFit>
+  // inert: a picture to read, so its controls stay out of the Tab order
+  <div inert>
+    <ShrinkToFit>
+      <RetroView patch={patch} onChange={() => {}} mini />
+    </ShrinkToFit>
+  </div>
 );

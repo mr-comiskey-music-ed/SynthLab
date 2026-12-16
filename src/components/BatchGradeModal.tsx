@@ -152,7 +152,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
               <ListChecks className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Batch Grade a Class</h3>
+              <h2 className="text-base font-bold text-white">Batch Grade a Class</h2>
               <p className="text-[11px] text-slate-400 flex items-center gap-1">
                 <Lock className="w-3 h-3" />
                 Codes and results stay in this tab only. Nothing is saved or sent anywhere.

@@ -1,3 +1,4 @@
+import type { SaveStatus } from './AutosaveUI';
 import React, { useState, useEffect, useRef } from 'react';
 import { SynthParams, StudentSubmission, BriefWork, PhraseId } from '../types';
 import { encodeSubmission, decodeSubmission, DecodedSubmission } from '../utils/submissionCodec';
@@ -55,6 +56,8 @@ interface ModeTeacherProps {
   briefWork: Record<string, BriefWork>;
   /** Play a saved sound (brief or My Preset) in its musical context. */
   onPlayBrief: (taskId: string, params: SynthParams, phrase?: PhraseId) => void;
+  /** Whether this browser is autosaving ('failed' = blocked). */
+  saveStatus?: SaveStatus;
 }
 
 export { scoreLabel };
@@ -190,6 +193,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   onGradeBatch,
   briefWork,
   onPlayBrief,
+  saveStatus = 'idle',
 }) => {
   const [studentName, setStudentName] = useState<string>('');
   // The student's own locked submission
@@ -302,7 +306,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                 STUDENT GRADE REPORT & SUBMISSION
               </span>
-              <h3 className="text-lg font-bold text-white">Grade Report & Submission Code</h3>
+              <h2 className="text-lg font-bold text-white">Grade Report & Submission Code</h2>
             </div>
           </div>
 
@@ -380,11 +384,18 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           </div>
         )}
 
-        {/* Progress only lives in the code */}
-        <p className="mb-4 text-xs font-mono text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
-          <b>Your progress is only saved in your code.</b> Click Generate My Code and paste it into Google Classroom
-          before you close or refresh this page. Anything not in a code is gone when the page closes.
-        </p>
+        {/* Turning in always needs a code; how urgent that is depends on whether this browser is saving. */}
+        {saveStatus === 'failed' ? (
+          <p className="mb-4 text-xs font-mono text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+            <b>This browser isn't saving your work.</b> Click Generate My Code and paste it into Google Classroom
+            before you close or refresh this page. Anything not in a code is gone when the page closes.
+          </p>
+        ) : (
+          <p className="mb-4 text-xs font-mono text-slate-300 bg-black/30 border border-white/10 rounded-lg px-3 py-2">
+            Your work is kept in this browser on this computer. To turn it in, click Generate My Code and paste it into
+            Google Classroom.
+          </p>
+        )}
 
         <details className="mb-6 rounded-lg border border-white/10 bg-black/30 px-3 py-2" open={!!restoreMsg}>
           <summary className="cursor-pointer text-xs font-mono text-slate-300 font-semibold">
@@ -439,7 +450,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 rows={3}
                 value={rawReportCode}
                 onClick={(e) => (e.target as HTMLTextAreaElement).select()}
-                className="w-full px-3 py-2 rounded-lg bg-black/90 text-emerald-400 font-mono text-xs border border-emerald-500/40 focus:outline-none focus:ring-1 focus:ring-emerald-400 break-all"
+                className="w-full px-3 py-2 rounded-lg bg-black/90 text-emerald-400 font-mono text-xs border border-emerald-500/40 focus:outline-none focus:ring-2 focus:ring-emerald-400 break-all"
               />
 
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -545,7 +556,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                   <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                     VERIFIED GRADE REPORT
                   </span>
-                  <h3 className="text-lg font-bold text-white">Subtractive Synthesis Lab</h3>
+                  <h2 className="text-lg font-bold text-white">Subtractive Synthesis Lab</h2>
                 </div>
               </div>
               <button

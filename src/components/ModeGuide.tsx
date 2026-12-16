@@ -152,7 +152,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <span className="text-[10px] font-mono tracking-widest text-sky-300 uppercase font-bold">{guide.label} complete</span>
-            <h3 className="text-lg font-bold text-white">{guide.complete.title}</h3>
+            <h2 className="text-lg font-bold text-white">{guide.complete.title}</h2>
             <p className="text-sm text-slate-300 mt-1 max-w-2xl">{guide.complete.blurb}</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 shrink-0">
@@ -184,7 +184,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
               <div key={sp.name} className="rounded-lg bg-black/40 border border-white/10 p-2.5 flex flex-col gap-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-bold text-white leading-tight">{sp.name}</h4>
+                    <h3 className="text-sm font-bold text-white leading-tight">{sp.name}</h3>
                     <p className="text-[11px] text-slate-400 leading-snug">{sp.what}</p>
                   </div>
                   <button
@@ -220,7 +220,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
               <span className="text-[10px] font-mono tracking-widest text-sky-300 uppercase font-bold">
                 {guide.label} · Step {i + 1} of {steps.length}
               </span>
-              <h3 className="text-lg font-bold text-white leading-tight">{st.title}</h3>
+              <h2 className="text-lg font-bold text-white leading-tight">{st.title}</h2>
               <p className="text-[11px] font-mono text-sky-200/80 leading-snug mt-0.5">{st.flow.map((p) => guide.captions[p]).join('  ·  ')}</p>
             </div>
           </div>

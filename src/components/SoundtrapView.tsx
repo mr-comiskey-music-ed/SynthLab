@@ -1,3 +1,4 @@
+import { sliderKeys } from './dragUtils';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ShrinkToFit } from './ShrinkToFit';
 import {
@@ -108,11 +109,14 @@ const Fader: React.FC<{
       </span>
       <div
         ref={trackRef}
-        className={`relative w-9 mt-1 touch-none ${disabled ? 'cursor-not-allowed' : 'cursor-ns-resize'}`}
+        className={`relative w-9 mt-1 touch-none rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${disabled ? 'cursor-not-allowed' : 'cursor-ns-resize'}`}
         style={{ height: TRACK_H }}
         onMouseDown={onMouseDown}
         onTouchStart={onTouchStart}
         onDoubleClick={disabled ? undefined : onReset}
+        tabIndex={disabled ? -1 : 0}
+        aria-orientation="vertical"
+        onKeyDown={disabled ? undefined : sliderKeys(p, (u) => u, p, onPos)}
         role="slider"
         aria-label={label}
         aria-valuetext={readout}
@@ -467,7 +471,10 @@ export const SoundtrapView: React.FC<SoundtrapViewProps> = ({ patch, onChange, h
 
 /** A Soundtrap panel shrunk to fit its box: one row, read-only, with every setting showing. */
 export const MiniSoundtrapPanel: React.FC<{ patch: SoundtrapPatch }> = ({ patch }) => (
-  <ShrinkToFit>
-    <SoundtrapView patch={patch} onChange={() => {}} mini />
-  </ShrinkToFit>
+  // inert: a picture to read, so its controls stay out of the Tab order
+  <div inert>
+    <ShrinkToFit>
+      <SoundtrapView patch={patch} onChange={() => {}} mini />
+    </ShrinkToFit>
+  </div>
 );
