@@ -21,7 +21,7 @@ export const SaveIndicator: React.FC<{ status: SaveStatus; savedAt: number | nul
   if (status === 'failed') {
     return (
       <div
-        className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono border whitespace-nowrap bg-slate-900 text-amber-300 border-amber-500/40"
+        className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border whitespace-nowrap bg-slate-900 text-amber-300 border-amber-500/40"
         title="This browser is blocking saving. Your work will be lost if you close this tab. Make a code in the Grade Report to keep it."
       >
         <AlertTriangle className="w-3 h-3" />
@@ -33,7 +33,7 @@ export const SaveIndicator: React.FC<{ status: SaveStatus; savedAt: number | nul
   const time = savedAt ? new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   return (
     <div
-      className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono whitespace-nowrap bg-slate-900 text-slate-300 border border-white/10"
+      className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono whitespace-nowrap bg-slate-900 text-slate-300 border border-white/10"
       title="Your work is saved in this browser on this computer. You still turn in your code."
     >
       <Check className="w-3 h-3" />

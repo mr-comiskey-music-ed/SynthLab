@@ -54,7 +54,7 @@ export const SectionHelp: React.FC<{ section: HelpSection; light?: boolean }> = 
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={`What does the ${h.title.toLowerCase()} section do?`}
-        className={`w-4 h-4 rounded-full text-[10px] font-bold leading-none flex items-center justify-center border ${
+        className={`w-4 h-4 rounded-full text-[11px] font-bold leading-none flex items-center justify-center border ${
           light ? 'border-slate-500/60 text-slate-700 hover:bg-black/10' : 'border-white/30 text-slate-300 hover:bg-white/10'
         }`}
       >

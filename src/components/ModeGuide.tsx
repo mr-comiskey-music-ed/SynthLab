@@ -193,7 +193,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
       <div id={panelId} className="rounded-xl bg-[#0f141c] p-4 border border-white/15 shadow-2xl text-slate-100 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <span className="text-[10px] font-mono tracking-widest text-sky-300 uppercase font-bold">{guide.label} complete</span>
+            <span className="text-[11px] font-mono tracking-widest text-sky-300 uppercase font-bold">{guide.label} complete</span>
             <h2 className="text-lg font-bold text-white">{guide.complete.title}</h2>
             <p className="text-sm text-slate-300 mt-1 max-w-2xl">{guide.complete.blurb}</p>
           </div>
@@ -216,7 +216,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
         </div>
 
         <div className="border-t border-white/10 pt-3">
-          <span className="text-[10px] font-mono tracking-widest text-amber-300 uppercase font-bold">Settings to try</span>
+          <span className="text-[11px] font-mono tracking-widest text-amber-300 uppercase font-bold">Settings to try</span>
           <p className="text-xs text-slate-300 mb-2 max-w-3xl">
             Five starting points. Hear one here, copy the settings into {guide.appName}, then change things until it sounds like <i>yours</i>.
             A starting point is a place to begin, not the finished sound.
@@ -267,7 +267,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
           <div className="flex items-center gap-3">
             <span className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-950 font-bold text-sm shrink-0">{i + 1}</span>
             <div>
-              <span className="text-[10px] font-mono tracking-widest text-sky-300 uppercase font-bold">
+              <span className="text-[11px] font-mono tracking-widest text-sky-300 uppercase font-bold">
                 {guide.label} · Step {i + 1} of {steps.length}
               </span>
               <h2 className="text-lg font-bold text-white leading-tight">{st.title}</h2>
@@ -288,7 +288,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
             </p>
             {st.extra === 'names' && (
               <div className="rounded-lg border border-white/10 overflow-hidden text-[11px]">
-                <div className="grid grid-cols-2 bg-white/5 font-mono font-bold uppercase tracking-wider text-[10px] text-slate-400">
+                <div className="grid grid-cols-2 bg-white/5 font-mono font-bold uppercase tracking-wider text-[11px] text-slate-400">
                   <span className="px-2 py-1">In SynthLab</span>
                   <span className="px-2 py-1">{guide.theirsHeading}</span>
                 </div>
@@ -297,7 +297,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
                     <span className="px-2 py-1 text-slate-300">{r.synthlab}</span>
                     <span className="px-2 py-1 text-white">
                       {r.theirs}
-                      {r.note && <span className="block text-[10px] text-slate-400">{r.note}</span>}
+                      {r.note && <span className="block text-[11px] text-slate-400">{r.note}</span>}
                     </span>
                   </div>
                 ))}
@@ -307,7 +307,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
 
           <div ref={missionsRef} className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider font-mono">Try it on the practice synth</span>
+              <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wider font-mono">Try it on the practice synth</span>
               <button
                 type="button"
                 onClick={showOnSynth}

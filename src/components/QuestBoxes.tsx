@@ -63,7 +63,7 @@ const Shell: React.FC<{ tone: Tone; kicker: string; title: string; summary?: Rea
   <section className={`rounded-xl border ${tone.box} p-3 font-mono`}>
     <div className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 pb-2 ${children ? `border-b ${tone.head} mb-2` : ''}`}>
       <div>
-        <span className={`block text-[10px] uppercase tracking-widest font-bold ${tone.label}`}>{kicker}</span>
+        <span className={`block text-[11px] uppercase tracking-widest font-bold ${tone.label}`}>{kicker}</span>
         <h3 className="text-sm font-bold text-white leading-tight">{title}</h3>
       </div>
       {summary && <div className="text-[11px] text-slate-300 text-right">{summary}</div>}
@@ -256,7 +256,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
               })}
             </div>
             {isPatch && pmGrade && pmGrade.avgBestMatch !== null && (
-              <p className="mt-1.5 text-[10px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-slate-500">
                 avg best match {pmGrade.avgBestMatch}% · {pmGrade.totalTries} tries in all · 50% for trying + 50% from match score (85%+ = full)
               </p>
             )}

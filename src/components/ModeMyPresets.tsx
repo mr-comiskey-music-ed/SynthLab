@@ -149,7 +149,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
   return (
     <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
       <div className="border-b border-white/10 pb-3 mb-3">
-        <span className="text-[10px] font-mono text-violet-300 uppercase tracking-widest font-bold">
+        <span className="text-[11px] font-mono text-violet-300 uppercase tracking-widest font-bold">
           QUEST 3: MY PRESETS
           <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· build your own sounds. Your teacher listens to what you made.</span>
         </span>
@@ -176,7 +176,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
               {saved[s.id] && <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${s.id === activeId ? 'text-slate-950' : 'text-emerald-400'}`} />}
             </button>
           ))}
-          <p className="text-[10px] text-slate-500 font-mono pt-1">
+          <p className="text-[11px] text-slate-400 font-mono pt-1">
             {MY_PRESET_SLOTS.filter((s) => saved[s.id]).length} of {MY_PRESET_SLOTS.length} saved
           </p>
         </div>
@@ -205,7 +205,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                     className="text-left px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs disabled:opacity-35 disabled:cursor-not-allowed"
                   >
                     <span className="block font-bold text-slate-100">{p.name}</span>
-                    <span className="block text-[10px] font-mono text-slate-400">{p.category}</span>
+                    <span className="block text-[11px] font-mono text-slate-400">{p.category}</span>
                   </button>
                 ))}
               </div>
@@ -240,7 +240,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                 {remixChanges.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {remixChanges.map((c) => (
-                      <span key={c.label} className="px-2 py-0.5 rounded bg-violet-500/15 border border-violet-500/30 text-[10px] font-mono text-violet-100">
+                      <span key={c.label} className="px-2 py-0.5 rounded bg-violet-500/15 border border-violet-500/30 text-[11px] font-mono text-violet-100">
                         {c.label}: {c.from} → {c.to}
                       </span>
                     ))}
@@ -265,7 +265,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                     className="text-left px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs disabled:opacity-35 disabled:cursor-not-allowed"
                   >
                     <span className="block font-bold text-slate-100">{a.name}</span>
-                    <span className="block text-[10px] text-slate-400 leading-tight">{a.blurb}</span>
+                    <span className="block text-[11px] text-slate-400 leading-tight">{a.blurb}</span>
                   </button>
                 ))}
               </div>
@@ -307,7 +307,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                     return (
                       <li key={i} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/20 text-xs text-emerald-200">
                         <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" /> {i + 1}. {s.title}
-                        {!inRange && <span className="text-[10px] text-amber-300/80 font-mono">(changed since: that’s fine if you like it)</span>}
+                        {!inRange && <span className="text-[11px] text-amber-300/80 font-mono">(changed since: that’s fine if you like it)</span>}
                       </li>
                     );
                   }
@@ -318,7 +318,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                       </div>
                       <p className="text-xs text-slate-200">{s.text}</p>
                       {s.taste && (
-                        <p className="text-[11px] text-violet-200">
+                        <p className="text-xs text-violet-200">
                           <b className="font-mono">Your call:</b> {s.taste}
                         </p>
                       )}

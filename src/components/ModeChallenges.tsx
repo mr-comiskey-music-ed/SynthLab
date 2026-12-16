@@ -373,7 +373,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             {tabProgress[t.id].total > 0 && tabProgress[t.id].done >= tabProgress[t.id].total ? (
               <CheckCircle className={`w-3.5 h-3.5 ${activeCategory === t.id ? '' : 'text-emerald-400'}`} aria-label="all done" />
             ) : tabProgress[t.id].done > 0 ? (
-              <span className="text-[10px] font-semibold opacity-80 normal-case">
+              <span className="text-[11px] font-semibold opacity-80 normal-case">
                 {tabProgress[t.id].done}/{tabProgress[t.id].total}
               </span>
             ) : null}
@@ -386,11 +386,11 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
         <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
-              <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
+              <span className="text-[11px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
                 QUEST 1: A/B EAR TRAINING
               </span>
               <h2 className="text-base font-bold text-white mt-1">{currentBlind.question}</h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">Listen to both as many times as you like. You get one answer per question.</p>
+              <p className="text-xs text-slate-400 mt-0.5">Listen to both as many times as you like. You get one answer per question.</p>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex gap-1" aria-label="Questions">
@@ -490,7 +490,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
         <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
-              <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-bold">QUEST 2: SYNTH DOCTOR</span>
+              <span className="text-[11px] font-mono text-emerald-400 uppercase tracking-widest font-bold">QUEST 2: SYNTH DOCTOR</span>
               <h2 className="text-base font-bold text-white">
                 Ticket #{currentTicket.ticketNumber}: {currentTicket.title}
               </h2>
@@ -507,9 +507,9 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
           </div>
 
           <div className="p-3 rounded-lg bg-black/40 border border-red-500/20 mb-3">
-            <span className="text-[10px] font-mono text-red-400 uppercase font-bold block mb-1">The client says:</span>
+            <span className="text-[11px] font-mono text-red-400 uppercase font-bold block mb-1">The client says:</span>
             <p className="text-sm text-slate-200 italic">“{currentTicket.clientComplaint}”</p>
-            <p className="text-[11px] text-slate-400 mt-2">
+            <p className="text-xs text-slate-400 mt-2">
               Press <b className="text-slate-300">{PLAY_LABEL}</b> (or play the keys) to hear the problem, <b className="text-slate-300">Loop</b> it to keep it playing while you turn knobs, then
               Submit Fix. Each clue costs {DOCTOR_CLUE_COST} points on this ticket.
             </p>
@@ -628,7 +628,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
         <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
-              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
+              <span className="text-[11px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                 QUEST 5: PATCH MASTER
                 <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· you get 50% for trying. The other 50% is based on your scores</span>
               </span>
@@ -731,7 +731,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             <div className="p-3 rounded-lg bg-black/60 border border-white/15 space-y-3">
               <div className="flex items-center gap-3">
                 <div className="flex flex-col items-center shrink-0">
-                  <span className="text-[10px] font-mono text-slate-400 uppercase">Match</span>
+                  <span className="text-[11px] font-mono text-slate-400 uppercase">Match</span>
                   <span className={`text-2xl font-mono font-bold ${result.score >= MATCH_SCORE ? 'text-emerald-400' : result.score >= CLOSE_SCORE ? 'text-amber-300' : result.score >= 50 ? 'text-amber-400' : 'text-red-400'}`}>
                     {result.score}%
                   </span>

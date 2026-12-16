@@ -265,7 +265,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
       <div id="mode-learn-overlay" className="rounded-xl bg-[#0f141c] p-5 border border-white/15 shadow-2xl text-slate-100">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <span className="text-[10px] font-mono tracking-widest text-emerald-300 uppercase font-bold">
+            <span className="text-[11px] font-mono tracking-widest text-emerald-300 uppercase font-bold">
               {skippedSteps.length ? 'End of the walkthrough' : 'Walkthrough complete'}
             </span>
             <h2 className="text-lg font-bold text-white">You’ve been through the whole signal path.</h2>
@@ -365,7 +365,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
         <div className="flex items-center gap-3">
           <span className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-950 font-bold text-sm shrink-0">{i + 1}</span>
           <div>
-            <span className="text-[10px] font-mono tracking-widest text-slate-300 uppercase font-bold">
+            <span className="text-[11px] font-mono tracking-widest text-slate-300 uppercase font-bold">
               Step {i + 1} of {LEARN_STEPS.length}
             </span>
             <h2 className="text-lg font-bold text-white leading-tight">{st.title}</h2>
@@ -411,7 +411,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
           )}
           {(st.extra === 'ampEnv' || st.extra === 'filterEnv') && (
             <div className="p-2 rounded-lg bg-black/50 border border-white/10 max-w-md">
-              <span className="text-[10px] font-mono text-amber-300 font-bold block mb-1 uppercase tracking-wide">
+              <span className="text-[11px] font-mono text-amber-300 font-bold block mb-1 uppercase tracking-wide">
                 {st.extra === 'ampEnv' ? 'Your Amp EG' : 'Your Filter EG'}
               </span>
               <AdsrVisualizer
@@ -430,7 +430,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
         {/* Missions */}
         <div ref={missionsRef} className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider font-mono">Try it</span>
+            <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider font-mono">Try it</span>
             <button
               type="button"
               onClick={showOnSynth}
@@ -612,7 +612,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
                 type="button"
                 onClick={() => onOpenGuide(id)}
                 title={`Optional extra for later: ${long}, explained with what you learned here`}
-                className="px-1.5 py-0.5 rounded text-[10px] font-mono leading-4 border border-sky-400/30 text-sky-200/80 hover:bg-sky-500/10 flex items-center gap-1"
+                className="px-1.5 py-0.5 rounded text-[11px] font-mono leading-4 border border-sky-400/30 text-sky-200/80 hover:bg-sky-500/10 flex items-center gap-1"
               >
                 <Compass className="w-3 h-3" /> Extra: {short}
               </button>

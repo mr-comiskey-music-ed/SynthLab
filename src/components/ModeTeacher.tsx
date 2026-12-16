@@ -84,7 +84,7 @@ const GradeBoxes: React.FC<{
 }> = ({ grades, learn, compact, soundtrap, retro }) => {
   const box = `${compact ? 'px-2.5 py-1' : 'px-3 py-1.5'} rounded bg-black/40 border border-white/15 min-w-0`;
   const big = compact ? 'text-sm' : 'text-lg';
-  const label = 'block text-[10px] uppercase tracking-wider font-bold';
+  const label = 'block text-[11px] uppercase tracking-wider font-bold';
   const sub = 'block text-[11px] text-slate-400';
   const learnDone = learn && learn.total > 0 && learn.done >= learn.total;
   const doneMark = (d: boolean) => (d ? <Check className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-emerald-400" aria-label="finished" /> : null);
@@ -176,7 +176,7 @@ const GradeBoxes: React.FC<{
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 flex-1">{main}</div>
         {pm && (
           <div className="lg:w-52 lg:pl-2 lg:border-l border-white/15 flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-wider text-slate-400 lg:-mt-0.5">Separate grade · effort</span>
+            <span className="text-[11px] uppercase tracking-wider text-slate-400 lg:-mt-0.5">Separate grade · effort</span>
             {pm}
           </div>
         )}
@@ -323,7 +323,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           <div className="flex items-center gap-3">
             <GraduationCap className="w-7 h-7 text-amber-400" />
             <div>
-              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
+              <span className="text-[11px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                 STUDENT GRADE REPORT & SUBMISSION
               </span>
               <h2 className="text-lg font-bold text-white">Grade Report & Submission Code</h2>
@@ -333,7 +333,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           {/* What you made: the sounds first (playable), then what's finished. A session should end on the work, not a form. */}
           {(Object.keys(briefWork).length > 0 || completedTasks.length > 0) && (
             <div className="rounded-lg bg-black/30 border border-white/10 p-3">
-              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">What you made</span>
+              <span className="text-[11px] font-mono text-amber-400 uppercase tracking-widest font-bold">What you made</span>
               {Object.keys(briefWork).length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {(Object.entries(briefWork) as [string, BriefWork][]).map(([id, w]) => (
@@ -378,11 +378,9 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           </div>
 
           <div className="md:col-span-4">
-            <span className="block text-xs font-mono text-slate-300 font-semibold mb-1.5">
-              {assignedTasks.length ? 'Assigned Tasks Done' : 'Completed Tasks'}: {doneCount}/{gradedIds.length}
-            </span>
+            {/* No overall "n/43": the boxes above say what each quest needs. */}
             <div className="text-xs font-mono text-slate-400 py-2">
-              Your current patch is saved in the code too.
+              Your code holds everything above, plus your current patch.
             </div>
           </div>
 
@@ -602,7 +600,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
+                  <span className="text-[11px] font-mono text-amber-400 uppercase tracking-widest font-bold">
                     VERIFIED GRADE REPORT
                   </span>
                   <h2 className="text-lg font-bold text-white">Subtractive Synthesis Lab</h2>
@@ -622,12 +620,12 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 <span className="text-slate-400 block mb-0.5">Student Name:</span>
                 <strong className="text-white text-sm">{checkedSub.studentName}</strong>
                 {checkedSub.timestamp > 0 && (
-                  <span className="block text-[10px] text-slate-500 mt-0.5">Submitted {formatDate(checkedSub.timestamp)}</span>
+                  <span className="block text-[11px] text-slate-500 mt-0.5">Submitted {formatDate(checkedSub.timestamp)}</span>
                 )}
               </div>
               <div>
                 <GradeBoxes grades={gradesFor(checkedSub.completedTasks, checkedSub.assignedTasks)} learn={checkedSub.learn} soundtrap={checkedSub.soundtrap} retro={checkedSub.retro} completed={checkedSub.completedTasks} assigned={checkedSub.assignedTasks} compact />
-                <span className="block text-[10px] text-slate-500 mt-1">
+                <span className="block text-[11px] text-slate-500 mt-1">
                   {doneLabel(checkedSub)} {checkedSub.assignedTasks?.length ? 'assigned ' : ''}tasks · {checkedSub.assignmentCode}
                 </span>
               </div>

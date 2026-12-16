@@ -16,15 +16,19 @@ themselves with sound.
   `src/utils/autosave.ts`): finished tasks, saved sounds, and Learn and
   synth-guide progress, never the student's name. It is never sent anywhere. No
   cookies, no other storage. The submission code is still what students
-  hand in. On load, a "Restore your last session?" prompt offers
-  Restore or Start Fresh; autosave stays off until they answer.
+  hand in. On load, a "Restore your last session?" dialog says what was
+  saved (tasks, Learn steps, saved sound names) and offers Restore (the
+  default, focused) or Start Fresh; autosave stays off until they answer.
+  Start Fresh keeps the old save until new work replaces it, with an
+  Undo bar until then.
 - Must run well on Chromebooks and stay lightweight.
 - Live at synthlab.mrcomiskey.com via Vercel (deploys from `main`).
   Work on a branch and don't push to main unless I say so.
 
 ## Tech
 - Vite + React 19 + TypeScript, Tailwind 4, Tone.js for audio
-  (`src/audio/synthEngine.ts`).
+  (`src/audio/synthEngine.ts`). The engine builds its voices on the
+  first sound (first click or key), not on page load.
 - `npm run dev` (port 3000), `npm run build`, `npm run lint` (tsc only;
   there are no tests).
 - Content lives in `src/utils/`: `learnSteps.ts`, `presets.ts`
@@ -56,15 +60,26 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - Checkmarks come from the app's `completedTasks`, not from the
   Challenges screen's own state, so they survive switching tabs and
   restoring a code: each quest tab shows a check (all done) or n/m, the
-  Doctor and Patch Master number buttons get checks, and Ear Training
-  answers are rebuilt from the saved score (100 = picked the right tone).
+  Doctor and Patch Master pickers ("Ticket 3 of 10" with prev/next and a
+  small grid, `TicketNav.tsx`) show checks, and Ear Training answers are
+  rebuilt from the saved score (100 = picked the right tone). Ear
+  Training's header reads "Score n · Question n of 10".
+- The synth and keyboard are tucked away on Ear Training and the Grade
+  Report (they don't use them), behind a "Show synth" button.
+- Synth Doctor's "Not fixed yet" / "So close!" clears as soon as a
+  setting changes or a clue opens.
 - Learn has 9 steps with labeled step buttons. Once finished, it is
   freely navigable and ends with "Review steps" and "Go to Challenges".
   The card shows only the current step (fits its height). Once the
   "Try it" box scrolls up behind the header, a mission strip pins under
   it (current mission, n of m, Listen, Next Step when done, "Lesson" to
   scroll back). "Find it on the synth" scrolls to the glowing section;
-  changing steps scrolls the lesson's top back into view.
+  changing steps scrolls the lesson's top back into view. Locked step
+  chips show a lock (not faded). A quiet "Skip this step" moves on but
+  leaves the step not done (the finish screen lists skipped steps). The
+  current mission row says "✓ Set. Now press Listen" when the settings
+  are right, or that a later mission's setting is on instead. Step 1's
+  wave chart is a plain legend, not buttons.
 - Learn and guide missions tick only when a note starts with the right
   settings (not when a slider reaches them), in order. A mission whose
   setting is already at the target by default is too easy: set the
@@ -76,7 +91,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   later" line on Learn's finish screen (and step-bar chips once Learn is
   done), or a `?guide=soundtrap` / `?guide=retro` link (copyable in the
   Assignment Link builder). Each has 7 steps with Learn-style missions
-  on a playable copy of the synth's panel, then 5 "Settings to try"
+  on a playable copy of the synth's panel (same step-sized card, mission
+  strip and mission-row hints as Learn), then 5 "Settings to try"
   shown as small read-only panels. The Challenges stay the clear next
   step. Progress shows in the Grade Report (once a step is done), batch
   grading and CSV, and travels in the code (`s`, `r`). The panels' extra
@@ -102,8 +118,12 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   2 Remixes (3+ significant changes, see `significance.ts`), 1 Original.
 
 ## Grading
-- Student Grade Report: one box per challenge, in app order, plus
-  whether Learn was completed.
+- Student Grade Report: opens with "What you made" (saved sounds as
+  play buttons, tasks finished), then one row of boxes (Learn, Ear
+  Training, Synth Doctor, My Presets, Sound Design) with Patch Master
+  set apart as "Separate grade · effort". No overall "n/43" count. The
+  save note matches the browser's save status (a loss warning only if
+  autosave is failing).
 - Teacher side is batch only: one paste box for a whole class (can be
   a pasted Classroom page). It and the Assignment Link builder (shown
   inline, no pop-up) sit behind a closed "Teacher Tools" button at the
@@ -122,6 +142,12 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 
 ## Design
 - Typefaces: Barlow and Barlow Semi Condensed only. Keep the count low.
+- Text size: 11px minimum outside the synth panels, 12px for
+  instructions. The panels' own labels and readouts are still 9-10px
+  (pending a decision; see `docs/design-review.md`).
+- Phones: the header scrolls away below `md` (sticky only on wider
+  screens) and the tabs scroll sideways, so the page is never wider
+  than the screen.
 - Header title is "SynthLab" in mixed case with the S and L set larger,
   "ynth" tucked toward the S and "ab" tight against the L's foot, and a
   thin four-color bar above and below (amber, red, green, blue: the
@@ -150,13 +176,26 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   lights each part in its section's color (amp in silver). Status colors
   stay: green done/success, red error, amber "So close!"/warnings, yellow
   hints. My Presets keeps violet and Sound Design fuchsia accents inside
-  their quests; Grade Report boxes still use per-quest colors.
+  their quests. Grade Report and batch boxes are neutral, with only the
+  small label in the quest's color. The guide flow strips light parts in
+  section colors like Learn's.
 - The Filter response display's dot drags on both looks, like the
   Retro Synth guide's: sideways for Cutoff, up and down for Resonance
   (`FilterVisualizer.tsx`; it sits on the curve at the cutoff). Shared
   mouse/touch drag helper is `dragUtils.ts`. Learn's Resonance step
-  points students to it. Mouse and touch only; no keyboard control
-  (fine, the knobs beside it cover that).
+  points students to it. Mouse and touch only; the Cutoff and Resonance
+  knobs beside it give keyboard access.
+- Keyboard and screen readers: every knob and slider (main synth and
+  both guide panels) is focusable with `role="slider"`; arrows nudge
+  (Shift = fine), Page Up/Down jump, Home/End go to the limits
+  (`sliderKeys` in `dragUtils.ts`). They still look and drag like knobs.
+  One global focus ring in `index.css`. The guides' read-only "Settings
+  to try" panels are `inert`.
+- Each synth section title has a small "?" (`SectionHelp.tsx`): a
+  one-line reminder of the section plus short definitions (VCO, VCF, Q,
+  2-Pole/4-Pole, Key Track, EG, LFO). Kept brief on purpose; Learn
+  doesn't repeat them. Ear Training explanations start with what to
+  listen for.
 - The app opens on the Modern Synth. If a student switches to Vintage
   with the header button, it stays that way across Learn, Playground
   and Challenges.
@@ -178,8 +217,11 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   `single-file-build` workflow.
 - `.github/workflows/deploy.yml` also deploys `main` to GitHub Pages,
   alongside Vercel. Probably redundant.
-- Better Playground presets (13 now, in `INITIAL_PRESETS`).
-- Remaining design-review findings, by priority: `docs/design-review.md`.
+- Better Playground presets (13 now, in `INITIAL_PRESETS`). The
+  Playground has no theme button of its own (the header's is the one);
+  the arpeggiator shows tempo, rate and direction only while on.
+- Remaining design-review item (synth-panel text size):
+  `docs/design-review.md`.
 
 ## Working style
 Start from the teaching goal, then shape features around it. Suggest

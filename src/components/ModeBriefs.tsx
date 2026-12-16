@@ -89,7 +89,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
   return (
     <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
       <div className="border-b border-white/10 pb-3 mb-3">
-        <span className="text-[10px] font-mono text-fuchsia-300 uppercase tracking-widest font-bold">
+        <span className="text-[11px] font-mono text-fuchsia-300 uppercase tracking-widest font-bold">
           QUEST 4: SOUND DESIGN BRIEFS
           <span className="ml-2 normal-case tracking-normal text-sky-300 font-normal">· no single right answer. Your teacher listens to what you made.</span>
         </span>
@@ -101,7 +101,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
         <div className="space-y-3">
           {groups.map((g) => (
             <div key={g.kind}>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
                 {g.icon} {g.kind}
               </div>
               <div className="grid grid-cols-2 md:grid-cols-1 gap-1">
@@ -123,7 +123,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
               </div>
             </div>
           ))}
-          <p className="text-[10px] text-slate-500 font-mono">
+          <p className="text-[11px] text-slate-400 font-mono">
             {savedCount} of {BRIEFS_TO_FINISH} needed to finish ({savedCount}/{SOUND_BRIEFS.length} saved). Pick any {BRIEFS_TO_FINISH}.
           </p>
         </div>
@@ -132,11 +132,11 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
         <div className="space-y-3 min-w-0">
           <div className="p-3 rounded-lg bg-black/40 border border-white/10">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200">{brief.kind}</span>
+              <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200">{brief.kind}</span>
               <h3 className="text-sm font-bold text-white">{brief.title}</h3>
             </div>
             <p className="text-sm text-slate-100 italic">“{brief.ask}”</p>
-            <p className="text-[11px] text-slate-400 mt-1.5">
+            <p className="text-xs text-slate-400 mt-1.5">
               <b className="text-slate-300">Listen for:</b> {brief.listenFor}
             </p>
           </div>

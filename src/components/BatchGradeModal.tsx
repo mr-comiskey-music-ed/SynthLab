@@ -74,7 +74,7 @@ const Cell: React.FC<{
   unknown?: boolean;
   title?: string;
 }> = ({ kind, value, total, tone, unknown, title }) => {
-  const base = 'text-center text-[10px] leading-4 font-bold rounded border px-0.5 tabular-nums whitespace-nowrap';
+  const base = 'text-center text-[11px] leading-4 font-bold rounded border px-0.5 tabular-nums whitespace-nowrap';
   if (unknown) return <span className={`${base} text-slate-500 border-transparent`} title="Older code: Learn wasn't recorded">?</span>;
   if (value === null) return <span className={`${base} text-slate-600 border-transparent`} title={title ? `${title}: not assigned` : undefined}>–</span>;
   if (kind === 'pct') return <span className={`${base} ${gradeColor(value)}`} title={title}>{value}%</span>;
@@ -278,7 +278,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                       <div className="mt-2 space-y-3">
                         {patterns.length > 0 && (
                           <div className="space-y-1.5">
-                            <div className="text-[10px] uppercase tracking-wider text-sky-200/70">
+                            <div className="text-[11px] uppercase tracking-wider text-sky-200/70">
                               Where students who tried lost points (wrong answer, not fixed, or under {STRUGGLE_THRESHOLD}%)
                             </div>
                             {patterns.slice(0, 6).map((p) => {
@@ -300,7 +300,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                         )}
                         {skipped.length > 0 && (
                           <div className="text-[11px] text-slate-300">
-                            <span className="text-[10px] uppercase tracking-wider text-sky-200/70">Least attempted: </span>
+                            <span className="text-[11px] uppercase tracking-wider text-sky-200/70">Least attempted: </span>
                             {skipped.slice(0, 4).map((t, i) => (
                               <span key={t.title}>
                                 {i > 0 && ' · '}
@@ -358,7 +358,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
 
                 {/* Table */}
                 <div className="border border-white/10 rounded-xl overflow-hidden">
-                  <div className="grid grid-cols-[minmax(0,1fr)_repeat(6,3.1rem)_4.5rem] gap-1 px-2 py-1.5 bg-white/5 text-[9px] font-bold uppercase tracking-wider text-slate-400 items-end">
+                  <div className="grid grid-cols-[minmax(0,1fr)_repeat(6,3.6rem)_4.5rem] gap-1 px-2 py-1.5 bg-white/5 text-[11px] font-bold uppercase tracking-wider text-slate-400 items-end">
                     <span>Student</span>
                     <span className="text-center text-indigo-300/80" title="Learn walkthrough: steps finished">Learn</span>
                     <span className="text-center text-cyan-300/80" title="Quest 1: A/B Ear Training">Ear</span>
@@ -375,14 +375,14 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                       <div key={e.id} className="border-t border-white/5">
                         <div
                           onClick={() => setExpandedId(open ? null : e.id)}
-                          className="grid grid-cols-[minmax(0,1fr)_repeat(6,3.1rem)_4.5rem] gap-1 px-2 py-1 items-center hover:bg-white/5 cursor-pointer"
+                          className="grid grid-cols-[minmax(0,1fr)_repeat(6,3.6rem)_4.5rem] gap-1 px-2 py-1 items-center hover:bg-white/5 cursor-pointer"
                         >
                           <span className="font-bold text-white flex items-center gap-1 min-w-0" title={s.studentName || 'Unnamed student'}>
                             {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
                             <span className="truncate">{s.studentName || 'Unnamed student'}</span>
                             {s.restoredFrom && (
                               <span
-                                className="text-[9px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-1 rounded shrink-0"
+                                className="text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-1 rounded shrink-0"
                                 title={`This code was restored from a code made by "${s.restoredFrom}"`}
                               >
                                 from {s.restoredFrom}
@@ -390,7 +390,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                             )}
                             {s.soundtrap && s.soundtrap.done > 0 && (
                               <span
-                                className="text-[9px] font-bold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-1 rounded shrink-0"
+                                className="text-[11px] font-bold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-1 rounded shrink-0"
                                 title="Optional Soundtrap Synth Guide: steps finished (not graded)"
                               >
                                 Soundtrap {s.soundtrap.done}/{s.soundtrap.total}
@@ -398,14 +398,14 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                             )}
                             {s.retro && s.retro.done > 0 && (
                               <span
-                                className="text-[9px] font-bold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-1 rounded shrink-0"
+                                className="text-[11px] font-bold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-1 rounded shrink-0"
                                 title="Optional Retro Synth Guide: steps finished (not graded)"
                               >
                                 Retro {s.retro.done}/{s.retro.total}
                               </span>
                             )}
                             {e.hasMultipleSubmissions && (
-                              <span className="text-[9px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1 rounded shrink-0" title="This student turned in more than one code">
+                              <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1 rounded shrink-0" title="This student turned in more than one code">
                                 x2
                               </span>
                             )}
@@ -430,14 +430,14 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                             }}
                             disabled={!e.patchParams}
                             title={e.patchParams ? 'Load this student’s patch onto the synth' : 'This code has no patch saved in it'}
-                            className="justify-self-end px-1.5 py-0.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] flex items-center gap-1 disabled:opacity-40"
+                            className="justify-self-end px-1.5 py-0.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-[11px] flex items-center gap-1 disabled:opacity-40"
                           >
                             <Headphones className="w-3 h-3" /> Hear
                           </button>
                         </div>
                         {open && (
                           <div className="px-4 pb-3 pt-1 space-y-2 bg-white/[0.02]">
-                            <div className="text-[10px] text-slate-500">
+                            <div className="text-[11px] text-slate-500">
                               {s.assignmentCode}
                               {s.assignedTasks?.length ? ` · ${s.assignedTasks.length} assigned tasks` : ` · all ${ALL_TASKS.length} tasks`}
                               {s.timestamp ? ` · submitted ${formatDate(s.timestamp)}` : ''}

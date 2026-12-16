@@ -122,7 +122,7 @@ export const PatchParamList: React.FC<PatchParamListProps> = ({ params, compareT
     <div className={`grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 font-mono text-[11px] ${className}`}>
       {groups.map((g) => (
         <div key={g.title} className="min-w-0">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-0.5">{g.title}</div>
+          <div className="text-[11px] uppercase tracking-wider text-slate-500 mb-0.5">{g.title}</div>
           {g.rows.map((r) => {
             const changed = r.keys.some((k) => params[k] !== compareTo[k]);
             return (
