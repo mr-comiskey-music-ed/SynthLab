@@ -142,9 +142,9 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 
 ## Design
 - Typefaces: Barlow and Barlow Semi Condensed only. Keep the count low.
-- Text size: 11px minimum outside the synth panels, 12px for
-  instructions. The panels' own labels and readouts are still 9-10px
-  (pending a decision; see `docs/design-review.md`).
+- Text size: 11px minimum everywhere, 12px for instructions. On the
+  synth panels, labels use tight letter-spacing (`tracking-[0.02em]`)
+  so 11px still fits beside the knobs.
 - Phones: the header scrolls away below `md` (sticky only on wider
   screens) and the tabs scroll sideways, so the page is never wider
   than the screen.
@@ -220,8 +220,7 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - Better Playground presets (13 now, in `INITIAL_PRESETS`). The
   Playground has no theme button of its own (the header's is the one);
   the arpeggiator shows tempo, rate and direction only while on.
-- Remaining design-review item (synth-panel text size):
-  `docs/design-review.md`.
+- The design review (`docs/design-review.md`) is finished.
 
 ## Working style
 Start from the teaching goal, then shape features around it. Suggest
