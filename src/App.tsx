@@ -495,7 +495,7 @@ export default function App() {
               onClick={() => setActiveMode('learn')}
               className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
                 activeMode === 'learn' || isGuide
-                  ? 'bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                  ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -508,7 +508,7 @@ export default function App() {
               onClick={() => setActiveMode('playground')}
               className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
                 activeMode === 'playground'
-                  ? 'bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                  ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -521,7 +521,7 @@ export default function App() {
               onClick={() => setActiveMode('challenges')}
               className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
                 activeMode === 'challenges'
-                  ? 'bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                  ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -534,7 +534,7 @@ export default function App() {
               onClick={() => setActiveMode('teacher')}
               className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
                 activeMode === 'teacher'
-                  ? 'bg-amber-500 text-black shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                  ? 'bg-slate-200 text-slate-950'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >

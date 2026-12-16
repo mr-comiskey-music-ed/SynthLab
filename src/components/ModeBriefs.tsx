@@ -87,7 +87,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
   ];
 
   return (
-    <div className="rounded-xl bg-gradient-to-r from-fuchsia-950/30 via-slate-900 to-slate-900 border border-fuchsia-500/30 p-4 shadow-xl">
+    <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
       <div className="border-b border-white/10 pb-3 mb-3">
         <span className="text-[10px] font-mono text-fuchsia-300 uppercase tracking-widest font-bold">
           QUEST 4: SOUND DESIGN BRIEFS
@@ -112,12 +112,12 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
                     onClick={() => selectBrief(b.id)}
                     className={`text-left px-2.5 py-1.5 rounded-lg text-xs font-mono flex items-center justify-between gap-2 border ${
                       b.id === activeId
-                        ? 'bg-fuchsia-500 text-black font-bold border-fuchsia-400'
+                        ? 'bg-slate-200 text-slate-950 font-bold border-white'
                         : 'bg-slate-800/80 text-slate-200 border-white/5 hover:bg-slate-700'
                     }`}
                   >
                     <span className="truncate">{b.title}</span>
-                    {briefWork[b.id] && <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${b.id === activeId ? 'text-black' : 'text-emerald-400'}`} />}
+                    {briefWork[b.id] && <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${b.id === activeId ? 'text-slate-950' : 'text-emerald-400'}`} />}
                   </button>
                 ))}
               </div>
@@ -212,7 +212,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
                 type="button"
                 onClick={save}
                 disabled={!canSave}
-                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-bold font-mono text-xs uppercase flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed font-bold font-mono text-xs uppercase flex items-center gap-1.5"
               >
                 {justSaved === brief.id ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
                 {saved ? 'Save Again' : 'Save This Sound'}

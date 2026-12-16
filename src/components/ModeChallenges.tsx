@@ -284,11 +284,11 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
 
   // ---------------- Tabs ----------------
   const tabs: { id: Category; label: string; icon: React.ReactNode; on: string }[] = [
-    { id: 'blind', label: '1. A/B Ear Training', icon: <Ear className="w-4 h-4" />, on: 'bg-cyan-500 text-black shadow-[0_0_12px_#06b6d4]' },
-    { id: 'doctor', label: '2. Synth Doctor', icon: <Stethoscope className="w-4 h-4" />, on: 'bg-emerald-500 text-black shadow-[0_0_12px_#10b981]' },
-    { id: 'mine', label: '3. My Presets', icon: <Library className="w-4 h-4" />, on: 'bg-violet-500 text-black shadow-[0_0_12px_#8b5cf6]' },
-    { id: 'design', label: '4. Sound Design', icon: <Palette className="w-4 h-4" />, on: 'bg-fuchsia-500 text-black shadow-[0_0_12px_#d946ef]' },
-    { id: 'matcher', label: '5. Patch Master', icon: <Target className="w-4 h-4" />, on: 'bg-amber-500 text-black shadow-[0_0_12px_#f59e0b]' },
+    { id: 'blind', label: '1. A/B Ear Training', icon: <Ear className="w-4 h-4" />, on: 'bg-slate-200 text-slate-950' },
+    { id: 'doctor', label: '2. Synth Doctor', icon: <Stethoscope className="w-4 h-4" />, on: 'bg-slate-200 text-slate-950' },
+    { id: 'mine', label: '3. My Presets', icon: <Library className="w-4 h-4" />, on: 'bg-slate-200 text-slate-950' },
+    { id: 'design', label: '4. Sound Design', icon: <Palette className="w-4 h-4" />, on: 'bg-slate-200 text-slate-950' },
+    { id: 'matcher', label: '5. Patch Master', icon: <Target className="w-4 h-4" />, on: 'bg-slate-200 text-slate-950' },
   ];
 
   // Checkmark (all done) or a count (some done) on each quest tab.
@@ -369,7 +369,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
 
       {/* ---------------- 1. A/B ---------------- */}
       {activeCategory === 'blind' && (
-        <div className="rounded-xl bg-gradient-to-r from-cyan-950/30 via-slate-900 to-slate-900 border border-cyan-500/30 p-4 shadow-xl">
+        <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
               <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
@@ -389,7 +389,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                       type="button"
                       onClick={() => setActiveBlindIdx(i)}
                       title={`Question ${i + 1}`}
-                      className={`w-3 h-3 rounded-full ${i === activeBlindIdx ? 'ring-2 ring-cyan-300' : ''} ${
+                      className={`w-3 h-3 rounded-full ${i === activeBlindIdx ? 'ring-2 ring-slate-200' : ''} ${
                         !a ? 'bg-slate-700' : a === c ? 'bg-emerald-400' : 'bg-rose-400'
                       }`}
                     />
@@ -408,7 +408,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 <button
                   type="button"
                   onClick={() => playBlind(side)}
-                  className="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-mono font-bold text-sm flex items-center justify-center gap-2 active:scale-95"
+                  className="w-full py-3 rounded-lg bg-slate-700 hover:bg-slate-600 text-white border border-white/15 font-mono font-bold text-sm flex items-center justify-center gap-2 active:scale-95"
                 >
                   <Volume2 className="w-5 h-5" />
                   Play Tone {side}
@@ -445,7 +445,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
           )}
 
           {blindAnswer && (
-            <div className="p-3 rounded-lg bg-black/60 border border-cyan-500/40 flex items-center justify-between gap-3">
+            <div className="p-3 rounded-lg bg-black/60 border border-white/15 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 {blindAnswer === correctShown ? (
                   <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
@@ -461,7 +461,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveBlindIdx((i) => i + 1)}
-                  className="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-mono font-bold text-xs flex items-center gap-1 active:scale-95 flex-shrink-0"
+                  className="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold text-xs flex items-center gap-1 active:scale-95 flex-shrink-0"
                 >
                   Next <ArrowRight className="w-3.5 h-3.5" />
                 </button>
@@ -473,7 +473,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
 
       {/* ---------------- 2. Synth Doctor ---------------- */}
       {activeCategory === 'doctor' && (
-        <div className="rounded-xl bg-gradient-to-r from-emerald-950/30 via-slate-900 to-slate-900 border border-emerald-500/30 p-4 shadow-xl">
+        <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
               <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-bold">QUEST 2: SYNTH DOCTOR</span>
@@ -489,7 +489,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                   onClick={() => handleLoadTicket(idx)}
                   className={`px-2 py-1 rounded text-xs font-mono font-bold transition-all ${
                     idx === activeTicketIdx
-                      ? 'bg-emerald-500 text-black'
+                      ? 'bg-slate-200 text-slate-950'
                       : fixedTickets[t.id] !== undefined
                       ? 'bg-emerald-500/20 text-emerald-300'
                       : 'bg-slate-800 text-slate-400 hover:text-slate-200'
@@ -552,7 +552,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             <button
               type="button"
               onClick={handleSubmitFix}
-              className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold font-mono text-xs uppercase flex items-center gap-1.5 active:scale-95"
+              className="px-4 py-1.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-bold font-mono text-xs uppercase flex items-center gap-1.5 active:scale-95"
             >
               <CheckCircle className="w-4 h-4" />
               Submit Fix
@@ -591,7 +591,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLoadTicket(activeTicketIdx + 1)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold text-xs uppercase flex items-center gap-1 flex-shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold text-xs uppercase flex items-center gap-1 flex-shrink-0"
                 >
                   Next <ArrowRight className="w-3.5 h-3.5" />
                 </button>
@@ -621,7 +621,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
 
       {/* ---------------- 3. Patch Master ---------------- */}
       {activeCategory === 'matcher' && (
-        <div className="rounded-xl bg-gradient-to-r from-amber-950/30 via-slate-900 to-slate-900 border border-amber-500/30 p-4 shadow-xl">
+        <div className="rounded-xl bg-[#0f141c] border border-white/15 p-4 shadow-xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
               <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">
@@ -656,9 +656,9 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                   title={bestByPatch[p.id] !== undefined ? `Best so far: ${bestByPatch[p.id]}%` : p.title}
                   className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all ${
                     idx === activePatchIdx
-                      ? 'bg-amber-500 text-black'
+                      ? 'bg-slate-200 text-slate-950'
                       : bestByPatch[p.id] !== undefined
-                      ? 'bg-amber-500/20 text-amber-200'
+                      ? 'bg-white/10 text-slate-200 border border-white/20'
                       : 'bg-slate-800 text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -696,7 +696,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               <button
                 type="button"
                 onClick={playReference}
-                className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold font-mono text-xs flex items-center gap-2 active:scale-95"
+                className="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white border border-white/15 font-bold font-mono text-xs flex items-center gap-2 active:scale-95"
               >
                 <Volume2 className="w-4 h-4" />
                 Play the Target
@@ -723,7 +723,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               <button
                 type="button"
                 onClick={handleTestMatch}
-                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold font-mono text-xs uppercase flex items-center gap-2 active:scale-95"
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-bold font-mono text-xs uppercase flex items-center gap-2 active:scale-95"
               >
                 <Trophy className="w-4 h-4" />
                 Test Match
@@ -732,7 +732,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
           </div>
 
           {result && (
-            <div className="p-3 rounded-lg bg-black/60 border border-amber-500/40 space-y-3">
+            <div className="p-3 rounded-lg bg-black/60 border border-white/15 space-y-3">
               <div className="flex items-center gap-3">
                 <div className="flex flex-col items-center shrink-0">
                   <span className="text-[10px] font-mono text-slate-400 uppercase">Match</span>
@@ -763,7 +763,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               <button
                 type="button"
                 onClick={() => choosePatch(activePatchIdx + 1)}
-                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-mono font-bold text-xs uppercase flex items-center gap-1.5 active:scale-95"
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold text-xs uppercase flex items-center gap-1.5 active:scale-95"
               >
                 Next patch <ArrowRight className="w-3.5 h-3.5" />
               </button>

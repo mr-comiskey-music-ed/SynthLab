@@ -15,10 +15,11 @@ interface QuestCompleteProps {
 
 const TONES: Record<NonNullable<QuestCompleteProps['tone']>, string> = {
   emerald: 'bg-emerald-950/50 border-emerald-400/50 text-emerald-100',
-  cyan: 'bg-cyan-950/50 border-cyan-400/50 text-cyan-100',
-  amber: 'bg-amber-950/40 border-amber-400/50 text-amber-100',
-  fuchsia: 'bg-fuchsia-950/40 border-fuchsia-400/50 text-fuchsia-100',
-  violet: 'bg-violet-950/40 border-violet-400/50 text-violet-100',
+  // Finishing a quest is a success, so every quest's banner is green (the tone prop is kept for callers).
+  cyan: 'bg-emerald-950/50 border-emerald-400/50 text-emerald-100',
+  amber: 'bg-emerald-950/50 border-emerald-400/50 text-emerald-100',
+  fuchsia: 'bg-emerald-950/50 border-emerald-400/50 text-emerald-100',
+  violet: 'bg-emerald-950/50 border-emerald-400/50 text-emerald-100',
 };
 
 /** The send-off shown when a student finishes the last piece of a quest. */
