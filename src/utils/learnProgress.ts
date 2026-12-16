@@ -10,6 +10,8 @@ export const learnProgress = {
   /** Missions finished, per step. */
   done: LEARN_STEPS.map(() => 0),
   finished: false,
+  /** Steps the student skipped (still not done, so grading stays honest). */
+  skipped: LEARN_STEPS.map(() => false),
 };
 
 export interface LearnSummary {

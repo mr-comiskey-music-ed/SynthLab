@@ -103,7 +103,7 @@ const Fader: React.FC<{
   const p = Math.max(0, Math.min(1, pos));
   const capBottom = p * (TRACK_H - CAP_H);
   return (
-    <div className={`flex flex-col items-center w-[46px] shrink-0 select-none ${disabled ? 'opacity-35' : ''}`} title={title}>
+    <div className={`flex flex-col items-center w-[46px] shrink-0 select-none ${disabled ? 'opacity-60' : ''}`} title={title}>
       <span className="h-7 flex items-end justify-center text-center text-[10.5px] leading-[1.1] font-medium uppercase text-[#3f3f46]">
         <span data-br={anchor}>{label}</span>
       </span>
@@ -347,7 +347,7 @@ export const SoundtrapView: React.FC<SoundtrapViewProps> = ({ patch, onChange, h
       {!mini && (
         <div className="flex items-center justify-between mb-2 px-1">
           <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#52525b]">Soundtrap synth · practice copy</span>
-          <span className="text-[10px] font-mono text-[#71717a]">Drag a slider · double-click to reset it</span>
+          <span className="text-[10px] font-mono text-[#3f3f46]">Drag a slider · double-click to reset it</span>
         </div>
       )}
       <div className={mini ? '' : 'overflow-x-auto pb-1'}>

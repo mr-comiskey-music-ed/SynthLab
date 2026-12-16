@@ -21,12 +21,15 @@ const RetroFlow: React.FC<{ lit: string[] }> = ({ lit }) => {
   const mk = { flow: `rs-flow-${uid}`, on: `rs-on-${uid}`, off: `rs-off-${uid}` };
   const on = (p: RsFlow) => lit.includes(p);
   const FONT = "'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif";
+  // Lit parts take their section's color, as in Learn: oscillators amber, filters red, envelopes green,
+  // LFOs blue; amp and effects have no section, so they light silver.
+  const SECTION: Record<RsFlow, string> = { osc: '#f59e0b', sine: '#f59e0b', filter: '#ef4444', amp: '#e2e8f0', effect: '#e2e8f0', filterEnv: '#10b981', ampEnv: '#10b981', lfo: '#3b82f6', vibrato: '#3b82f6' };
   const Block: React.FC<{ part: RsFlow; x: number; y: number; w: number; h: number; label: string; size?: number }> = ({ part, x, y, w, h, label, size = 12 }) => {
     const c = on(part)
-      ? { fill: '#fbbf24', stroke: '#fde68a', text: '#111827' }
+      ? { fill: SECTION[part], stroke: 'rgba(255,255,255,0.55)', text: '#0b0f17' }
       : { fill: 'rgba(0,0,0,0.4)', stroke: 'rgba(255,255,255,0.14)', text: '#94a3b8' };
     return (
-      <g style={on(part) ? { filter: 'drop-shadow(0 0 5px rgba(251,191,36,0.6))' } : undefined}>
+      <g style={on(part) ? { filter: `drop-shadow(0 1px 4px ${SECTION[part]}99)` } : undefined}>
         <rect x={x} y={y} width={w} height={h} rx={7} fill={c.fill} stroke={c.stroke} strokeWidth={1.5} />
         <text x={x + w / 2} y={y + h / 2 + size / 3} textAnchor="middle" fontSize={size} fontWeight={700} fill={c.text} fontFamily={FONT} letterSpacing="0.05em">
           {label}
@@ -34,7 +37,7 @@ const RetroFlow: React.FC<{ lit: string[] }> = ({ lit }) => {
       </g>
     );
   };
-  const mod = (p: RsFlow) => (on(p) ? '#22d3ee' : 'rgba(148,163,184,0.45)');
+  const mod = (p: RsFlow) => (on(p) ? SECTION[p] : 'rgba(148,163,184,0.45)');
   const sound = 'rgba(203,213,225,0.7)';
   const arrow = (p: RsFlow) => `url(#${on(p) ? mk.on : mk.off})`;
   const label = (x: number, y: number, p: RsFlow, t: string) => (
@@ -56,7 +59,7 @@ const RetroFlow: React.FC<{ lit: string[] }> = ({ lit }) => {
             <path d="M0 0 L8 4 L0 8 z" fill={sound} />
           </marker>
           <marker id={mk.on} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M0 0 L8 4 L0 8 z" fill="#22d3ee" />
+            <path d="M0 0 L8 4 L0 8 z" fill="context-stroke" />
           </marker>
           <marker id={mk.off} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 0 L8 4 L0 8 z" fill="rgba(148,163,184,0.6)" />
@@ -88,7 +91,7 @@ const RetroFlow: React.FC<{ lit: string[] }> = ({ lit }) => {
         <path d="M251 74 V46" fill="none" stroke={mod('filterEnv')} strokeWidth={1.75} strokeDasharray="4 3" markerEnd={arrow('filterEnv')} />
         {label(214, 62, 'filterEnv', 'cutoff')}
         <Block part="sine" x={300} y={74} w={50} h={24} label="SINE" size={11} />
-        <path d="M325 74 V46" fill="none" stroke={on('sine') ? '#fde68a' : sound} strokeWidth={1.5} markerEnd={`url(#${mk.flow})`} />
+        <path d="M325 74 V46" fill="none" stroke={on('sine') ? SECTION.sine : sound} strokeWidth={1.5} markerEnd={`url(#${mk.flow})`} />
         <Block part="ampEnv" x={356} y={74} w={84} h={24} label="AMP ENV" size={11} />
         <path d="M378 74 V46" fill="none" stroke={mod('ampEnv')} strokeWidth={1.75} strokeDasharray="4 3" markerEnd={arrow('ampEnv')} />
         {label(384, 62, 'ampEnv', 'volume')}

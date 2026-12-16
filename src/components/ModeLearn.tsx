@@ -6,7 +6,7 @@ import { WaveformIcon } from './WaveformIcons';
 import { LEARN_STEPS, LEARN_BASE, FlowPart, fillKnobNames } from '../utils/learnSteps';
 import { playPhrase } from '../utils/playback';
 import { learnProgress } from '../utils/learnProgress';
-import { CheckCircle2, ChevronRight, ChevronLeft, Volume2, RotateCcw, Circle, Ear, Trophy, ArrowRight, ArrowDown, ArrowUp, Activity, Compass } from 'lucide-react';
+import { CheckCircle2, ChevronRight, ChevronLeft, Volume2, RotateCcw, Circle, Ear, Trophy, ArrowRight, ArrowDown, ArrowUp, Activity, Compass, Lock } from 'lucide-react';
 
 interface ModeLearnProps {
   engine: SubtractiveEngine;
@@ -132,6 +132,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   const [stepIdx, setStepIdx] = useState(progress.step);
   const [done, setDone] = useState<number[]>(progress.done);
   const [finished, setFinished] = useState(progress.finished);
+  const [skipped, setSkipped] = useState<boolean[]>(progress.skipped);
   const [isPlaying, setIsPlaying] = useState(false);
   const step = LEARN_STEPS[stepIdx];
   const missionsDone = done[stepIdx];
@@ -148,7 +149,8 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
     progress.step = stepIdx;
     progress.done = done;
     progress.finished = finished;
-  }, [stepIdx, done, finished]);
+    progress.skipped = skipped;
+  }, [stepIdx, done, finished, skipped]);
 
   const loadStep = (idx: number) => onLoadParams({ ...LEARN_BASE, ...LEARN_STEPS[idx].start });
 
@@ -252,19 +254,39 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   // Once every step has been completed, the student can jump to any step and move on freely:
   // nothing has to be redone just to review.
   const allDone = firstUnfinished === -1;
-  const reachable = (i: number) => allDone || i <= firstUnfinished;
+  // A skipped step stays not done, but the steps after it open up.
+  const firstOpen = done.findIndex((n, i) => n < LEARN_STEPS[i].missions.length && !skipped[i]);
+  const reachable = (i: number) => allDone || firstOpen === -1 || i <= firstOpen;
+  const skippedSteps = LEARN_STEPS.map((_, i) => i).filter((i) => skipped[i] && done[i] < LEARN_STEPS[i].missions.length);
 
   if (finished) {
     return (
       <div id="mode-learn-overlay" className="rounded-xl bg-[#0f141c] p-5 border border-white/15 shadow-2xl text-slate-100">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <span className="text-[10px] font-mono tracking-widest text-emerald-300 uppercase font-bold">Walkthrough complete</span>
+            <span className="text-[10px] font-mono tracking-widest text-emerald-300 uppercase font-bold">
+              {skippedSteps.length ? 'End of the walkthrough' : 'Walkthrough complete'}
+            </span>
             <h2 className="text-lg font-bold text-white">You’ve been through the whole signal path.</h2>
             <p className="text-sm text-slate-300 mt-1 max-w-2xl">
               Oscillators make the raw sound, the filter carves it, the amp shapes its volume, and envelopes and the LFO move things
               for you. Now put it to work: train your ears, fix broken patches, match sounds, and design your own.
             </p>
+            {skippedSteps.length > 0 && (
+              <p className="text-xs text-slate-300 mt-2 flex flex-wrap items-center gap-1.5">
+                <span>Skipped (not done yet):</span>
+                {skippedSteps.map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => goTo(i)}
+                    className="px-1.5 py-0.5 rounded border border-white/20 text-slate-200 hover:bg-white/10 font-mono"
+                  >
+                    {i + 1}. {SHORT_TITLES[i] ?? LEARN_STEPS[i].title}
+                  </button>
+                ))}
+              </p>
+            )}
           </div>
           <div className="flex flex-col sm:flex-row gap-2 shrink-0">
             <button
@@ -318,6 +340,12 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   const isLast = stepIdx === LEARN_STEPS.length - 1;
   const goNext = () => (isLast ? setFinished(true) : goTo(stepIdx + 1));
   const canNext = stepComplete || allDone;
+  const skipStep = () => {
+    setSkipped((prev) => prev.map((v, j) => (j === stepIdx ? true : v)));
+    goNext();
+  };
+  // A later mission's setting is right but this one isn't: say so, so it doesn't look like a silent fail.
+  const aheadIdx = current && !right ? step.missions.findIndex((m, k) => k > missionsDone && m.check(params)) : -1;
   const statusText = stepComplete
     ? 'Step done!'
     : right
@@ -366,19 +394,18 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
           )}
           {st.extra === 'waves' && (
             <div>
-              {/* A reference chart, not controls: nothing here is clickable or "selected" */}
-              <span className="block text-[10px] font-mono text-slate-400 uppercase tracking-wide mb-1">
-                The four wave shapes (a chart to read, not buttons). Change the wave with the Waveform control on the synth below.
-              </span>
-              <div className="grid grid-cols-4 gap-1.5 pointer-events-none select-none" aria-label="Reference chart of the four wave shapes">
+              {/* A plain legend (no boxes), so it doesn't read as buttons */}
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1.5 select-none" aria-label="The four wave shapes">
                 {WAVES.map((w) => (
-                  <div key={w.type} className="p-1.5 rounded-lg border border-dashed border-white/15 bg-transparent flex flex-col items-center text-center">
-                    <WaveformIcon type={w.type as any} size={22} className="w-5 h-5 text-slate-300" />
-                    <span className="text-[11px] font-bold text-slate-200 font-mono">{w.name}</span>
-                    <span className="text-[9px] text-slate-400 leading-tight">{w.desc}</span>
+                  <div key={w.type} className="flex items-center gap-2 min-w-0">
+                    <WaveformIcon type={w.type as any} size={22} className="w-5 h-5 shrink-0 text-slate-300" />
+                    <div className="min-w-0 leading-tight">
+                      <dt className="text-xs font-bold text-slate-200 font-mono">{w.name}</dt>
+                      <dd className="text-[11px] text-slate-400">{w.desc}</dd>
+                    </div>
                   </div>
                 ))}
-              </div>
+              </dl>
             </div>
           )}
           {(st.extra === 'ampEnv' || st.extra === 'filterEnv') && (
@@ -416,13 +443,22 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               const isDone = i < md;
               const isCurrent = i === md;
               return (
-                <li key={i} className={`flex items-start gap-2 text-xs ${isDone ? 'text-emerald-300' : isCurrent ? 'text-slate-100' : 'text-slate-500'}`}>
+                <li key={i} className={`flex items-start gap-2 text-xs ${isDone ? 'text-emerald-300' : isCurrent ? 'text-slate-100' : 'text-slate-400'}`}>
                   {isDone ? (
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
                   ) : (
                     <Circle className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-amber-400' : 'text-slate-600'}`} />
                   )}
-                  <span>{fillKnobNames(m.text, theme)}</span>
+                  <span>
+                    {fillKnobNames(m.text, theme)}
+                    {isCurrent && (right || aheadIdx > -1) && (
+                      <span className={`block mt-0.5 text-[11px] font-mono ${right ? 'text-emerald-300' : 'text-amber-200'}`}>
+                        {right
+                          ? '✓ Set. Now press Listen or play a key.'
+                          : `That's the setting for mission ${aheadIdx + 1}. Do this one first.`}
+                      </span>
+                    )}
+                  </span>
                 </li>
               );
             })}
@@ -440,6 +476,16 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               {active && isPlaying ? 'Playing…' : 'Listen'}
             </button>
             <span className="text-[11px] font-mono text-slate-400">{statusText}</span>
+            {!complete && !allDone && (
+              <button
+                type="button"
+                onClick={skipStep}
+                title="Move on without finishing. This step stays not done, and you can come back to it."
+                className="ml-auto text-[11px] font-mono text-slate-400 hover:text-slate-200 underline underline-offset-2 decoration-white/20"
+              >
+                Skip this step
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -531,9 +577,9 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               type="button"
               disabled={!reachable(i)}
               onClick={() => goTo(i)}
-              title={`${i + 1}. ${st.title}${reachable(i) ? '' : ' (finish the earlier steps first)'}`}
+              title={`${i + 1}. ${st.title}${reachable(i) ? '' : ' (finish or skip the earlier steps first)'}`}
               aria-current={current ? 'step' : undefined}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-mono leading-4 border flex items-center gap-1 transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+              className={`px-1.5 py-0.5 rounded text-[11px] font-mono leading-4 border flex items-center gap-1 transition-colors disabled:cursor-not-allowed disabled:text-slate-400 disabled:border-dashed disabled:border-white/15 disabled:bg-transparent ${
                 current
                   ? 'bg-slate-200 text-slate-950 border-white font-bold'
                   : complete
@@ -541,7 +587,13 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
                   : 'bg-black/30 text-slate-300 border-white/10 hover:bg-white/10'
               }`}
             >
-              <span className={current ? '' : complete ? 'text-emerald-300' : 'text-slate-500'}>{complete && !current ? '✓' : i + 1}</span>
+              {reachable(i) ? (
+                <span className={current ? '' : complete ? 'text-emerald-300' : 'text-slate-400'}>
+                  {complete && !current ? '✓' : skipped[i] && !current ? '–' : i + 1}
+                </span>
+              ) : (
+                <Lock className="w-3 h-3" aria-label="Locked" />
+              )}
               {SHORT_TITLES[i] ?? st.title}
             </button>
           );

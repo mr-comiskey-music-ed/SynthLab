@@ -3,7 +3,7 @@ import * as Tone from 'tone';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { playPhrase, PHRASES } from '../utils/playback';
 import { GuideProgress, GuideStartingPoint, GuideStep, NameRow } from '../utils/guides';
-import { CheckCircle2, ChevronRight, ChevronLeft, Volume2, RotateCcw, Circle, Ear, Trophy, ArrowRight, BookOpen, Compass, Play } from 'lucide-react';
+import { CheckCircle2, ChevronRight, ChevronLeft, Volume2, RotateCcw, Circle, Ear, Trophy, ArrowRight, BookOpen, Compass, Play, Lock, ArrowDown, ArrowUp } from 'lucide-react';
 
 /** Everything that makes one synth guide (Soundtrap, Retro Synth) different; the screen itself is shared. */
 export interface GuideDef<P> {
@@ -60,7 +60,7 @@ const ExtraBanner: React.FC<{ synthName: string; appName: string; onGoToChalleng
       <button type="button" onClick={onBackToLearn} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 flex items-center gap-1">
         <BookOpen className="w-3.5 h-3.5" /> Learn
       </button>
-      <button type="button" onClick={onGoToChallenges} className="px-2.5 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-black font-bold flex items-center gap-1">
+      <button type="button" onClick={onGoToChallenges} className="px-2.5 py-1 rounded bg-slate-100 hover:bg-white text-slate-950 font-bold flex items-center gap-1">
         Challenges <ArrowRight className="w-3.5 h-3.5" />
       </button>
     </span>
@@ -117,11 +117,52 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
     });
   }, [engine, steps]);
 
+  // --- Keeping the lesson and the practice synth together on short screens (same as Learn) ---
+  const cardRef = useRef<HTMLDivElement>(null);
+  const missionsRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [stripShown, setStripShown] = useState(false);
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const smooth = (): ScrollBehavior =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const measureHeader = () => Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+  useEffect(() => {
+    const box = missionsRef.current;
+    if (!box) return;
+    const update = () => {
+      const hb = measureHeader();
+      setHeaderBottom(hb);
+      setStripShown(box.getBoundingClientRect().bottom < hb + 8);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [stepIdx, finished]);
+  const scrollUnderHeader = (el: Element | null, gap = 12) => {
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - measureHeader() - gap;
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth() });
+  };
+  /** Bring the first glowing section of the practice synth into view, below the strip. */
+  const showOnSynth = () => {
+    const rack = document.getElementById('synth-hardware-rack');
+    const lit = step.sections.map((id) => rack?.querySelector(`[data-section="${id}"]`)).find(Boolean) ?? rack;
+    scrollUnderHeader(lit ?? null, (stripRef.current?.offsetHeight ?? 52) + 12);
+  };
+
   const goTo = (idx: number) => {
     if (idx < 0 || idx >= steps.length) return;
     setFinished(false);
     setStepIdx(idx);
     loadStep(idx);
+    requestAnimationFrame(() => {
+      const card = cardRef.current;
+      if (card && card.getBoundingClientRect().top < measureHeader()) scrollUnderHeader(card);
+    });
   };
 
   const listen = async () => {
@@ -148,7 +189,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
 
   if (finished) {
     return (
-      <div id={panelId} className="rounded-xl bg-gradient-to-r from-sky-950/70 via-slate-900 to-indigo-950/70 p-4 border border-sky-500/40 shadow-2xl text-slate-100 space-y-4">
+      <div id={panelId} className="rounded-xl bg-[#0f141c] p-4 border border-white/15 shadow-2xl text-slate-100 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <span className="text-[10px] font-mono tracking-widest text-sky-300 uppercase font-bold">{guide.label} complete</span>
@@ -166,7 +207,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
             <button
               type="button"
               onClick={onGoToChallenges}
-              className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-mono font-bold uppercase flex items-center gap-1.5"
+              className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 text-xs font-mono font-bold uppercase flex items-center gap-1.5"
             >
               <Trophy className="w-4 h-4" /> Go to Challenges <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -190,7 +231,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
                   <button
                     type="button"
                     onClick={() => tryPoint(i)}
-                    className="shrink-0 px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-bold flex items-center gap-1"
+                    className="shrink-0 px-2 py-1 rounded bg-slate-100 hover:bg-white text-slate-950 text-[11px] font-bold flex items-center gap-1"
                     title="Put these settings on the practice synth below and play them"
                   >
                     <Play className="w-3 h-3" /> {playingPoint === i ? 'Playing…' : 'Hear it'}
@@ -205,17 +246,25 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
     );
   }
 
-  const renderStep = (i: number, active: boolean) => {
+  const cur = step.missions[done[stepIdx]];
+  const right = cur ? cur.check(patch) : false;
+  const isLast = stepIdx === steps.length - 1;
+  const canNext = stepComplete || allDone;
+  const goNext = () => (isLast ? setFinished(true) : goTo(stepIdx + 1));
+  // A later mission's setting is right but this one isn't: say so, so it doesn't look like a silent fail.
+  const aheadIdx = cur && !right ? step.missions.findIndex((m, k) => k > done[stepIdx] && m.check(patch)) : -1;
+
+  // Only the current step is drawn, so the card fits it (as in Learn).
+  const renderStep = (i: number) => {
     const st = steps[i];
     const md = done[i];
-    const cur = st.missions[md];
-    const right = active && cur ? cur.check(patch) : false;
+    const active = true;
     const complete = md >= st.missions.length;
     return (
-      <div key={i} className={`[grid-area:1/1] min-w-0 ${active ? '' : 'invisible pointer-events-none'}`} aria-hidden={!active} inert={!active}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-sky-500/20 pb-3 mb-3">
+      <div key={i} className="min-w-0">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
           <div className="flex items-center gap-3">
-            <span className="flex items-center justify-center w-8 h-8 rounded-full bg-sky-400 text-black font-bold text-sm shrink-0">{i + 1}</span>
+            <span className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-950 font-bold text-sm shrink-0">{i + 1}</span>
             <div>
               <span className="text-[10px] font-mono tracking-widest text-sky-300 uppercase font-bold">
                 {guide.label} · Step {i + 1} of {steps.length}
@@ -255,20 +304,36 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
             )}
           </div>
 
-          <div className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
-            <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider font-mono">Try it on the practice synth below</span>
+          <div ref={missionsRef} className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider font-mono">Try it on the practice synth</span>
+              <button
+                type="button"
+                onClick={showOnSynth}
+                className="text-[11px] font-mono text-amber-200/90 hover:text-amber-100 underline underline-offset-2 decoration-amber-400/50 flex items-center gap-1"
+              >
+                Find it on the synth <ArrowDown className="w-3 h-3" />
+              </button>
+            </div>
             <ol className="space-y-1.5">
               {st.missions.map((m, j) => {
                 const isDone = j < md;
                 const isCurrent = j === md;
                 return (
-                  <li key={j} className={`flex items-start gap-2 text-xs ${isDone ? 'text-emerald-300' : isCurrent ? 'text-slate-100' : 'text-slate-500'}`}>
+                  <li key={j} className={`flex items-start gap-2 text-xs ${isDone ? 'text-emerald-300' : isCurrent ? 'text-slate-100' : 'text-slate-400'}`}>
                     {isDone ? (
                       <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
                     ) : (
                       <Circle className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-amber-400' : 'text-slate-600'}`} />
                     )}
-                    <span>{m.text}</span>
+                    <span>
+                      {m.text}
+                      {isCurrent && (right || aheadIdx > -1) && (
+                        <span className={`block mt-0.5 text-[11px] font-mono ${right ? 'text-emerald-300' : 'text-amber-200'}`}>
+                          {right ? '✓ Set. Now press Listen or play a key.' : `That's the setting for mission ${aheadIdx + 1}. Do this one first.`}
+                        </span>
+                      )}
+                    </span>
                   </li>
                 );
               })}
@@ -278,7 +343,7 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
                 type="button"
                 onClick={active ? listen : undefined}
                 className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all ${
-                  right ? 'bg-amber-400 hover:bg-amber-300 text-black animate-pulse' : 'bg-amber-500 hover:bg-amber-400 text-black'
+                  right ? 'bg-slate-100 hover:bg-white text-slate-950 animate-pulse' : 'bg-slate-100 hover:bg-white text-slate-950'
                 }`}
               >
                 <Volume2 className="w-4 h-4" />
@@ -295,9 +360,76 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
   };
 
   return (
-    <div id={panelId} className="rounded-xl bg-gradient-to-r from-sky-950/70 via-slate-900 to-indigo-950/70 p-4 border border-sky-500/40 shadow-2xl text-slate-100">
+    <div ref={cardRef} id={panelId} className="rounded-xl bg-[#0f141c] p-4 border border-white/15 shadow-2xl text-slate-100">
       <ExtraBanner synthName={guide.synthName} appName={guide.appName} onGoToChallenges={onGoToChallenges} onBackToLearn={onBackToLearn} />
-      <div className="grid">{steps.map((_, i) => renderStep(i, i === stepIdx))}</div>
+      {renderStep(stepIdx)}
+
+      {/* Mission strip: pinned under the header while the student is down at the practice synth */}
+      <div
+        className={`fixed inset-x-0 z-40 px-3 sm:px-4 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
+          stripShown ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0 pointer-events-none'
+        }`}
+        style={{ top: headerBottom }}
+        aria-hidden={!stripShown}
+        inert={!stripShown}
+        data-testid="guide-mission-strip"
+      >
+        <div ref={stripRef} className="max-w-7xl mx-auto mt-1.5 rounded-lg border border-white/20 bg-slate-950/95 backdrop-blur-md shadow-[0_6px_18px_rgba(0,0,0,0.5)] px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <button
+            type="button"
+            onClick={() => scrollUnderHeader(cardRef.current)}
+            title="Back up to the lesson"
+            className="flex items-center gap-2 shrink-0 text-left rounded hover:bg-white/5 -m-1 p-1"
+          >
+            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-950 font-bold text-xs">{stepIdx + 1}</span>
+            <span className="text-xs font-bold text-white leading-tight">
+              {step.title}
+              <span className="block text-[11px] font-mono font-normal text-amber-200/80">
+                Lesson <ArrowUp className="inline w-3 h-3 -mt-0.5" />
+              </span>
+            </span>
+          </button>
+          <span className="flex-1 min-w-[12rem] flex items-start gap-2 text-sm leading-snug">
+            {stepComplete ? (
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-400" />
+            ) : (
+              <Circle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+            )}
+            <span className={stepComplete ? 'text-emerald-200' : 'text-slate-100'}>
+              {stepComplete ? 'Step done!' : cur?.text}
+              <span className="ml-2 text-[11px] font-mono text-slate-400 whitespace-nowrap">
+                {Math.min(done[stepIdx] + (stepComplete ? 0 : 1), step.missions.length)} of {step.missions.length}
+              </span>
+            </span>
+          </span>
+          <span className="flex items-center gap-2 shrink-0">
+            {!stepComplete && right && <span className="hidden md:inline text-[11px] font-mono text-emerald-300">Settings look right!</span>}
+            <button
+              type="button"
+              onClick={listen}
+              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all ${
+                stepComplete
+                  ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15'
+                  : right
+                  ? 'bg-slate-100 hover:bg-white text-slate-950 animate-pulse'
+                  : 'bg-slate-100 hover:bg-white text-slate-950'
+              }`}
+            >
+              <Volume2 className="w-4 h-4" />
+              {isPlaying ? 'Playing…' : 'Listen'}
+            </button>
+            {canNext && (
+              <button
+                type="button"
+                onClick={goNext}
+                className="px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 bg-slate-100 hover:bg-white text-slate-950"
+              >
+                {isLast ? 'Finish' : 'Next Step'} <ChevronRight className="w-4 h-4" />
+              </button>
+            )}
+          </span>
+        </div>
+      </div>
 
       <div className="flex flex-wrap items-center gap-1 mt-3 pt-2 border-t border-white/10" role="group" aria-label={`${guide.label} steps`}>
         {steps.map((st, i) => {
@@ -311,15 +443,19 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
               onClick={() => goTo(i)}
               title={`${i + 1}. ${st.title}${reachable(i) ? '' : ' (finish the earlier steps first)'}`}
               aria-current={current ? 'step' : undefined}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-mono leading-4 border flex items-center gap-1 transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+              className={`px-1.5 py-0.5 rounded text-[11px] font-mono leading-4 border flex items-center gap-1 transition-colors disabled:cursor-not-allowed disabled:text-slate-400 disabled:border-dashed disabled:border-white/15 disabled:bg-transparent ${
                 current
-                  ? 'bg-sky-400 text-black border-sky-300 font-bold'
+                  ? 'bg-slate-200 text-slate-950 border-white font-bold'
                   : complete
                   ? 'bg-emerald-500/10 text-emerald-200 border-emerald-500/40 hover:bg-emerald-500/20'
                   : 'bg-black/30 text-slate-300 border-white/10 hover:bg-white/10'
               }`}
             >
-              <span className={current ? '' : complete ? 'text-emerald-300' : 'text-slate-500'}>{complete && !current ? '✓' : i + 1}</span>
+              {reachable(i) ? (
+                <span className={current ? '' : complete ? 'text-emerald-300' : 'text-slate-400'}>{complete && !current ? '✓' : i + 1}</span>
+              ) : (
+                <Lock className="w-3 h-3" aria-label="Locked" />
+              )}
               {st.short}
             </button>
           );
@@ -349,10 +485,10 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
         </div>
         <button
           type="button"
-          disabled={!stepComplete && !allDone}
-          onClick={() => (stepIdx === steps.length - 1 ? setFinished(true) : goTo(stepIdx + 1))}
+          disabled={!canNext}
+          onClick={goNext}
           className={`px-4 py-1.5 rounded font-bold flex items-center gap-1 transition-all ${
-            stepComplete || allDone ? 'bg-sky-400 hover:bg-sky-300 text-black' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+            canNext ? 'bg-slate-100 hover:bg-white text-slate-950' : 'bg-slate-800 text-slate-400 cursor-not-allowed'
           }`}
         >
           <span>{stepIdx === steps.length - 1 ? 'Finish' : 'Next Step'}</span>

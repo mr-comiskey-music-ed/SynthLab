@@ -186,7 +186,7 @@ const VSlider: React.FC<{
     startDrag(e, (_x, y) => setFromY(y));
   };
   return (
-    <div className={`flex flex-col items-center shrink-0 select-none ${disabled ? 'opacity-40' : ''}`} title={title}>
+    <div className={`flex flex-col items-center shrink-0 select-none ${disabled ? 'opacity-60' : ''}`} title={title}>
       {label && <span className="text-[12px] text-[#c4c4c8] mb-1">{label}</span>}
       <div
         ref={ref}
@@ -249,7 +249,7 @@ const ScreenField: React.FC<{ k: RetroKey; patch: RetroPatch; onChange: Change; 
 };
 
 const Screen: React.FC<{ children: React.ReactNode; className?: string; dim?: boolean }> = ({ children, className = '', dim }) => (
-  <div className={`relative rounded-[3px] bg-[#140e06] border border-[#3a2a14] shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)] ${dim ? 'opacity-40' : ''} ${className}`}>{children}</div>
+  <div className={`relative rounded-[3px] bg-[#140e06] border border-[#3a2a14] shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)] ${dim ? 'opacity-60' : ''} ${className}`}>{children}</div>
 );
 
 const PowerButton: React.FC<{ on: boolean; onClick: () => void; aria: string }> = ({ on, onClick, aria }) => (
@@ -273,7 +273,7 @@ function Menu<T extends string>({ value, options, onChange, aria, dim }: { value
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
       aria-label={aria}
-      className={`h-8 px-2 rounded-[4px] bg-[#232326] border border-[#3f3f46] text-[15px] text-[#e4e4e7] text-center cursor-pointer ${dim ? 'opacity-50' : ''}`}
+      className={`h-8 px-2 rounded-[4px] bg-[#232326] border border-[#3f3f46] text-[15px] text-[#e4e4e7] text-center cursor-pointer ${dim ? 'opacity-60' : ''}`}
     >
       {options.map((o) => (
         <option key={o.v} value={o.v}>
@@ -590,7 +590,7 @@ export const RetroView: React.FC<RetroViewProps> = ({ patch: p, onChange, highli
           type="button"
           onClick={() => setTab(t)}
           aria-pressed={tab === t}
-          className={`px-4 py-1 text-[19px] tracking-[0.12em] rounded-t-[4px] ${tab === t ? 'bg-[#2b2b2e] text-[#d4d4d8]' : 'bg-[#1f1f22] text-[#6b6b70] hover:text-[#a1a1aa]'}`}
+          className={`px-4 py-1 text-[19px] tracking-[0.12em] rounded-t-[4px] ${tab === t ? 'bg-[#2b2b2e] text-[#d4d4d8]' : 'bg-[#1f1f22] text-[#8b8b90] hover:text-[#a1a1aa]'}`}
         >
           {t === 'lfo' ? 'LFO' : 'VIBRATO'}
         </button>
@@ -619,7 +619,7 @@ export const RetroView: React.FC<RetroViewProps> = ({ patch: p, onChange, highli
                 {['ANALOG', 'SYNC', 'TABLE', 'FM'].map((e) => (
                   <span
                     key={e}
-                    className={`flex-1 text-center py-1 rounded-[3px] text-[17px] tracking-wide ${e === 'ANALOG' ? 'bg-[#3a2a12] text-[#ff9d2e]' : 'bg-[#232326] text-[#5f5f64]'}`}
+                    className={`flex-1 text-center py-1 rounded-[3px] text-[17px] tracking-wide ${e === 'ANALOG' ? 'bg-[#3a2a12] text-[#ff9d2e]' : 'bg-[#232326] text-[#8b8b90]'}`}
                     title={e === 'ANALOG' ? 'The analog engine: what this guide covers' : 'A different kind of synth in Retro Synth (not covered here)'}
                   >
                     {e}
@@ -723,7 +723,7 @@ export const RetroView: React.FC<RetroViewProps> = ({ patch: p, onChange, highli
                   ]}
                 />
               </div>
-              <div className={`flex flex-col items-center gap-4 pt-1 ${p.fxOn ? '' : 'opacity-50'}`}>
+              <div className={`flex flex-col items-center gap-4 pt-1 ${p.fxOn ? '' : 'opacity-60'}`}>
                 <Knob k="fxMix" patch={p} onChange={onChange} size={56} />
                 <Knob k="fxRate" patch={p} onChange={onChange} size={56} />
               </div>
@@ -735,7 +735,7 @@ export const RetroView: React.FC<RetroViewProps> = ({ patch: p, onChange, highli
             <Section id="glide" title="Glide" lit={lit('glide')} titleTop>
               <div className="flex flex-col items-center gap-2">
                 <PowerButton on={p.glideOn} onClick={() => onChange({ glideOn: !p.glideOn })} aria="Glide on/off" />
-                <div className={p.glideOn ? '' : 'opacity-50'}>
+                <div className={p.glideOn ? '' : 'opacity-60'}>
                   <Knob k="glideTime" patch={p} onChange={onChange} title="How long each note slides to the next" />
                 </div>
               </div>
