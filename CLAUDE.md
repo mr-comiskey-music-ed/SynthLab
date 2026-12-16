@@ -179,6 +179,7 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - `.github/workflows/deploy.yml` also deploys `main` to GitHub Pages,
   alongside Vercel. Probably redundant.
 - Better Playground presets (13 now, in `INITIAL_PRESETS`).
+- Remaining design-review findings, by priority: `docs/design-review.md`.
 
 ## Working style
 Start from the teaching goal, then shape features around it. Suggest
