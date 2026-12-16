@@ -142,7 +142,7 @@ const Knob: React.FC<{
         })}
       </svg>
       {ends && (
-        <span className="flex justify-between w-full px-1 -mt-2 text-[10px] text-[#8b8b90]">
+        <span className="flex justify-between w-full px-1 -mt-2 text-[11px] text-[#8b8b90]">
           <span>{ends[0]}</span>
           <span>{ends[1]}</span>
         </span>
@@ -607,7 +607,7 @@ export const RetroView: React.FC<RetroViewProps> = ({ patch: p, onChange, highli
       {!mini && (
         <div className="flex items-center justify-between mb-2 px-1">
           <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#a1a1aa]">Retro Synth · practice copy</span>
-          <span className="text-[10px] font-mono text-[#8b8b90]">Drag a knob or number up or down · double-click to reset it</span>
+          <span className="text-xs font-mono text-[#8b8b90]">Drag a knob or number up or down · double-click to reset it</span>
         </div>
       )}
       <div className={mini ? '' : 'overflow-x-auto pb-1'}>

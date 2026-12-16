@@ -246,7 +246,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
               key={m.id}
               type="button"
               onClick={(e) => { e.stopPropagation(); setViewMode(m.id); }}
-              className={`px-2 py-0.5 text-[10px] font-mono uppercase rounded border transition-colors ${
+              className={`px-2 py-0.5 text-[11px] font-mono uppercase rounded border transition-colors ${
                 viewMode === m.id ? activeBtn : idleBtn
               }`}
             >

@@ -62,18 +62,18 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
           }`}
         >
           <div className="flex items-center justify-between border-b border-amber-500/30 pb-1.5 mb-3">
-            <span className="text-xs font-mono font-bold text-amber-300 tracking-wider flex items-center gap-2">
+            <span className="text-xs font-mono font-bold text-amber-300 tracking-[0.02em] flex items-center gap-2">
               1. DUAL OSCILLATORS (VCO)
               <SectionHelp section="vco" />
               <LfoPitchBadge params={params} />
             </span>
-            <span className="text-[9px] font-mono text-amber-400/80 uppercase">PITCH & TONE</span>
+            <span className="text-[11px] font-mono text-amber-400/80 uppercase">PITCH & TONE</span>
           </div>
 
           {/* VCO 1 */}
           <div className="mb-3 p-2 rounded-lg bg-black/30 border border-amber-500/10">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-mono text-amber-300 font-bold">VCO 1</span>
+              <span className="text-[11px] font-mono text-amber-300 font-bold">VCO 1</span>
               <ToggleSwitch<WaveformType>
                 id="retro-vco1-wave"
                 label=""
@@ -135,7 +135,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
                     }
                   }}
                 />
-                <span className={`text-[8px] font-mono font-bold tracking-tighter uppercase px-1 rounded mt-0.5 ${
+                <span className={`text-[11px] font-mono font-bold tracking-tighter uppercase px-1 rounded mt-0.5 ${
                   params.vco1Waveform === 'square' ? 'text-amber-400 bg-amber-500/20' : 'text-slate-500'
                 }`}>
                   {params.vco1Waveform !== 'square' ? 'SQUARE ONLY' : Math.abs(params.vco1PulseWidth - 0.5) < 0.03 ? '50/50 SQUARE' : 'THIN PULSE'}
@@ -147,7 +147,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
           {/* VCO 2 */}
           <div className="p-2 rounded-lg bg-black/30 border border-amber-500/10">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-mono text-amber-300 font-bold">VCO 2</span>
+              <span className="text-[11px] font-mono text-amber-300 font-bold">VCO 2</span>
               <ToggleSwitch<WaveformType>
                 id="retro-vco2-wave"
                 label=""
@@ -248,7 +248,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
         >
           <div className="flex flex-col shrink-0">
             <div className="flex items-center justify-between border-b border-red-500/30 pb-1.5 mb-2">
-              <span className="text-xs font-mono font-bold text-red-400 tracking-wider flex items-center gap-2">
+              <span className="text-xs font-mono font-bold text-red-400 tracking-[0.02em] flex items-center gap-2">
                 2. LOW-PASS FILTER (VCF) <SectionHelp section="filter" />
               </span>
               <ToggleSwitch<FilterRolloff>
@@ -348,10 +348,10 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
           }`}
         >
           <div className="flex items-center justify-between border-b border-emerald-500/30 pb-1.5 mb-2">
-            <span className="text-xs font-mono font-bold text-emerald-400 tracking-wider flex items-center gap-2">
+            <span className="text-xs font-mono font-bold text-emerald-400 tracking-[0.02em] flex items-center gap-2">
               3. ENVELOPES (ADSR) <SectionHelp section="envelope" />
             </span>
-            <div className="flex rounded bg-black/60 p-0.5 border border-emerald-500/20 text-[9px] font-mono">
+            <div className="flex rounded bg-black/60 p-0.5 border border-emerald-500/20 text-[11px] font-mono">
               <button
                 type="button"
                 onClick={() => setActiveEgTab('amp')}
@@ -388,7 +388,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
 
           {/* Amp Envelope Sliders */}
           <div className="mb-3">
-            <span className="text-[10px] font-mono text-emerald-300 font-bold block mb-1">
+            <span className="text-[11px] font-mono text-emerald-300 font-bold block mb-1">
               AMP EG (Volume Contour)
             </span>
             <div className="grid grid-cols-4 gap-1 bg-black/30 p-2 rounded-lg border border-emerald-500/10">
@@ -456,7 +456,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
 
           {/* Filter Mod Envelope */}
           <div>
-            <span className="text-[10px] font-mono text-emerald-300 font-bold block mb-1">
+            <span className="text-[11px] font-mono text-emerald-300 font-bold block mb-1">
               MOD / FILTER EG
             </span>
             <div className="grid grid-cols-4 gap-1 bg-black/30 p-2 rounded-lg border border-emerald-500/10">
@@ -534,7 +534,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
         >
           <div>
             <div className="flex items-center justify-between border-b border-blue-500/30 pb-1.5 mb-2">
-              <span className="text-xs font-mono font-bold text-blue-400 tracking-wider flex items-center gap-2">
+              <span className="text-xs font-mono font-bold text-blue-400 tracking-[0.02em] flex items-center gap-2">
                 4. LFO & MASTER <SectionHelp section="lfo" />
               </span>
             </div>
@@ -587,8 +587,9 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-1 border-t border-blue-500/10">
-                <span className="text-[9px] font-mono text-slate-400 uppercase">Target:</span>
+              {/* Label stacked above the switch (as on the Modern Synth), so the switch fits the panel at 11px */}
+              <div className="flex flex-col items-center gap-1 pt-1 border-t border-blue-500/10">
+                <span className="text-[11px] font-mono text-slate-400 uppercase">Target</span>
                 <ToggleSwitch<LfoDestination>
                   id="retro-lfo-dest"
                   label=""
@@ -638,9 +639,9 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
                   if (v > 0 && params.voiceMode !== 'mono') onParamChange('voiceMode', 'mono');
                 }}
               />
-              <span className="text-[8px] font-mono font-bold uppercase text-slate-500">{params.voiceMode === 'mono' ? 'GLIDE ON' : 'MONO ONLY'}</span>
+              <span className="text-[11px] font-mono font-bold uppercase text-slate-500">{params.voiceMode === 'mono' ? 'GLIDE ON' : 'MONO ONLY'}</span>
             </div>
-            <span className="text-[10px] font-mono text-slate-300 font-bold mb-1 uppercase tracking-wider">
+            <span className="text-[11px] font-mono text-slate-300 font-bold mb-1 uppercase tracking-[0.02em]">
               Master Volume
             </span>
             <Knob

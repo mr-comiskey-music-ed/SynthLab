@@ -202,10 +202,10 @@ export const VerticalSlider: React.FC<SliderProps> = ({
 
       {/* Label */}
       <span
-        className={`text-[10px] font-semibold tracking-wider uppercase mt-1 transition-colors ${
+        className={`text-[11px] font-semibold tracking-[0.02em] uppercase mt-1 transition-colors ${
           theme === 'hardware-bench'
             ? 'text-slate-800 font-sans'
-            : 'text-amber-100/90 font-mono text-[9px]'
+            : 'text-amber-100/90 font-mono text-[11px]'
         }`}
       >
         {label}
@@ -213,7 +213,7 @@ export const VerticalSlider: React.FC<SliderProps> = ({
 
       {/* Value Readout */}
       <span
-        className={`text-[9px] font-mono tracking-tight px-1 rounded transition-colors ${
+        className={`text-[11px] font-mono tracking-tight px-1 rounded transition-colors ${
           theme === 'hardware-bench'
             ? 'text-slate-700 bg-black/5'
             : 'text-amber-300/90 bg-black/40 border border-amber-950/40'

@@ -31,10 +31,10 @@ export function ToggleSwitch<T extends string | number>({
     <div id={id} className="flex flex-col items-center select-none">
       {label && (
         <span
-          className={`text-[10px] font-semibold tracking-wider uppercase mb-1.5 transition-colors ${
+          className={`text-[11px] font-semibold tracking-[0.02em] uppercase mb-1.5 transition-colors ${
             theme === 'hardware-bench'
               ? 'text-slate-800 font-sans'
-              : 'text-amber-100/90 font-mono text-[9px]'
+              : 'text-amber-100/90 font-mono text-[11px]'
           }`}
         >
           {label}
@@ -64,7 +64,7 @@ export function ToggleSwitch<T extends string | number>({
                 e.stopPropagation();
                 onChange(opt.value);
               }}
-              className={`text-[9px] font-mono uppercase px-1 py-0.5 rounded transition-all flex items-center justify-center ${
+              className={`text-[11px] font-mono uppercase px-1 py-0.5 rounded transition-all flex items-center justify-center ${
                 isActive
                   ? theme === 'hardware-bench'
                     ? 'bg-slate-900 text-amber-300 font-bold shadow-sm'

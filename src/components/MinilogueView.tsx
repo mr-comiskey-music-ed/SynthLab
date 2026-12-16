@@ -68,7 +68,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
         {/* Top Header */}
         <div className="flex items-center justify-between border-b-2 border-slate-400/50 pb-2 mb-4">
           <div className="flex items-center gap-3">
-            <h2 className="text-base sm:text-lg font-bold tracking-wider text-slate-900 uppercase font-sans flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-bold tracking-[0.02em] text-slate-900 uppercase font-sans flex items-center gap-2">
               <span>MODERN SYNTH</span>
             </h2>
           </div>
@@ -86,17 +86,17 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
             }`}
           >
             <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
-              <span className="text-xs font-bold font-sans tracking-wide text-amber-800 flex items-center gap-1">
+              <span className="text-xs font-bold font-sans tracking-[0.02em] text-amber-800 flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-amber-500" /> VCO 1 & VCO 2 <SectionHelp section="vco" light />
                 <LfoPitchBadge params={params} tone="light" />
               </span>
-              <span className="text-[9px] font-mono text-slate-500 uppercase">ANALOG VOICING</span>
+              <span className="text-[11px] font-mono text-slate-500 uppercase">ANALOG VOICING</span>
             </div>
 
             {/* VCO 1 */}
             <div className="mb-3 p-2 rounded bg-black/5 border border-black/10">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-bold text-amber-900 font-mono">VCO 1</span>
+                <span className="text-[11px] font-bold text-amber-900 font-mono">VCO 1</span>
                 <ToggleSwitch<WaveformType>
                   id="mini-vco1-wave"
                   label=""
@@ -160,7 +160,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
                       }
                     }}
                   />
-                  <span className={`text-[8px] font-mono font-bold tracking-tighter uppercase px-1 rounded mt-0.5 ${
+                  <span className={`text-[11px] font-mono font-bold tracking-tighter uppercase px-1 rounded mt-0.5 ${
                     params.vco1Waveform === 'square' ? 'text-amber-800 bg-amber-200/80' : 'text-slate-500'
                   }`}>
                     {params.vco1Waveform !== 'square' ? 'SQUARE ONLY' : Math.abs(params.vco1PulseWidth - 0.5) < 0.03 ? '50/50 SQUARE' : 'THIN PULSE'}
@@ -172,7 +172,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
             {/* VCO 2 */}
             <div className="p-2 rounded bg-black/5 border border-black/10">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-bold text-amber-900 font-mono">VCO 2</span>
+                <span className="text-[11px] font-bold text-amber-900 font-mono">VCO 2</span>
                 <ToggleSwitch<WaveformType>
                   id="mini-vco2-wave"
                   label=""
@@ -275,7 +275,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
           >
             <div className="flex flex-col shrink-0">
               <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
-                <span className="text-xs font-bold font-sans tracking-wide text-red-800 flex items-center gap-1">
+                <span className="text-xs font-bold font-sans tracking-[0.02em] text-red-800 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-red-500" /> VCF FILTER <SectionHelp section="filter" light />
                 </span>
                 <ToggleSwitch<FilterRolloff>
@@ -375,10 +375,10 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
             }`}
           >
             <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
-              <span className="text-xs font-bold font-sans tracking-wide text-emerald-800 flex items-center gap-1">
+              <span className="text-xs font-bold font-sans tracking-[0.02em] text-emerald-800 flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" /> ENVELOPES (EG) <SectionHelp section="envelope" light />
               </span>
-              <div className="flex rounded bg-black/10 p-0.5 border border-black/15 text-[9px] font-mono">
+              <div className="flex rounded bg-black/10 p-0.5 border border-black/15 text-[11px] font-mono">
                 <button
                   type="button"
                   onClick={() => setActiveEgTab('amp')}
@@ -415,7 +415,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
 
             {/* AMP EG */}
             <div className="mb-3 p-2 rounded bg-black/5 border border-black/10">
-              <span className="text-[10px] font-bold text-emerald-900 font-mono block mb-1">
+              <span className="text-[11px] font-bold text-emerald-900 font-mono block mb-1">
                 AMP EG (Volume Contour)
               </span>
               <div className="grid grid-cols-4 gap-1">
@@ -483,7 +483,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
 
             {/* MOD / FILTER EG */}
             <div className="p-2 rounded bg-black/5 border border-black/10">
-              <span className="text-[10px] font-bold text-emerald-900 font-mono block mb-1">
+              <span className="text-[11px] font-bold text-emerald-900 font-mono block mb-1">
                 MOD / FILTER EG
               </span>
               <div className="grid grid-cols-4 gap-1">
@@ -561,7 +561,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
           >
             <div>
               <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
-                <span className="text-xs font-bold font-sans tracking-wide text-blue-800 flex items-center gap-1">
+                <span className="text-xs font-bold font-sans tracking-[0.02em] text-blue-800 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-blue-500" /> LFO <SectionHelp section="lfo" light />
                 </span>
               </div>
@@ -664,9 +664,9 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
                   if (v > 0 && params.voiceMode !== 'mono') onParamChange('voiceMode', 'mono');
                 }}
               />
-              <span className="text-[8px] font-mono font-bold uppercase text-slate-600">{params.voiceMode === 'mono' ? 'GLIDE ON' : 'MONO ONLY'}</span>
+              <span className="text-[11px] font-mono font-bold uppercase text-slate-600">{params.voiceMode === 'mono' ? 'GLIDE ON' : 'MONO ONLY'}</span>
             </div>
-              <span className="text-[10px] font-bold text-slate-800 font-mono mb-1 uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-slate-800 font-mono mb-1 uppercase tracking-[0.02em]">
                 Master Vol
               </span>
               <Knob

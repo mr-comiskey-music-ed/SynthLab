@@ -11,7 +11,7 @@ export const LfoPitchBadge: React.FC<{ params: SynthParams; tone?: 'dark' | 'lig
   const seconds = Math.max(0.4, 1 / Math.max(0.1, params.lfoRate));
   return (
     <span
-      className={`inline-flex items-center gap-0.5 px-1.5 rounded-full border text-[10px] font-mono font-bold animate-pulse ${
+      className={`inline-flex items-center gap-0.5 px-1.5 rounded-full border text-[11px] font-mono font-bold animate-pulse ${
         tone === 'light'
           ? 'text-cyan-700 bg-cyan-100 border-cyan-400'
           : 'text-cyan-300 bg-cyan-500/10 border-cyan-400/50'

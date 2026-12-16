@@ -306,13 +306,13 @@ export const Keyboard: React.FC<KeyboardProps> = ({
       {/* Keyboard Header / Controls */}
       <div className="flex items-center justify-between mb-2 px-1 text-xs">
         <div className="flex items-center gap-3">
-          <span className="font-mono text-[11px] font-semibold tracking-wider text-slate-300">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.02em] text-slate-300">
             KEYBOARD CONTROLLER
           </span>
 
           {/* Octave Controls */}
           <div className="flex items-center gap-1 bg-black/40 px-2 py-0.5 rounded border border-white/10 font-mono text-xs">
-            <span className="text-slate-400 text-[10px] uppercase mr-1">Octave:</span>
+            <span className="text-slate-400 text-[11px] uppercase mr-1">Octave:</span>
             <button
               type="button"
               onClick={() => handleOctaveShift(-1)}
@@ -330,10 +330,10 @@ export const Keyboard: React.FC<KeyboardProps> = ({
             >
               +
             </button>
-            <span className="text-[9px] text-slate-500 ml-1">(Z / X)</span>
+            <span className="text-[11px] text-slate-500 ml-1">(Z / X)</span>
           </div>
 
-          <span className="hidden sm:inline-block text-[10px] text-slate-400 font-mono">
+          <span className="hidden sm:inline-block text-[11px] text-slate-400 font-mono">
             Type with: <kbd className="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-amber-300">A-W-S-E-D-F...</kbd>
           </span>
         </div>
@@ -412,7 +412,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 
                 {k.pcKey && (
                   <span
-                    className={`relative z-10 text-[9px] font-mono font-bold px-1 py-0.5 rounded mb-1 transition-colors ${
+                    className={`relative z-10 text-[11px] font-mono font-bold px-1 py-0.5 rounded mb-1 transition-colors ${
                       redMix > 0
                         ? 'bg-red-950/60 text-white font-extrabold'
                         : envLevel > 0.4
@@ -424,7 +424,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
                   </span>
                 )}
                 <span
-                  className={`relative z-10 text-[9px] font-mono font-semibold transition-colors ${
+                  className={`relative z-10 text-[11px] font-mono font-semibold transition-colors ${
                     redMix > 0
                       ? 'text-red-950 font-extrabold'
                       : envLevel > 0.4
@@ -499,7 +499,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 
                 {k.pcKey && (
                   <span
-                    className={`relative z-10 text-[8px] font-mono font-bold mb-0.5 transition-colors ${
+                    className={`relative z-10 text-[11px] font-mono font-bold mb-0.5 transition-colors ${
                       redMix > 0
                         ? 'text-white font-extrabold'
                         : envLevel > 0.4
