@@ -20,14 +20,14 @@ export const scoreLabel = (t: { taskId?: string; score: number; tries?: number }
     : `${Math.round(t.score)}%`;
 
 type Tone = { box: string; head: string; label: string };
-// Full class names so Tailwind can find them.
+// Boxes are neutral; only the small kicker carries the quest's color. Full class names so Tailwind can find them.
 const TONES: Record<'indigo' | 'cyan' | 'emerald' | 'violet' | 'fuchsia' | 'amber', Tone> = {
-  indigo: { box: 'border-indigo-500/35 bg-indigo-950/20', head: 'border-indigo-500/25', label: 'text-indigo-300' },
-  cyan: { box: 'border-cyan-500/35 bg-cyan-950/20', head: 'border-cyan-500/25', label: 'text-cyan-300' },
-  emerald: { box: 'border-emerald-500/35 bg-emerald-950/20', head: 'border-emerald-500/25', label: 'text-emerald-300' },
-  violet: { box: 'border-violet-500/35 bg-violet-950/20', head: 'border-violet-500/25', label: 'text-violet-300' },
-  fuchsia: { box: 'border-fuchsia-500/35 bg-fuchsia-950/20', head: 'border-fuchsia-500/25', label: 'text-fuchsia-300' },
-  amber: { box: 'border-amber-500/35 bg-amber-950/20', head: 'border-amber-500/25', label: 'text-amber-300' },
+  indigo: { box: 'border-white/15 bg-[#0f141c]', head: 'border-white/10', label: 'text-indigo-300' },
+  cyan: { box: 'border-white/15 bg-[#0f141c]', head: 'border-white/10', label: 'text-cyan-300' },
+  emerald: { box: 'border-white/15 bg-[#0f141c]', head: 'border-white/10', label: 'text-emerald-300' },
+  violet: { box: 'border-white/15 bg-[#0f141c]', head: 'border-white/10', label: 'text-violet-300' },
+  fuchsia: { box: 'border-white/15 bg-[#0f141c]', head: 'border-white/10', label: 'text-fuchsia-300' },
+  amber: { box: 'border-white/15 bg-[#0f141c]', head: 'border-white/10', label: 'text-amber-300' },
 };
 
 /** The five challenges, in the same order as the Challenges tab. */
@@ -146,7 +146,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
         g && g.done > 0 ? (
           <Shell
             key={title}
-            tone={{ box: 'border-sky-500/35 bg-sky-950/20', head: 'border-sky-500/25', label: 'text-sky-300' }}
+            tone={{ box: 'border-white/15 bg-[#0f141c]', head: 'border-white/10', label: 'text-sky-300' }}
             kicker="Extra · not graded"
             title={title}
             summary={

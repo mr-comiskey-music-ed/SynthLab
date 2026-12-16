@@ -62,11 +62,9 @@ const CATEGORY_SHORT: Record<string, string> = {
 };
 
 /** One tiny, fixed-width grade cell so six of them fit on a single line per student. */
-const TONES: Record<string, { on: string; off: string }> = {
-  indigo: { on: 'text-indigo-200 bg-indigo-500/20 border-indigo-400/50', off: 'text-indigo-300/60 bg-transparent border-indigo-500/20' },
-  violet: { on: 'text-violet-200 bg-violet-500/20 border-violet-400/50', off: 'text-violet-300/60 bg-transparent border-violet-500/20' },
-  fuchsia: { on: 'text-fuchsia-200 bg-fuchsia-500/20 border-fuchsia-400/50', off: 'text-fuchsia-300/60 bg-transparent border-fuchsia-500/20' },
-};
+// Neutral cells; the column headings carry the quest colors.
+const NEUTRAL = { on: 'text-slate-100 bg-white/10 border-white/30', off: 'text-slate-400 bg-transparent border-white/10' };
+const TONES: Record<string, { on: string; off: string }> = { indigo: NEUTRAL, violet: NEUTRAL, fuchsia: NEUTRAL };
 const Cell: React.FC<{
   kind: 'pct' | 'count';
   value: number | null;

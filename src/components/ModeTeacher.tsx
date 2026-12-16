@@ -25,6 +25,7 @@ import {
   RotateCcw,
   Wrench,
   ChevronDown,
+  Play,
 } from 'lucide-react';
 
 export interface SharedReport {
@@ -64,113 +65,132 @@ export { scoreLabel };
 
 type LearnInfo = { done: number; total: number } | undefined;
 
-/** One small box per part of the app, in the order students meet them: Learn, then the five quests. */
+/**
+ * One small box per part of the app, in the order students meet them: Learn, then the quests.
+ * Patch Master is its own grade (effort), so it sits apart after a divider. Boxes are neutral;
+ * only the small label carries the quest's color, as the quest kickers do.
+ */
 const GradeBoxes: React.FC<{
   grades: Grades;
   learn?: LearnInfo;
   compact?: boolean;
-  /** Tasks finished and the assignment's task list: used for the overall "Tasks Done" box. */
-  completed: { taskId: string }[];
+  /** Kept for callers; the overall task count was dropped (each box says what it needs). */
+  completed?: { taskId: string }[];
   assigned?: string[];
   /** Optional Soundtrap Synth Guide; its box shows only once a step is finished. */
   soundtrap?: LearnInfo;
   /** Optional Retro Synth Guide; its box shows only once a step is finished. */
   retro?: LearnInfo;
-}> = ({ grades, learn, compact, completed, assigned, soundtrap, retro }) => {
-  const tasksDone = gradedDoneCount(completed, assigned);
-  const tasksTotal = gradedTaskIds(assigned).length;
-  const allDone = tasksTotal > 0 && tasksDone >= tasksTotal;
-  const box = compact
-    ? 'px-2.5 py-1 rounded bg-black/40 border'
-    : 'px-3 py-1.5 rounded bg-black/40 border';
+}> = ({ grades, learn, compact, soundtrap, retro }) => {
+  const box = `${compact ? 'px-2.5 py-1' : 'px-3 py-1.5'} rounded bg-black/40 border border-white/15 min-w-0`;
   const big = compact ? 'text-sm' : 'text-lg';
-  const label = 'block text-[10px] text-slate-400 uppercase tracking-wider';
-  const sub = 'block text-[10px] text-slate-500';
+  const label = 'block text-[10px] uppercase tracking-wider font-bold';
+  const sub = 'block text-[11px] text-slate-400';
   const learnDone = learn && learn.total > 0 && learn.done >= learn.total;
-  return (
-    <div
-      className={compact ? 'flex flex-wrap items-stretch gap-2 font-mono' : 'grid items-stretch gap-2 font-mono'}
-      style={compact ? undefined : { gridTemplateColumns: 'repeat(auto-fit, minmax(9.5rem, 1fr))' }}
-    >
-      <div
-        className={`${box} ${allDone ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-white/30'}`}
-        title={assigned && assigned.length ? 'Assigned tasks finished, across all the challenges' : 'Tasks finished across all the challenges'}
-      >
-        <span className={label}>Tasks Done</span>
-        <span className={`${big} font-bold ${allDone ? 'text-emerald-300' : 'text-white'}`}>{tasksDone}/{tasksTotal}</span>
-        <span className={sub}>{allDone ? 'all finished' : 'in total'}</span>
+  const doneMark = (d: boolean) => (d ? <Check className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-emerald-400" aria-label="finished" /> : null);
+
+  const main: React.ReactNode[] = [];
+  main.push(
+    <div key="learn" className={box} title="Learn: work through every step before the challenges">
+      <span className={`${label} text-indigo-300`}>Learn</span>
+      {learn ? (
+        <>
+          <span className={`${big} font-bold text-white`}>{learn.done}/{learn.total}{doneMark(!!learnDone)}</span>
+          <span className={sub}>steps{learnDone ? '' : ` · ${learn.total - learn.done} to go`}</span>
+        </>
+      ) : (
+        <>
+          <span className={`${big} font-bold text-slate-500`}>?</span>
+          <span className={sub}>not recorded</span>
+        </>
+      )}
+    </div>
+  );
+  if (grades.ear)
+    main.push(
+      <div key="ear" className={box} title="Quest 1: A/B Ear Training">
+        <span className={`${label} text-cyan-300`}>Ear Training</span>
+        <span className={`${big} font-bold text-white`}>{grades.ear.score}%</span>
+        <span className={sub}>{grades.ear.done} of {grades.ear.total} answered</span>
       </div>
-      <div className={`${box} border-indigo-500/30`} title="Learn: work through every step before the challenges">
-        <span className={label}>Learn</span>
-        {learn ? (
-          <>
-            <span className={`${big} font-bold ${learnDone ? 'text-indigo-300' : 'text-indigo-300/70'}`}>{learn.done}/{learn.total}</span>
-            <span className={sub}>{learnDone ? 'steps · finished' : 'steps · keep going'}</span>
-          </>
-        ) : (
-          <>
-            <span className={`${big} font-bold text-slate-500`}>?</span>
-            <span className={sub}>not recorded</span>
-          </>
+    );
+  if (grades.doctor)
+    main.push(
+      <div key="doc" className={box} title="Quest 2: Synth Doctor">
+        <span className={`${label} text-emerald-300`}>Synth Doctor</span>
+        <span className={`${big} font-bold text-white`}>{grades.doctor.score}%</span>
+        <span className={sub}>{grades.doctor.done} of {grades.doctor.total} fixed</span>
+      </div>
+    );
+  if (grades.myPresets)
+    main.push(
+      <div key="mine" className={box} title="My Presets are graded by your teacher's ear">
+        <span className={`${label} text-violet-300`}>My Presets</span>
+        <span className={`${big} font-bold text-white`}>
+          {grades.myPresets.submitted}/{grades.myPresets.total}{doneMark(grades.myPresets.submitted >= grades.myPresets.total)}
+        </span>
+        <span className={sub}>turned in · by ear</span>
+      </div>
+    );
+  if (grades.design)
+    main.push(
+      <div key="design" className={box} title="Sound Design Briefs are graded by your teacher's ear">
+        <span className={`${label} text-fuchsia-300`}>Sound Design</span>
+        <span className={`${big} font-bold text-white`}>
+          {grades.design.submitted}/{grades.design.total}{doneMark(grades.design.submitted >= grades.design.total)}
+        </span>
+        <span className={sub}>turned in · by ear</span>
+      </div>
+    );
+
+  const guides = (
+    [
+      ['Soundtrap Guide', 'the Soundtrap Synth Guide', soundtrap],
+      ['Retro Synth Guide', 'the Retro Synth Guide', retro],
+    ] as const
+  ).filter(([, , g]) => g && g.done > 0);
+
+  const pm = grades.patchMaster && (
+    <div className={box} title="You get 50% for trying each patch. The other 50% is based on your scores (85%+ match = full points).">
+      <span className={`${label} text-amber-300`}>Patch Master</span>
+      <span className={`${big} font-bold text-white`}>{grades.patchMaster.score}%</span>
+      <span className={sub}>
+        tried {grades.patchMaster.tried} of {grades.patchMaster.total}
+        {!compact && grades.patchMaster.avgBestMatch !== null ? ` · avg best ${grades.patchMaster.avgBestMatch}%` : ''}
+      </span>
+    </div>
+  );
+
+  if (compact) {
+    return (
+      <div className="flex flex-wrap items-stretch gap-2 font-mono">
+        {main}
+        {pm && <span className="w-px self-stretch bg-white/15 mx-0.5" aria-hidden />}
+        {pm}
+      </div>
+    );
+  }
+  return (
+    <div className="font-mono space-y-2">
+      <div className="flex flex-col lg:flex-row gap-2 lg:items-stretch">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 flex-1">{main}</div>
+        {pm && (
+          <div className="lg:w-52 lg:pl-2 lg:border-l border-white/15 flex flex-col gap-1">
+            <span className="text-[10px] uppercase tracking-wider text-slate-400 lg:-mt-0.5">Separate grade · effort</span>
+            {pm}
+          </div>
         )}
       </div>
-      {(
-        [
-          ['Soundtrap Guide', 'the Soundtrap Synth Guide', soundtrap],
-          ['Retro Synth Guide', 'the Retro Synth Guide', retro],
-        ] as const
-      ).map(([name, long, g]) =>
-        g && g.done > 0 ? (
-          <div key={name} className={`${box} border-sky-500/30`} title={`Optional extra: ${long} (not graded)`}>
-            <span className={label}>{name}</span>
-            <span className={`${big} font-bold ${g.done >= g.total ? 'text-sky-300' : 'text-sky-300/70'}`}>
-              {g.done}/{g.total}
+      {guides.length > 0 && (
+        <p className="text-[11px] text-slate-400">
+          Optional extras:{' '}
+          {guides.map(([name, long, g], i) => (
+            <span key={name} title={`${long} (not graded)`}>
+              {i > 0 && ' · '}
+              <b className="text-sky-300">{name}</b> {g!.done}/{g!.total} steps
             </span>
-            <span className={sub}>steps · optional</span>
-          </div>
-        ) : null
-      )}
-      {grades.ear && (
-        <div className={`${box} border-cyan-500/30`} title="Quest 1: A/B Ear Training">
-          <span className={label}>Ear Training</span>
-          <span className={`${big} font-bold text-cyan-300`}>{grades.ear.score}%</span>
-          <span className={sub}>{grades.ear.done}/{grades.ear.total} done</span>
-        </div>
-      )}
-      {grades.doctor && (
-        <div className={`${box} border-emerald-500/30`} title="Quest 2: Synth Doctor">
-          <span className={label}>Synth Doctor</span>
-          <span className={`${big} font-bold text-emerald-300`}>{grades.doctor.score}%</span>
-          <span className={sub}>{grades.doctor.done}/{grades.doctor.total} done</span>
-        </div>
-      )}
-      {grades.myPresets && (
-        <div className={`${box} border-violet-500/30`} title="My Presets are graded by your teacher's ear">
-          <span className={label}>My Presets</span>
-          <span className={`${big} font-bold text-violet-300`}>
-            {grades.myPresets.submitted}/{grades.myPresets.total}
-          </span>
-          <span className={sub}>turned in · graded by ear</span>
-        </div>
-      )}
-      {grades.design && (
-        <div className={`${box} border-fuchsia-500/30`} title="Sound Design Briefs are graded by your teacher's ear">
-          <span className={label}>Sound Design</span>
-          <span className={`${big} font-bold text-fuchsia-300`}>
-            {grades.design.submitted}/{grades.design.total}
-          </span>
-          <span className={sub}>turned in · graded by ear</span>
-        </div>
-      )}
-      {grades.patchMaster && (
-        <div className={`${box} border-amber-500/30`} title="You get 50% for trying each patch. The other 50% is based on your scores (85%+ match = full points).">
-          <span className={label}>Patch Master</span>
-          <span className={`${big} font-bold text-amber-300`}>{grades.patchMaster.score}%</span>
-          <span className={sub}>
-            tried {grades.patchMaster.tried}/{grades.patchMaster.total}
-            {grades.patchMaster.avgBestMatch !== null ? ` · avg best ${grades.patchMaster.avgBestMatch}%` : ''}
-          </span>
-        </div>
+          ))}
+        </p>
       )}
     </div>
   );
@@ -309,6 +329,35 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               <h2 className="text-lg font-bold text-white">Grade Report & Submission Code</h2>
             </div>
           </div>
+
+          {/* What you made: the sounds first (playable), then what's finished. A session should end on the work, not a form. */}
+          {(Object.keys(briefWork).length > 0 || completedTasks.length > 0) && (
+            <div className="rounded-lg bg-black/30 border border-white/10 p-3">
+              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-bold">What you made</span>
+              {Object.keys(briefWork).length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {(Object.entries(briefWork) as [string, BriefWork][]).map(([id, w]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onPlayBrief(id, w.params, w.phrase)}
+                      title={`Play: ${taskInfo(id)?.title ?? id}`}
+                      className="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white border border-white/15 text-xs flex items-center gap-1.5"
+                    >
+                      <Play className="w-3 h-3" /> {w.name || taskInfo(id)?.shortTitle || 'Saved sound'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-slate-300 mt-1.5">
+                {completedTasks.length} task{completedTasks.length === 1 ? '' : 's'} finished
+                {Object.keys(briefWork).length > 0
+                  ? ` and ${Object.keys(briefWork).length} sound${Object.keys(briefWork).length === 1 ? '' : 's'} saved`
+                  : ''}
+                . Nice work.
+              </p>
+            </div>
+          )}
 
           <GradeBoxes grades={grades} learn={learnSummary()} soundtrap={soundtrapSummary()} retro={retroSummary()} completed={completedTasks} assigned={assignedTasks} />
         </div>
