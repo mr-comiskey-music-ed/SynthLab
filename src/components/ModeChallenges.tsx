@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import { TicketNav } from './TicketNav';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { SynthParams, ThemeMode, BriefWork } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
@@ -37,7 +38,7 @@ export const TRIES_BEFORE_REVEAL = 3;
 /** Points a Synth Doctor fix loses for each clue opened. */
 export const DOCTOR_CLUE_COST = 5;
 
-type Category = 'blind' | 'doctor' | 'matcher' | 'design' | 'mine';
+export type Category = 'blind' | 'doctor' | 'matcher' | 'design' | 'mine';
 
 interface FinishedTask {
   taskId: string;
@@ -62,6 +63,8 @@ interface ModeChallengesProps {
   onGoToReport?: () => void;
   /** Task IDs the teacher picked (empty or missing = every quest counts). */
   assignedTasks?: string[];
+  /** Tells the app which quest is open (Ear Training hides the synth). */
+  onCategoryChange?: (c: Category) => void;
 }
 
 /** Swap "Tone A" and "Tone B" in an explanation when the two sides were shuffled. */
@@ -82,8 +85,13 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
   onGoToPlayground,
   onGoToReport,
   assignedTasks,
+  onCategoryChange,
 }) => {
   const [activeCategory, setActiveCategory] = useState<Category>('blind');
+  useEffect(() => {
+    onCategoryChange?.(activeCategory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCategory]);
   // The student's latest patch, for putting back after a reference sound plays.
   const paramsRef = useRef(params);
   paramsRef.current = params;
@@ -156,7 +164,13 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     setTicketStatus('idle');
   };
 
+  // "Not fixed yet" / "So close!" describe the last Submit; once anything changes, they're stale.
+  useEffect(() => {
+    setTicketStatus((s) => (s === 'fixed' ? s : 'idle'));
+  }, [params]);
+
   const openClue = () => {
+    setTicketStatus((s) => (s === 'fixed' ? s : 'idle'));
     setCluesByTicket((prev) => ({ ...prev, [currentTicket.id]: Math.min(2, (prev[currentTicket.id] ?? 0) + 1) }));
   };
 
@@ -373,7 +387,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3 mb-3">
             <div>
               <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
-                QUEST 1: A/B EAR TRAINING · QUESTION {activeBlindIdx + 1} OF {BLIND_TEST_CHALLENGES.length}
+                QUEST 1: A/B EAR TRAINING
               </span>
               <h2 className="text-base font-bold text-white mt-1">{currentBlind.question}</h2>
               <p className="text-[11px] text-slate-400 mt-0.5">Listen to both as many times as you like. You get one answer per question.</p>
@@ -396,8 +410,8 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                   );
                 })}
               </div>
-              <span className="text-sm font-mono font-bold text-cyan-400">
-                {blindCorrectCount} / {blindAnsweredCount || 0}
+              <span className="text-sm font-mono font-bold text-slate-100 whitespace-nowrap">
+                Score {blindCorrectCount} <span className="text-slate-500">·</span> Question {activeBlindIdx + 1} of {BLIND_TEST_CHALLENGES.length}
               </span>
             </div>
           </div>
@@ -481,25 +495,15 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 Ticket #{currentTicket.ticketNumber}: {currentTicket.title}
               </h2>
             </div>
-            <div className="flex items-center gap-1">
-              {SYNTH_DOCTOR_TICKETS.map((t, idx) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleLoadTicket(idx)}
-                  className={`px-2 py-1 rounded text-xs font-mono font-bold transition-all ${
-                    idx === activeTicketIdx
-                      ? 'bg-slate-200 text-slate-950'
-                      : fixedTickets[t.id] !== undefined
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  #{idx + 1}
-                  {fixedTickets[t.id] !== undefined && <Check className="w-3 h-3 inline ml-0.5 -mt-0.5" aria-label="fixed" />}
-                </button>
-              ))}
-            </div>
+            <TicketNav
+              noun="Ticket"
+              count={SYNTH_DOCTOR_TICKETS.length}
+              index={activeTicketIdx}
+              onPick={handleLoadTicket}
+              isDone={(i) => fixedTickets[SYNTH_DOCTOR_TICKETS[i].id] !== undefined}
+              itemTitle={(i) => `#${SYNTH_DOCTOR_TICKETS[i].ticketNumber} ${SYNTH_DOCTOR_TICKETS[i].title}`}
+              doneLabel="fixed"
+            />
           </div>
 
           <div className="p-3 rounded-lg bg-black/40 border border-red-500/20 mb-3">
@@ -647,26 +651,18 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 </button>
               </h2>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {PATCH_MATCHER_CHALLENGES.map((p, idx) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => choosePatch(idx)}
-                  title={bestByPatch[p.id] !== undefined ? `Best so far: ${bestByPatch[p.id]}%` : p.title}
-                  className={`px-2.5 py-1 rounded text-xs font-mono font-bold transition-all ${
-                    idx === activePatchIdx
-                      ? 'bg-slate-200 text-slate-950'
-                      : bestByPatch[p.id] !== undefined
-                      ? 'bg-white/10 text-slate-200 border border-white/20'
-                      : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  #{idx + 1}
-                  {bestByPatch[p.id] !== undefined && <Check className="w-3 h-3 inline ml-0.5 -mt-0.5" aria-label="tried" />}
-                </button>
-              ))}
-            </div>
+            <TicketNav
+              noun="Patch"
+              count={PATCH_MATCHER_CHALLENGES.length}
+              index={activePatchIdx}
+              onPick={choosePatch}
+              isDone={(i) => bestByPatch[PATCH_MATCHER_CHALLENGES[i].id] !== undefined}
+              itemTitle={(i) => {
+                const p = PATCH_MATCHER_CHALLENGES[i];
+                return bestByPatch[p.id] !== undefined ? `${p.title}: best so far ${bestByPatch[p.id]}%` : p.title;
+              }}
+              doneLabel="tried"
+            />
           </div>
 
           {(currentHints.length > 0 || noMoreHints === currentPatch.id) && (

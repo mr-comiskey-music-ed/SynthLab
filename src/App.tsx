@@ -26,7 +26,7 @@ import { MinilogueView } from './components/MinilogueView';
 import { Keyboard } from './components/Keyboard';
 import { ModeLearn } from './components/ModeLearn';
 import { ModePlayground } from './components/ModePlayground';
-import { ModeChallenges } from './components/ModeChallenges';
+import { ModeChallenges, type Category } from './components/ModeChallenges';
 import { ModeTeacher, SharedReport } from './components/ModeTeacher';
 import { ModeGuide } from './components/ModeGuide';
 import { SOUNDTRAP_GUIDE } from './components/SoundtrapGuide';
@@ -105,7 +105,14 @@ export default function App() {
   const [batchText, setBatchText] = useState('');
   const [batchResult, setBatchResult] = useState<BatchParseResult | null>(null);
   const [isGrading, setIsGrading] = useState(false);
+  // Ear Training and the Grade Report don't use the synth, so it's tucked away there (with a "Show synth" button).
+  const [challengeCategory, setChallengeCategory] = useState<Category>('blind');
+  const [showRackAnyway, setShowRackAnyway] = useState(false);
   const [review, setReview] = useState<{ order: number[]; pos: number } | null>(null);
+  const rackTucked =
+    !showRackAnyway && !review && (activeMode === 'teacher' || (activeMode === 'challenges' && challengeCategory === 'blind'));
+  // Leaving the screen tucks the synth away again next time.
+  useEffect(() => setShowRackAnyway(false), [activeMode, challengeCategory]);
   const [savedParams, setSavedParams] = useState<SynthParams | null>(null);
 
   // URL query params tracking
@@ -675,6 +682,7 @@ export default function App() {
             onGoToPlayground={() => setActiveMode('playground')}
             onGoToReport={() => setActiveMode('teacher')}
             assignedTasks={assignedTasks}
+            onCategoryChange={setChallengeCategory}
           />
         )}
 
@@ -702,6 +710,19 @@ export default function App() {
           />
         )}
 
+        {rackTucked && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowRackAnyway(true)}
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15 text-xs font-mono flex items-center gap-1.5"
+            >
+              <Sliders className="w-3.5 h-3.5" /> Show synth
+            </button>
+          </div>
+        )}
+
+        {!rackTucked && (<>
         {/* Primary Synthesizer Hardware Chassis (Active Theme) */}
         <section id="synth-hardware-rack" className="w-full scroll-mt-36">
           {activeMode === 'soundtrap' ? (
@@ -729,6 +750,7 @@ export default function App() {
         <section id="synth-keyboard-section" className="w-full">
           <Keyboard engine={engine} theme={theme} params={params} />
         </section>
+        </>)}
       </main>
 
       {/* Batch Grading */}

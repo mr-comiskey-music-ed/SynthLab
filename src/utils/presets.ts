@@ -856,7 +856,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'B',
-    explanation: "Tone B features high resonance (Q), creating a sharp harmonic peak and whistle-like squelch around the cutoff frequency.",
+    explanation: "Listen for a whistle or ring on top of Tone B. That's high Resonance: a boost right at the filter's cutoff.",
     phrase: seq(['C3', 'E3', 'G3', 'C4'], 0.45, 0.4),
   },
   {
@@ -883,7 +883,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'A',
-    explanation: "Tone A has a Sawtooth wave, which contains every integer harmonic, sounding bright and rich compared to the pure fundamental of the Sine wave.",
+    explanation: "Listen for buzz. Tone A is a Saw wave, full of harmonics, so it sounds bright next to the pure, round Sine.",
     phrase: at(['A3', 0, 1.0]),
   },
   {
@@ -906,7 +906,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'B',
-    explanation: "Tone B fades in slowly over nearly a second, characteristic of a string or brass swell, whereas Tone A strikes immediately like a keyboard or mallet.",
+    explanation: "Listen to the start of each note. Tone B swells in slowly (long Attack), like strings; Tone A starts at once, like a piano.",
     phrase: at(['D4', 0, 1.6]),
   },
   {
@@ -931,7 +931,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'A',
-    explanation: "Tone A's pitch fluctuates rhythmically at 6Hz due to the LFO modulating oscillator frequency (vibrato effect).",
+    explanation: "Listen for the pitch wobbling up and down in Tone A. That's vibrato: the LFO moving the pitch about 6 times a second.",
     phrase: at(['E4', 0, 1.8]),
   },
   {
@@ -962,7 +962,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'A',
-    explanation: "Tone A has its Low-Pass filter cutoff set to 600 Hz, stripping away all upper harmonics above that point for a warm, muffled tone.",
+    explanation: "Listen for muffled versus clear. Tone A's filter Cutoff is low (600 Hz), so its bright harmonics are cut away.",
     phrase: seq(['G3', 'B3', 'D4'], 0.45, 0.4),
   },
   {
@@ -987,7 +987,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'A',
-    explanation: "Tone A continues to ring out for over two seconds after the key is released, resembling church bell or acoustic hall resonance.",
+    explanation: "Listen after the key lets go. Tone A keeps ringing for over two seconds (long Release), like a bell in a big room.",
     phrase: at(['C4', 0, 0.25], ['G4', 1.5, 0.25]),
   },
   {
@@ -1014,7 +1014,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'B',
-    explanation: "Tone B blends two sawtooth waves tuned 16 cents apart, creating organic acoustic beating and chorus thickness.",
+    explanation: "Listen for a slow, thick shimmer in Tone B. Two Saw waves tuned slightly apart (16 cents) beat against each other.",
     phrase: at(['A2', 0, 2.5]),
   },
   {
@@ -1039,7 +1039,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'A',
-    explanation: "Tone A contains white noise mixed in, adding a hissing rush of all frequencies across the audio spectrum.",
+    explanation: "Listen for hiss. Tone A has Noise mixed in, which adds air, like breath or wind.",
     phrase: at(['C3', 0, 1.2]),
   },
   {
@@ -1068,7 +1068,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'B',
-    explanation: "Tone B uses Pulse Width Modulation (PWM): the LFO keeps squeezing and widening the square wave, which gives it a moving, shimmering, chorus-like sound. Tone A is a plain, steady square.",
+    explanation: "Listen for movement. Tone B's square wave keeps getting thinner and fuller (the LFO moves its pulse width), so it shimmers. Tone A stays steady.",
     phrase: at(['A3', 0, 2.8]),
   },
   {
@@ -1098,7 +1098,7 @@ export const BLIND_TEST_CHALLENGES: BlindTestChallenge[] = [
       }
     },
     correctOption: 'A',
-    explanation: "Tone A uses a Filter Envelope with a high EG Amount: upon key press, the cutoff frequency snaps open and closes quickly, creating a sharp percussive pluck.",
+    explanation: "Listen for a quick 'pew' at the start of each note in Tone A. The Filter EG snaps the cutoff open, then closes it fast: a pluck.",
     phrase: seq(['D3', 'D3', 'F3', 'A3'], 0.35, 0.2),
   }
 ];

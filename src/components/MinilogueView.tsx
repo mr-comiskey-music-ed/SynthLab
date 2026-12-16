@@ -1,3 +1,4 @@
+import { SectionHelp } from './SectionHelp';
 import { ENVELOPE_CENTER_SECONDS } from '../utils/taper';
 import React, { useState } from 'react';
 import { SynthParams, WaveformType, LfoDestination, FilterRolloff, VoiceMode } from '../types';
@@ -85,7 +86,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
           >
             <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
               <span className="text-xs font-bold font-sans tracking-wide text-amber-800 flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-amber-500" /> VCO 1 & VCO 2
+                <span className="w-2 h-2 rounded-full bg-amber-500" /> VCO 1 & VCO 2 <SectionHelp section="vco" light />
                 <LfoPitchBadge params={params} tone="light" />
               </span>
               <span className="text-[9px] font-mono text-slate-500 uppercase">ANALOG VOICING</span>
@@ -274,7 +275,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
             <div className="flex flex-col shrink-0">
               <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
                 <span className="text-xs font-bold font-sans tracking-wide text-red-800 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-red-500" /> VCF FILTER
+                  <span className="w-2 h-2 rounded-full bg-red-500" /> VCF FILTER <SectionHelp section="filter" light />
                 </span>
                 <ToggleSwitch<FilterRolloff>
                   id="mini-filter-pole"
@@ -374,7 +375,7 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
           >
             <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
               <span className="text-xs font-bold font-sans tracking-wide text-emerald-800 flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" /> ENVELOPES (EG)
+                <span className="w-2 h-2 rounded-full bg-emerald-500" /> ENVELOPES (EG) <SectionHelp section="envelope" light />
               </span>
               <div className="flex rounded bg-black/10 p-0.5 border border-black/15 text-[9px] font-mono">
                 <button
@@ -559,8 +560,8 @@ export const MinilogueView: React.FC<MinilogueViewProps> = ({
           >
             <div>
               <div className="flex items-center justify-between border-b border-slate-300 pb-1 mb-2">
-                <span className="text-xs font-bold font-sans tracking-wide text-cyan-800 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-cyan-500" /> LFO
+                <span className="text-xs font-bold font-sans tracking-wide text-blue-800 flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-blue-500" /> LFO <SectionHelp section="lfo" light />
                 </span>
               </div>
 

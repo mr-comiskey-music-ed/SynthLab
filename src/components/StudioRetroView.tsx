@@ -1,3 +1,4 @@
+import { SectionHelp } from './SectionHelp';
 import { ENVELOPE_CENTER_SECONDS } from '../utils/taper';
 import React, { useState } from 'react';
 import { SynthParams, WaveformType, LfoDestination, FilterRolloff, VoiceMode } from '../types';
@@ -63,6 +64,7 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
           <div className="flex items-center justify-between border-b border-amber-500/30 pb-1.5 mb-3">
             <span className="text-xs font-mono font-bold text-amber-300 tracking-wider flex items-center gap-2">
               1. DUAL OSCILLATORS (VCO)
+              <SectionHelp section="vco" />
               <LfoPitchBadge params={params} />
             </span>
             <span className="text-[9px] font-mono text-amber-400/80 uppercase">PITCH & TONE</span>
@@ -246,8 +248,8 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
         >
           <div className="flex flex-col shrink-0">
             <div className="flex items-center justify-between border-b border-red-500/30 pb-1.5 mb-2">
-              <span className="text-xs font-mono font-bold text-red-400 tracking-wider">
-                2. LOW-PASS FILTER (VCF)
+              <span className="text-xs font-mono font-bold text-red-400 tracking-wider flex items-center gap-2">
+                2. LOW-PASS FILTER (VCF) <SectionHelp section="filter" />
               </span>
               <ToggleSwitch<FilterRolloff>
                 id="retro-filter-slope"
@@ -346,8 +348,8 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
           }`}
         >
           <div className="flex items-center justify-between border-b border-emerald-500/30 pb-1.5 mb-2">
-            <span className="text-xs font-mono font-bold text-emerald-400 tracking-wider">
-              3. ENVELOPES (ADSR)
+            <span className="text-xs font-mono font-bold text-emerald-400 tracking-wider flex items-center gap-2">
+              3. ENVELOPES (ADSR) <SectionHelp section="envelope" />
             </span>
             <div className="flex rounded bg-black/60 p-0.5 border border-emerald-500/20 text-[9px] font-mono">
               <button
@@ -532,8 +534,8 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
         >
           <div>
             <div className="flex items-center justify-between border-b border-blue-500/30 pb-1.5 mb-2">
-              <span className="text-xs font-mono font-bold text-blue-400 tracking-wider">
-                4. LFO & MASTER
+              <span className="text-xs font-mono font-bold text-blue-400 tracking-wider flex items-center gap-2">
+                4. LFO & MASTER <SectionHelp section="lfo" />
               </span>
             </div>
 
