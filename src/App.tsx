@@ -180,7 +180,7 @@ export default function App() {
       }
     };
 
-    // 1. window.location.search
+    // Links can carry a patch, report, guide or assignment.
     const query = new URLSearchParams(window.location.search);
     const patchData = query.get('patch');
     if (patchData) {
@@ -208,37 +208,6 @@ export default function App() {
     const assignParam = query.get('assignment');
     if (assignParam) {
       handleAssignmentParam(assignParam, query.get('tasks') || undefined);
-    }
-
-    // 2. window.serverParams (injected global object from server templates)
-    const serverParams = (window as any).serverParams;
-    if (serverParams && typeof serverParams === 'object') {
-      const rep = serverParams.report || serverParams.parameter?.report || serverParams.parameters?.report?.[0];
-      if (rep) handleReportParam(rep);
-
-      const assign = serverParams.assignment || serverParams.parameter?.assignment || serverParams.parameters?.assignment?.[0];
-      const tasks = serverParams.tasks || serverParams.parameter?.tasks || serverParams.parameters?.tasks?.[0];
-      if (assign) handleAssignmentParam(assign, tasks);
-    }
-
-    // 3. google.script.url.getLocation() (native Google Apps Script client API)
-    const googleScript = (window as any).google?.script;
-    if (googleScript?.url?.getLocation) {
-      try {
-        googleScript.url.getLocation((location: any) => {
-          const rep = location?.parameter?.report || location?.parameters?.report?.[0];
-          if (rep) {
-            handleReportParam(rep);
-          }
-          const assign = location?.parameter?.assignment || location?.parameters?.assignment?.[0];
-          const tasks = location?.parameter?.tasks || location?.parameters?.tasks?.[0];
-          if (assign) {
-            handleAssignmentParam(assign, tasks);
-          }
-        });
-      } catch (e) {
-        console.error('Error calling google.script.url.getLocation', e);
-      }
     }
   }, [engine]);
 
@@ -420,7 +389,7 @@ export default function App() {
   const handleRestoreSaved = () => {
     if (!restoreOffer) return;
     const saved = restoreOffer.snapshot;
-    const byId = new Map(completedTasks.map((t) => [t.taskId, t]));
+    const byId = new Map<string, StudentSubmission['completedTasks'][number]>(completedTasks.map((t) => [t.taskId, t]));
     for (const t of saved.tasks) {
       const old = byId.get(t.taskId);
       byId.set(t.taskId, {
@@ -460,7 +429,7 @@ export default function App() {
   /** Bring a student's earlier work back from their code, keeping anything newer they've already done here. */
   const handleRestore = (d: DecodedSubmission): string => {
     const s = d.submission;
-    const byId = new Map(completedTasks.map((t) => [t.taskId, t]));
+    const byId = new Map<string, StudentSubmission['completedTasks'][number]>(completedTasks.map((t) => [t.taskId, t]));
     for (const t of s.completedTasks) {
       const old = byId.get(t.taskId);
       byId.set(t.taskId, {

@@ -214,17 +214,6 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   readout, scrolls the page.
 
 ## Open items (check the repo first)
-- `npm run lint` has 8 type errors in `App.tsx`, all where restored
-  tasks are merged with this visit's (`handleRestoreSaved` and
-  `handleRestore`, around lines 400-450: tasks come back typed
-  `unknown`). The app still builds.
-- Leftover Google AI Studio scaffolding that the app doesn't use:
-  `@google/genai`, `express`, `dotenv`, `tsx` in package.json; the
-  package name "react-example"; `.env.example` (Gemini key);
-  `metadata.json`; the Apps Script URL fallback in `App.tsx`; and the
-  `single-file-build` workflow.
-- `.github/workflows/deploy.yml` also deploys `main` to GitHub Pages,
-  alongside Vercel. Probably redundant.
 - Better Playground presets (13 now, in `INITIAL_PRESETS`). The
   Playground has no theme button of its own (the header's is the one);
   the arpeggiator shows tempo, rate and direction only while on.
