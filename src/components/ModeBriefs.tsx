@@ -201,7 +201,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-mono text-slate-400">
                 {justSaved === brief.id
-                  ? 'Saved! It goes into your Grade Report code.'
+                  ? 'Saved! It goes into your Turn In code.'
                   : !canSave
                   ? `Change at least ${MIN_CHANGES_TO_SAVE} settings from a starting patch to save (${changes} so far).`
                   : saved

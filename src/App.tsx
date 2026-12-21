@@ -27,6 +27,7 @@ import { Keyboard } from './components/Keyboard';
 import { ModeLearn } from './components/ModeLearn';
 import { ModePlayground } from './components/ModePlayground';
 import { ModeChallenges, type Category } from './components/ModeChallenges';
+import { AssignmentBar } from './components/AssignmentBar';
 import { ModeTeacher, SharedReport } from './components/ModeTeacher';
 import { ModeGuide } from './components/ModeGuide';
 import { SOUNDTRAP_GUIDE } from './components/SoundtrapGuide';
@@ -114,6 +115,11 @@ export default function App() {
   const [isGrading, setIsGrading] = useState(false);
   // Ear Training and the Grade Report don't use the synth, so it's tucked away there (with a "Show synth" button).
   const [challengeCategory, setChallengeCategory] = useState<Category>('blind');
+  const [questRequest, setQuestRequest] = useState<{ cat: Category; n: number } | undefined>(undefined);
+  // A quest the step bar asked for is done with once it is on screen.
+  useEffect(() => {
+    if (questRequest && challengeCategory === questRequest.cat) setQuestRequest(undefined);
+  }, [challengeCategory, questRequest]);
   const [showRackAnyway, setShowRackAnyway] = useState(false);
   const [review, setReview] = useState<{ order: number[]; pos: number } | null>(null);
   const rackTucked =
@@ -548,7 +554,7 @@ export default function App() {
               }`}
             >
               <GraduationCap className="w-3.5 h-3.5" />
-              <span>Grade Report</span>
+              <span>Turn In</span>
             </button>
           </nav>
           <div className="shrink-0 md:absolute md:left-full md:top-1/2 md:-translate-y-1/2 md:ml-2 z-10">
@@ -595,6 +601,22 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* An assignment link with two or more quests gets a step bar (hidden everywhere else). */}
+      {!review && (
+        <AssignmentBar
+          title={assignmentCode}
+          assignedTasks={assignedTasks}
+          completedTasks={completedTasks}
+          briefWork={briefWork}
+          here={activeMode === 'challenges' ? challengeCategory : activeMode === 'teacher' ? 'turnin' : null}
+          onOpenQuest={(cat) => {
+            setActiveMode('challenges');
+            setQuestRequest((q) => ({ cat, n: (q?.n ?? 0) + 1 }));
+          }}
+          onOpenTurnIn={() => setActiveMode('teacher')}
+        />
+      )}
 
       {/* Main App Workspace */}
       <main className="max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 flex-1 space-y-4">
@@ -665,6 +687,8 @@ export default function App() {
             onGoToReport={() => setActiveMode('teacher')}
             assignedTasks={assignedTasks}
             onCategoryChange={setChallengeCategory}
+            openCategory={questRequest}
+            lastCategory={challengeCategory}
           />
         )}
 

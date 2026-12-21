@@ -253,7 +253,8 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                 )}
                 {result.duplicatesRemoved > 0 && (
                   <div>
-                    {result.duplicatesRemoved} exact duplicate code{result.duplicatesRemoved > 1 ? 's were' : ' was'} skipped.
+                    {result.duplicatesRemoved} code{result.duplicatesRemoved > 1 ? 's were' : ' was'} pasted more than once. Each is
+                    listed once, with a ⚑ in case two students turned in the same code.
                   </div>
                 )}
               </div>
@@ -380,12 +381,12 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                           <span className="font-bold text-white flex items-center gap-1 min-w-0" title={s.studentName || 'Unnamed student'}>
                             {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
                             <span className="truncate">{s.studentName || 'Unnamed student'}</span>
-                            {s.restoredFrom && (
+                            {e.flags.length > 0 && (
                               <span
-                                className="text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-1 rounded shrink-0"
-                                title={`This code was restored from a code made by "${s.restoredFrom}"`}
+                                className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1 rounded shrink-0"
+                                title={`Worth a look:\n${e.flags.join('\n')}`}
                               >
-                                from {s.restoredFrom}
+                                ⚑ {e.flags.length}
                               </span>
                             )}
                             {s.soundtrap && s.soundtrap.done > 0 && (
@@ -402,11 +403,6 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                                 title="Optional Retro Synth Guide: steps finished (not graded)"
                               >
                                 Retro {s.retro.done}/{s.retro.total}
-                              </span>
-                            )}
-                            {e.hasMultipleSubmissions && (
-                              <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1 rounded shrink-0" title="This student turned in more than one code">
-                                x2
                               </span>
                             )}
                           </span>
@@ -442,6 +438,13 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                               {s.assignedTasks?.length ? ` · ${s.assignedTasks.length} assigned tasks` : ` · all ${ALL_TASKS.length} tasks`}
                               {s.timestamp ? ` · submitted ${formatDate(s.timestamp)}` : ''}
                             </div>
+                            {e.flags.length > 0 && (
+                              <ul className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-md px-2 py-1 space-y-0.5">
+                                {e.flags.map((f) => (
+                                  <li key={f}>⚑ {f}</li>
+                                ))}
+                              </ul>
+                            )}
                             <QuestBoxes
                               completedTasks={s.completedTasks}
                               assignedTasks={s.assignedTasks}

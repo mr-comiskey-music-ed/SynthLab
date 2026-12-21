@@ -118,7 +118,19 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   2 Remixes (3+ significant changes, see `significance.ts`), 1 Original.
 
 ## Grading
-- Student Grade Report: opens with "What you made" (saved sounds as
+- The last tab is **Turn In** (was "Grade Report"; same pattern across all the labs, Dec 2026). Page: "Turn in
+  your work", the quest boxes, **Your Name** (placeholder "First name and last initial"), **Get My Code**, then
+  the code with Copy Code. Teacher Tools at the bottom in this order: Grade a Class, Assignment Link, Bring in a
+  student's code.
+- Assignment step bar (`AssignmentBar.tsx`): only when an assignment link picks tasks from 2+ quests. One slim
+  row under the header: a chip per assigned quest (n/m, ticked when done), then Turn In; "Next" goes to the
+  next unfinished assigned quest (pulses once the current one is done), then Turn In. A link opens on its
+  first assigned quest; unassigned quest tabs are faded. Coming back to Challenges reopens the last quest.
+- Batch flags (teacher only, ⚑ in the class list, the review bar and a CSV "Flags" column): the same exact code
+  pasted more than once (names it was next to), edited or damaged (decodes but fails its check;
+  `decodeSubmissionForGrading`, strict `decodeSubmission` unchanged), brought in from another name's code
+  (`o`), more than one code with one name, and the same saved sounds + scores under two names.
+- Student Grade Report (now the Turn In tab): opens with "What you made" (saved sounds as
   play buttons, tasks finished), then one row of boxes (Learn, Ear
   Training, Synth Doctor, My Presets, Sound Design) with Patch Master
   set apart as "Separate grade · effort". No overall "n/43" count. The
@@ -134,8 +146,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   individual-code check. Sound Design choices show in an expandable
   list per brief.
 - Progress recovery: browser autosave with a restore prompt (see Hard
-  rules), a "restore progress" box (paste last submission code, for a
-  different computer or cleared browser), a leave-page warning that now
+  rules), a "Bring in a student's code" box that lives ONLY inside Teacher
+  Tools (Miles' call, Dec 2026: a student-facing restore box invites
+  copying; the teacher pastes the last code for a different computer or
+  cleared browser), a leave-page warning that now
   fires only if the browser can't autosave and the work isn't in a code
   yet, and a reminder to make a code to turn in. Batch grading flags
   codes restored from another student's name.

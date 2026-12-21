@@ -271,7 +271,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
 
   const handleLockSubmission = async () => {
     if (!studentName.trim()) {
-      alert('Please enter your full student name before generating your code.');
+      alert('Type your name first, then click Get My Code.');
       return;
     }
     const newSub: StudentSubmission = {
@@ -324,9 +324,9 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
             <GraduationCap className="w-7 h-7 text-amber-400" />
             <div>
               <span className="text-[11px] font-mono text-amber-400 uppercase tracking-widest font-bold">
-                STUDENT GRADE REPORT & SUBMISSION
+                TURN IN
               </span>
-              <h2 className="text-lg font-bold text-white">Grade Report & Submission Code</h2>
+              <h2 className="text-lg font-bold text-white">Turn in your work</h2>
             </div>
           </div>
 
@@ -366,11 +366,11 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end mb-6">
           <div className="md:col-span-5">
             <label className="block text-xs font-mono text-slate-300 font-semibold mb-1.5">
-              Your Full Name:
+              Your Name
             </label>
             <input
               type="text"
-              placeholder="e.g. Maya Lin"
+              placeholder="First name and last initial"
               value={studentName}
               onChange={(e) => setStudentName(e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg bg-black/50 text-slate-100 font-mono text-sm border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300"
@@ -392,7 +392,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               className="w-full py-2.5 px-3 rounded-lg bg-slate-100 hover:bg-white text-slate-950 disabled:opacity-60 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               {isLocking ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-              {submission ? 'Update My Code' : 'Generate My Code'}
+              {submission ? 'Update My Code' : 'Get My Code'}
             </button>
           </div>
         </div>
@@ -434,45 +434,16 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
         {/* Turning in always needs a code; how urgent that is depends on whether this browser is saving. */}
         {saveStatus === 'failed' ? (
           <p className="mb-4 text-xs font-mono text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
-            <b>This browser isn't saving your work.</b> Click Generate My Code and paste it into Google Classroom
+            <b>This browser isn't saving your work.</b> Click Get My Code and paste it into Google Classroom
             before you close or refresh this page. Anything not in a code is gone when the page closes.
           </p>
         ) : (
           <p className="mb-4 text-xs font-mono text-slate-300 bg-black/30 border border-white/10 rounded-lg px-3 py-2">
-            Your work is kept in this browser on this computer. To turn it in, click Generate My Code and paste it into
+            Your work is kept in this browser on this computer. To turn it in, click Get My Code and paste it into
             Google Classroom.
           </p>
         )}
 
-        <details className="mb-6 rounded-lg border border-white/10 bg-black/30 px-3 py-2" open={!!restoreMsg}>
-          <summary className="cursor-pointer text-xs font-mono text-slate-300 font-semibold">
-            Lost your progress? Restore it from your last code
-          </summary>
-          <div className="mt-2 flex flex-col sm:flex-row gap-2">
-            <textarea
-              rows={2}
-              value={restoreText}
-              onChange={(e) => {
-                setRestoreText(e.target.value);
-                setRestoreMsg(null);
-              }}
-              placeholder="Paste the code you made last time..."
-              className="flex-1 min-w-0 px-3 py-1.5 rounded bg-black/70 text-slate-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-y"
-            />
-            <button
-              type="button"
-              onClick={handleRestore}
-              disabled={!restoreText.trim() || isRestoring}
-              className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-white/15 text-slate-200 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1 sm:self-end"
-            >
-              {isRestoring ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
-              Restore
-            </button>
-          </div>
-          {restoreMsg && (
-            <p className={`mt-2 text-xs font-mono ${restoreMsg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{restoreMsg.text}</p>
-          )}
-        </details>
 
         {/* Submission code */}
         {submission && (
@@ -481,7 +452,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               <div className="flex items-center gap-2">
                 <Check className="w-5 h-5 text-emerald-400" />
                 <span className="text-xs font-mono font-bold text-emerald-300 uppercase tracking-wide">
-                  Grade Report Ready
+                  Your code is ready
                 </span>
               </div>
               <GradeBoxes grades={gradesFor(submission.completedTasks, submission.assignedTasks)} learn={submission.learn} soundtrap={submission.soundtrap} retro={submission.retro} completed={submission.completedTasks} assigned={submission.assignedTasks} compact />
@@ -489,7 +460,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
 
             <div className="space-y-3 pt-3 border-t border-white/10">
               <label className="block text-xs font-mono text-emerald-300 font-bold uppercase tracking-wider">
-                Your Submission Code for Google Classroom:
+                Your code for Google Classroom
               </label>
               <textarea
                 ref={codeBoxRef}
@@ -584,6 +555,40 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
             </div>
           )}
           <AssignmentLinkBuilder />
+          <details className="rounded-lg border border-white/10 bg-black/30 px-3 py-2" open={!!restoreMsg}>
+            <summary className="cursor-pointer text-xs font-mono text-slate-300 font-semibold">
+              Bring in a student's code
+            </summary>
+            <p className="mt-1 text-[11px] font-mono text-slate-400">
+              For a student on a different computer, or whose browser lost their work: paste the last code they made.
+              Their finished work comes onto this computer and they keep going. If the name in that code isn't the name
+              they type later, their new code is flagged for you.
+            </p>
+            <div className="mt-2 flex flex-col sm:flex-row gap-2">
+              <textarea
+                rows={2}
+                value={restoreText}
+                onChange={(e) => {
+                  setRestoreText(e.target.value);
+                  setRestoreMsg(null);
+                }}
+                placeholder="Paste the student’s last code..."
+                className="flex-1 min-w-0 px-3 py-1.5 rounded bg-black/70 text-slate-100 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-y"
+              />
+              <button
+                type="button"
+                onClick={handleRestore}
+                disabled={!restoreText.trim() || isRestoring}
+                className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-white/15 text-slate-200 font-mono font-bold text-xs uppercase flex items-center justify-center gap-1 sm:self-end"
+              >
+                {isRestoring ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                Bring In
+              </button>
+            </div>
+            {restoreMsg && (
+              <p className={`mt-2 text-xs font-mono ${restoreMsg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{restoreMsg.text}</p>
+            )}
+          </details>
           </div>
           )}
         </div>

@@ -203,11 +203,28 @@ export async function encodeSubmission(submission: StudentSubmission, params?: S
 
 /** Returns the student's work, or null if the code is incomplete, mistyped or edited. */
 export async function decodeSubmission(code: string): Promise<DecodedSubmission | null> {
+  const r = await decodeSubmissionForGrading(code);
+  return r && !r.edited ? r.decoded : null;
+}
+
+/**
+ * For batch grading: a code that reads fine but fails its check (likely changed by hand) still comes back,
+ * marked `edited`, so the teacher sees it with a flag instead of losing it in "couldn't be read".
+ */
+export async function decodeSubmissionForGrading(code: string): Promise<{ decoded: DecodedSubmission; edited: boolean } | null> {
   const raw = extractParam(code, 'report').replace(/\s+/g, '');
   const dot = raw.lastIndexOf('.');
-  if (dot <= 0) return decodeLegacySubmission(raw);
+  if (dot <= 0) {
+    const legacy = decodeLegacySubmission(raw);
+    return legacy ? { decoded: legacy, edited: false } : null;
+  }
   const json = await decompress(raw.slice(0, dot));
-  if (!json || checksum(json) !== raw.slice(dot + 1)) return null;
+  if (!json) return null;
+  const decoded = parseSubmissionJson(json, raw.slice(dot + 1));
+  return decoded ? { decoded, edited: checksum(json) !== raw.slice(dot + 1) } : null;
+}
+
+function parseSubmissionJson(json: string, check: string): DecodedSubmission | null {
   try {
     const d = JSON.parse(json);
     if (!d || typeof d.n !== 'string' || typeof d.k !== 'object') return null;
@@ -224,7 +241,7 @@ export async function decodeSubmission(code: string): Promise<DecodedSubmission 
         timestamp: (Number(d.t) || 0) * 1000,
         totalScore: headlineScore(gradesFor(completedTasks, assignedTasks)),
         completedTasks,
-        encodedVerification: raw.slice(dot + 1),
+        encodedVerification: check,
         patchUrl: '',
         briefs: unpackBriefs(d.b),
         learn: unpackLearn(d.l),

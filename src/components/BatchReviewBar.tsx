@@ -45,6 +45,11 @@ export const BatchReviewBar: React.FC<BatchReviewBarProps> = ({ entry, position,
           {doneLabel(s)} tasks
         </span>
         {!entry.patchParams && <span className="text-amber-300 shrink-0">no patch in code</span>}
+        {entry.flags.length > 0 && (
+          <span className="text-amber-300 shrink-0" title={entry.flags.join('\n')}>
+            ⚑ {entry.flags.length}
+          </span>
+        )}
         <span className={`font-bold px-2 py-0.5 rounded border ${color} shrink-0`}>
           {main ? `${main.score}% ${entry.letter}` : `Patch Master ${pct}%`}
         </span>

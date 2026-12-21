@@ -1,5 +1,5 @@
 import { StudentSubmission, SynthParams } from '../types';
-import { decodeSubmission } from './submissionCodec';
+import { decodeSubmissionForGrading } from './submissionCodec';
 import { ALL_TASKS, TASK_CATEGORIES, TaskCategory, letterGrade, taskInfo, gradedTaskIds, gradedDoneCount, gradesFor, Grades, isDesignBrief, isMyPreset, isByEar } from './taskCatalog';
 
 /** A Patch Matcher score under this counts as "lost points" in class patterns. */
@@ -21,6 +21,8 @@ export interface BatchEntry {
   categories: Record<TaskCategory, CategorySummary>;
   /** True when the same student name appears with more than one different code. */
   hasMultipleSubmissions: boolean;
+  /** Things worth a second look (teacher only), in plain words. Empty when nothing stands out. */
+  flags: string[];
 }
 
 export interface BatchParseResult {
@@ -59,6 +61,9 @@ function summarize(sub: StudentSubmission): Record<TaskCategory, CategorySummary
 export async function parseBatch(text: string): Promise<BatchParseResult> {
   const seen = new Set<string>();
   const jobs: { token: string; label: string }[] = [];
+  // How many times each exact code was pasted: two students turning in one code looks just like this.
+  const pasted = new Map<string, number>();
+  const pastedBy = new Map<string, Set<string>>();
   let duplicatesRemoved = 0;
 
   for (const line of text.split(/\r?\n/)) {
@@ -67,6 +72,8 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
     // The rest of the line (usually the student's name) labels a code that can't be read.
     const label = tokens.filter((t) => !candidates.includes(t)).join(' ').slice(0, 40);
     for (const token of candidates) {
+      pasted.set(token, (pasted.get(token) || 0) + 1);
+      if (label) pastedBy.set(token, (pastedBy.get(token) || new Set()).add(label));
       if (seen.has(token)) {
         duplicatesRemoved++;
         continue;
@@ -76,7 +83,7 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
     }
   }
 
-  const decoded = await Promise.all(jobs.map((j) => decodeSubmission(j.token)));
+  const decoded = await Promise.all(jobs.map((j) => decodeSubmissionForGrading(j.token)));
   const unreadable: string[] = [];
   const entries: BatchEntry[] = [];
   decoded.forEach((d, i) => {
@@ -85,14 +92,25 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
       unreadable.push(label || `code starting ${token.slice(0, 10)}… ending …${token.slice(-6)}`);
       return;
     }
+    const { submission, patchParams } = d.decoded;
+    const flags: string[] = [];
+    if (d.edited) flags.push('Edited or damaged: this code fails its check, so it may have been changed by hand');
+    const times = pasted.get(token) || 1;
+    const by = [...(pastedBy.get(token) || [])];
+    if (times > 1)
+      flags.push(
+        `This exact code was pasted ${times} times${by.length > 1 ? ` (next to ${by.join(' and ')})` : ''}: two students may have turned in the same code`
+      );
+    if (submission.restoredFrom) flags.push(`Brought in from ${submission.restoredFrom}'s code`);
     entries.push({
       id: entries.length,
-      submission: d.submission,
-      patchParams: d.patchParams,
-      grades: gradesFor(d.submission.completedTasks, d.submission.assignedTasks),
+      submission,
+      patchParams,
+      grades: gradesFor(submission.completedTasks, submission.assignedTasks),
       letter: '',
-      categories: summarize(d.submission),
+      categories: summarize(submission),
       hasMultipleSubmissions: false,
+      flags,
     });
   });
 
@@ -102,6 +120,26 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
   const key = (e: BatchEntry) => e.submission.studentName.trim().toLowerCase();
   for (const e of entries) nameCounts.set(key(e), (nameCounts.get(key(e)) || 0) + 1);
   for (const e of entries) e.hasMultipleSubmissions = key(e) !== '' && (nameCounts.get(key(e)) || 0) > 1;
+  for (const e of entries) if (e.hasMultipleSubmissions) e.flags.push('More than one code with this name');
+
+  // The same work under two different names (saved sounds, patch and scores all match).
+  const work = new Map<string, BatchEntry[]>();
+  for (const e of entries) {
+    const s = e.submission;
+    const hasOwnWork = Object.keys(s.briefs ?? {}).length > 0;
+    if (!hasOwnWork) continue; // scores alone can match honestly
+    const sig = JSON.stringify([
+      [...s.completedTasks].map((t) => [t.taskId, t.score, t.tries ?? 0]).sort(),
+      Object.entries(s.briefs ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([id, w]) => [id, w.params]),
+    ]);
+    work.set(sig, [...(work.get(sig) || []), e]);
+  }
+  for (const group of work.values()) {
+    for (const e of group) {
+      const others = group.filter((o) => key(o) !== key(e)).map((o) => o.submission.studentName || 'Unnamed student');
+      if (others.length) e.flags.push(`Same saved sounds and scores as ${[...new Set(others)].join(', ')}`);
+    }
+  }
 
   return { entries, unreadable, duplicatesRemoved };
 }
@@ -178,6 +216,7 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
     'Retro Synth Guide Steps (optional)',
     ...TASK_CATEGORIES.flatMap((c) => [`${c} Done`, `${c} Avg`]),
     ...ALL_TASKS.map((t) => t.title),
+    'Flags',
   ];
   const rows = entries.map((e) => {
     const s = e.submission;
@@ -211,6 +250,7 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
         if (isMyPreset(t.id)) return `turned in${s.briefs?.[t.id]?.name ? `: ${s.briefs[t.id].name}` : ''}`;
         return isDesignBrief(t.id) ? `turned in${s.briefs?.[t.id]?.hints ? ` (${s.briefs[t.id].hints} hints)` : ''}` : done.score;
       }),
+      e.flags.join('; '),
     ].map(esc).join(',');
   });
   const blob = new Blob([[header.map(esc).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });

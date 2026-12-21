@@ -416,7 +416,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-mono text-slate-400">
                 {justSaved === slot.id
-                  ? 'Saved! It goes into your Grade Report code.'
+                  ? 'Saved! It goes into your Turn In code.'
                   : !ready
                   ? needs
                   : !nameOk

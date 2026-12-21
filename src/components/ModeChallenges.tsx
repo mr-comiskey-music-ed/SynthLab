@@ -65,6 +65,25 @@ interface ModeChallengesProps {
   assignedTasks?: string[];
   /** Tells the app which quest is open (Ear Training hides the synth). */
   onCategoryChange?: (c: Category) => void;
+  /** The assignment bar asks for a quest (n changes on every click, so the same quest can be asked twice). */
+  openCategory?: { cat: Category; n: number };
+  /** The quest open last time (coming back to Challenges goes back there, if it's assigned). */
+  lastCategory?: Category;
+}
+
+/** Quests in Challenges-tab order, with the task category each one grades. */
+export const QUEST_ORDER: { id: Category; category: TaskCategory; short: string }[] = [
+  { id: 'blind', category: 'Blind Ear Test', short: 'Ear Training' },
+  { id: 'doctor', category: 'Synth Doctor', short: 'Synth Doctor' },
+  { id: 'mine', category: 'My Presets', short: 'My Presets' },
+  { id: 'design', category: 'Sound Design', short: 'Sound Design' },
+  { id: 'matcher', category: 'Patch Matcher', short: 'Patch Master' },
+];
+
+/** The quests an assignment link picked, in order (every quest when nothing was picked). */
+export function assignedQuests(assignedTasks?: string[]): Category[] {
+  const graded = gradedTaskIds(assignedTasks);
+  return QUEST_ORDER.filter((q) => graded.some((id) => taskInfo(id)?.category === q.category)).map((q) => q.id);
 }
 
 /** Swap "Tone A" and "Tone B" in an explanation when the two sides were shuffled. */
@@ -86,8 +105,15 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
   onGoToReport,
   assignedTasks,
   onCategoryChange,
+  openCategory,
+  lastCategory,
 }) => {
-  const [activeCategory, setActiveCategory] = useState<Category>('blind');
+  // Back to the last quest; an assignment link opens on its first assigned quest, not on Ear Training.
+  const [activeCategory, setActiveCategory] = useState<Category>(() => {
+    const quests = assignedQuests(assignedTasks);
+    if (openCategory) return openCategory.cat;
+    return lastCategory && quests.includes(lastCategory) ? lastCategory : quests[0] ?? 'blind';
+  });
   useEffect(() => {
     onCategoryChange?.(activeCategory);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -332,6 +358,19 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     if (id === 'matcher') loadPatch(activePatchIdx);
   };
 
+  // Opening straight onto Synth Doctor or Patch Master (an assignment link) loads its sound, as a tab click would.
+  useEffect(() => {
+    if (activeCategory === 'doctor') handleLoadTicket(activeTicketIdx);
+    if (activeCategory === 'matcher') loadPatch(activePatchIdx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The assignment bar's chips and Next button open a quest here.
+  useEffect(() => {
+    if (openCategory && openCategory.cat !== activeCategory) selectTab(openCategory.cat);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openCategory]);
+
   // ---------------- Next quest ----------------
   // When a quest is finished, point the student at the next one (skipping any the teacher didn't pick).
   const CATEGORY_TASKS: Record<Category, TaskCategory> = {
@@ -364,9 +403,10 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             key={t.id}
             type="button"
             onClick={() => selectTab(t.id)}
+            title={assignedTasks?.length && !questIsAssigned(t.id) ? 'Not part of this assignment' : undefined}
             className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
               activeCategory === t.id ? t.on : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
+            } ${assignedTasks?.length && !questIsAssigned(t.id) && activeCategory !== t.id ? 'opacity-40' : ''}`}
           >
             {t.icon}
             {t.label}

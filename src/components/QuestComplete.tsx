@@ -32,7 +32,7 @@ export const QuestComplete: React.FC<QuestCompleteProps> = ({ quest, summary, to
     {nextQuest ? (
       <p className="text-sm font-bold">You are not done yet! Keep going with {nextQuest.label}.</p>
     ) : (
-      <p className="text-sm font-bold">That was the last quest. Open the Grade Report to get the code to turn in.</p>
+      <p className="text-sm font-bold">That was the last quest. Go to Turn In to get your code.</p>
     )}
     <div className="flex flex-wrap gap-2">
       {nextQuest && (
@@ -63,7 +63,7 @@ export const QuestComplete: React.FC<QuestCompleteProps> = ({ quest, summary, to
               : 'px-4 py-2 rounded-lg bg-white text-black hover:bg-white/90 font-mono font-bold text-xs flex items-center gap-1.5 shadow-lg'
           }
         >
-          <FileText className="w-3.5 h-3.5" /> Open the Grade Report
+          <FileText className="w-3.5 h-3.5" /> Go to Turn In
         </button>
       )}
     </div>

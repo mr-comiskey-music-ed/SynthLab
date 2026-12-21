@@ -125,7 +125,7 @@ export const AssignmentLinkBuilder: React.FC = () => {
           ].map((g) => (
             <div key={g.id} className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 space-y-1.5">
               <span className="block font-bold text-sky-300">{g.title}</span>
-              <p className="text-[11px] text-slate-400">{g.blurb} Students who finish steps see them on their Grade Report.</p>
+              <p className="text-[11px] text-slate-400">{g.blurb} Students who finish steps see them on their Turn In page.</p>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   readOnly

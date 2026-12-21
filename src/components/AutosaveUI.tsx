@@ -22,7 +22,7 @@ export const SaveIndicator: React.FC<{ status: SaveStatus; savedAt: number | nul
     return (
       <div
         className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border whitespace-nowrap bg-slate-900 text-amber-300 border-amber-500/40"
-        title="This browser is blocking saving. Your work will be lost if you close this tab. Make a code in the Grade Report to keep it."
+        title="This browser is blocking saving. Your work will be lost if you close this tab. Make a code on the Turn In tab to keep it."
       >
         <AlertTriangle className="w-3 h-3" />
         <span>Not saving</span>
