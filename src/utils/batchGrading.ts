@@ -235,7 +235,7 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
       e.grades.myPresets ? `${e.grades.myPresets.submitted}/${e.grades.myPresets.total}` : 'N/A',
       '',
       doneLabel(s),
-      s.learn ? `${s.learn.done}/${s.learn.total}` : 'not recorded',
+      (s.learn ? `${s.learn.done}/${s.learn.total}` : 'not recorded') + (s.learnAssigned ? ' (assigned)' : ''),
       s.soundtrap ? `${s.soundtrap.done}/${s.soundtrap.total}` : '',
       s.retro ? `${s.retro.done}/${s.retro.total}` : '',
       ...TASK_CATEGORIES.flatMap((c) => [

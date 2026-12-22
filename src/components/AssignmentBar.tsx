@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, ArrowRight } from 'lucide-react';
 import { BriefWork, StudentSubmission } from '../types';
 import { ALL_TASKS, gradedTaskIds } from '../utils/taskCatalog';
+import { learnSummary } from '../utils/learnProgress';
 import { Category, QUEST_ORDER, assignedQuests } from './ModeChallenges';
 
 /**
@@ -14,24 +15,33 @@ interface AssignmentBarProps {
   assignedTasks: string[];
   completedTasks: StudentSubmission['completedTasks'];
   briefWork: Record<string, BriefWork>;
-  /** The quest on screen, or 'turnin' on the Turn In tab, or null anywhere else. */
-  here: Category | 'turnin' | null;
+  /** The quest on screen, 'learn' on Learn, 'turnin' on the Turn In tab, or null anywhere else. */
+  here: Category | 'learn' | 'turnin' | null;
+  /** Learn is a required first step (`&learn=1`). */
+  learnAssigned?: boolean;
+  onOpenLearn?: () => void;
   onOpenQuest: (c: Category) => void;
   onOpenTurnIn: () => void;
 }
 
-export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTasks, completedTasks, briefWork, here, onOpenQuest, onOpenTurnIn }) => {
+export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTasks, completedTasks, briefWork, here, onOpenQuest, onOpenTurnIn, learnAssigned = false, onOpenLearn }) => {
   const quests = assignedQuests(assignedTasks);
-  if (!assignedTasks.length || quests.length < 2) return null;
+  // Shown when the link has 2+ steps before Turn In (Learn counts as one).
+  if (!assignedTasks.length || quests.length + (learnAssigned ? 1 : 0) < 2) return null;
 
   const graded = new Set(gradedTaskIds(assignedTasks));
   const done = new Set([...completedTasks.map((t) => t.taskId), ...Object.keys(briefWork)]);
-  const steps = quests.map((id) => {
-    const q = QUEST_ORDER.find((x) => x.id === id)!;
-    const tasks = ALL_TASKS.filter((t) => t.category === q.category && graded.has(t.id));
-    const n = tasks.filter((t) => done.has(t.id)).length;
-    return { id, label: q.short, done: n >= tasks.length, count: `${n}/${tasks.length}` };
-  });
+  const learn = learnSummary();
+  const steps: { id: Category | 'learn'; label: string; done: boolean; count: string }[] = [
+    ...(learnAssigned ? [{ id: 'learn' as const, label: 'Learn', done: learn.total > 0 && learn.done >= learn.total, count: `${learn.done}/${learn.total}` }] : []),
+    ...quests.map((id) => {
+      const q = QUEST_ORDER.find((x) => x.id === id)!;
+      const tasks = ALL_TASKS.filter((t) => t.category === q.category && graded.has(t.id));
+      const n = tasks.filter((t) => done.has(t.id)).length;
+      return { id, label: q.short, done: n >= tasks.length, count: `${n}/${tasks.length}` };
+    }),
+  ];
+  const open = (id: Category | 'learn') => (id === 'learn' ? onOpenLearn?.() : onOpenQuest(id));
 
   const hereIdx = here === 'turnin' ? steps.length : steps.findIndex((s) => s.id === here);
   // Next = the first unfinished quest after this one, else Turn In. Off the path (Learn, Playground): the first
@@ -80,7 +90,7 @@ export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTas
           {steps.map((s, i) => (
             <React.Fragment key={s.id}>
               {i > 0 && <span className="text-slate-600 text-xs" aria-hidden="true">›</span>}
-              {chip(s.id, s.label, here === s.id, s.done, () => onOpenQuest(s.id), s.count)}
+              {chip(s.id, s.label, here === s.id, s.done, () => open(s.id), s.count)}
             </React.Fragment>
           ))}
           <span className="text-slate-600 text-xs" aria-hidden="true">›</span>
@@ -90,7 +100,7 @@ export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTas
         {next && (
           <button
             type="button"
-            onClick={() => (next === 'turnin' ? onOpenTurnIn() : onOpenQuest(next.id))}
+            onClick={() => (next === 'turnin' ? onOpenTurnIn() : open(next.id))}
             className={`px-3 py-1 rounded-md text-[11px] font-mono font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
               bright ? `bg-slate-100 hover:bg-white text-slate-950 ${pulse ? 'motion-safe:animate-pulse' : ''}` : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
             }`}

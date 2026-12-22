@@ -45,6 +45,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   "Assignment Link" builder (`AssignmentLinkBuilder.tsx`) makes a link
   with `?assignment=<name>&tasks=<ids>` so students are graded only on
   the picked tasks. The link carries the task list; nothing is stored.
+  A "Learn (all steps) as the first step" box adds `&learn=1` (Dec 2026): the link opens on Learn,
+  the step bar starts with a Learn chip (n/9), Turn In shows "Not finished yet!" until all Learn
+  steps are done, and the code carries `xl: 1` (shown as "Learn · assigned" in batch and the CSV).
+  A link with tasks but no name still assigns its tasks (it used to be ignored).
 - Patch Master gets its own separate grade, graded on effort.
 - Synth Doctor clues cost 5 points each (`DOCTOR_CLUE_COST`).
 - Test-phrase buttons everywhere: a "Test phrase" tag, then

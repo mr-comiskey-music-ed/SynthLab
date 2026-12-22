@@ -197,6 +197,7 @@ export async function encodeSubmission(submission: StudentSubmission, params?: S
   if (submission.soundtrap) packed.s = [submission.soundtrap.done, submission.soundtrap.total];
   if (submission.retro) packed.r = [submission.retro.done, submission.retro.total];
   if (submission.restoredFrom) packed.o = submission.restoredFrom.trim();
+  if (submission.learnAssigned) packed.xl = 1;
   const json = JSON.stringify(packed);
   return `${await compress(json)}.${checksum(json)}`;
 }
@@ -248,6 +249,7 @@ function parseSubmissionJson(json: string, check: string): DecodedSubmission | n
         soundtrap: unpackLearn(d.s),
         retro: unpackLearn(d.r),
         restoredFrom: typeof d.o === 'string' && d.o ? d.o : undefined,
+        learnAssigned: d.xl === 1 || undefined,
       },
       patchParams: d.p === undefined ? undefined : unpackParams(d.p || {}, d.v !== FORMAT_VERSION),
     };

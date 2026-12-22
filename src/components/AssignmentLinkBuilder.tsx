@@ -12,6 +12,8 @@ import { copyText } from '../utils/copyText';
 export const AssignmentLinkBuilder: React.FC = () => {
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Learn as a required first step (`&learn=1`).
+  const [learn, setLearn] = useState(false);
   const [copied, setCopied] = useState<'idle' | 'copied' | 'manual'>('idle');
 
   const cleanName = name.trim().replace(/\s+/g, '-').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
@@ -22,8 +24,9 @@ export const AssignmentLinkBuilder: React.FC = () => {
     const q = new URLSearchParams();
     if (cleanName) q.set('assignment', cleanName);
     q.set('tasks', ordered.join(','));
+    if (learn) q.set('learn', '1');
     return `${base}?${q.toString().replace(/%2C/g, ',')}`;
-  }, [ordered.join(','), cleanName]);
+  }, [ordered.join(','), cleanName, learn]);
 
   const toggle = (id: string) => {
     const next = new Set(picked);
@@ -79,6 +82,24 @@ export const AssignmentLinkBuilder: React.FC = () => {
               placeholder="e.g. Filters-Week-6"
               className="w-full sm:w-80 px-3 py-2 rounded-lg bg-black/50 text-slate-100 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300"
             />
+          </label>
+
+          <label className="flex items-start gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/5 p-3 cursor-pointer" data-testid="assign-learn">
+            <input
+              type="checkbox"
+              checked={learn}
+              onChange={(e) => {
+                setLearn(e.target.checked);
+                setCopied('idle');
+              }}
+              className="mt-0.5 accent-slate-200"
+            />
+            <span>
+              <span className="block font-bold text-indigo-300">Learn (all steps) as the first step</span>
+              <span className="block text-[11px] text-slate-400">
+                The link opens on Learn, the step bar starts with it, and Turn In says &ldquo;Not finished yet!&rdquo; until every step is done. Your gradebook shows Learn as assigned. Pick at least one task too.
+              </span>
+            </span>
           </label>
 
           {TASK_CATEGORIES.map((cat) => {
@@ -160,7 +181,7 @@ export const AssignmentLinkBuilder: React.FC = () => {
                 <span className="text-slate-400">
                   {copied === 'manual'
                     ? 'Copying was blocked. Click the link above and press Ctrl+C.'
-                    : `${ordered.length} task${ordered.length > 1 ? 's' : ''} · post this link in your Google Classroom assignment.`}
+                    : `${learn ? 'Learn + ' : ''}${ordered.length} task${ordered.length > 1 ? 's' : ''} · post this link in your Google Classroom assignment.`}
                 </span>
                 <button
                   type="button"

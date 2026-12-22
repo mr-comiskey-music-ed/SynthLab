@@ -45,6 +45,8 @@ interface QuestBoxesProps {
   briefs?: Record<string, BriefWork>;
   /** Learn walkthrough progress; undefined means the code was made before Learn was tracked. */
   learn?: StudentSubmission['learn'];
+  /** The assignment link made Learn required. */
+  learnAssigned?: boolean;
   /** Optional Soundtrap Synth Guide progress; shown only once the student has finished a step. */
   soundtrap?: StudentSubmission['soundtrap'];
   /** Optional Retro Synth Guide progress; shown only once the student has finished a step. */
@@ -90,7 +92,7 @@ const Row: React.FC<{ title: string; value: React.ReactNode; done: boolean; mute
  * The grade report, one box per part of the app in the order students meet them:
  * Learn, then the five challenges. Used for a student's own report and for a teacher checking a code.
  */
-export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assignedTasks, briefs, learn, soundtrap, retro, onPlay, onLoad }) => {
+export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assignedTasks, briefs, learn, learnAssigned, soundtrap, retro, onPlay, onLoad }) => {
   const graded = new Set(gradedTaskIds(assignedTasks));
   const byId = new Map<string, StudentSubmission['completedTasks'][number]>(completedTasks.map((t) => [t.taskId, t]));
   const grades = gradesFor(completedTasks, assignedTasks);
@@ -110,7 +112,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
     return (
       <Shell
         tone={learnTone}
-        kicker="Learn"
+        kicker={learnAssigned ? 'Learn · assigned' : 'Learn'}
         title="Signal-path walkthrough"
         summary={
           <span className={`font-bold ${all ? 'text-emerald-400' : none ? 'text-rose-300' : 'text-amber-300'}`}>

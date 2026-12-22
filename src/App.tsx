@@ -131,6 +131,8 @@ export default function App() {
   // URL query params tracking
   const [assignmentCode, setAssignmentCode] = useState<string>('SYNTH_LAB_01');
   const [assignedTasks, setAssignedTasks] = useState<string[]>([]);
+  // The assignment link made Learn a required first step (`&learn=1`).
+  const [learnAssigned, setLearnAssigned] = useState(false);
 
   // Engine ref singleton
   const engineRef = useRef<SubtractiveEngine | null>(null);
@@ -178,11 +180,16 @@ export default function App() {
       setActiveMode('teacher');
     };
 
-    const handleAssignmentParam = (assignParam: string, tasksParam?: string) => {
+    const handleAssignmentParam = (assignParam: string, tasksParam?: string, learn?: boolean) => {
       if (assignParam) setAssignmentCode(assignParam);
       if (tasksParam) {
         setAssignedTasks(cleanTaskList(tasksParam.split(',')));
         setActiveMode('challenges');
+      }
+      // Learn assigned: it's the first step, so the link opens there.
+      if (learn) {
+        setLearnAssigned(true);
+        setActiveMode('learn');
       }
     };
 
@@ -211,9 +218,10 @@ export default function App() {
     const guide = query.get('guide');
     if (guide === 'soundtrap' || guide === 'retro') setActiveMode(guide);
 
+    // (A link without a name still assigns its tasks: the builder leaves the name out when none is typed.)
     const assignParam = query.get('assignment');
-    if (assignParam) {
-      handleAssignmentParam(assignParam, query.get('tasks') || undefined);
+    if (assignParam || query.get('tasks') || query.get('learn') === '1') {
+      handleAssignmentParam(assignParam || '', query.get('tasks') || undefined, query.get('learn') === '1');
     }
   }, [engine]);
 
@@ -607,9 +615,11 @@ export default function App() {
         <AssignmentBar
           title={assignmentCode}
           assignedTasks={assignedTasks}
+          learnAssigned={learnAssigned}
+          onOpenLearn={() => setActiveMode('learn')}
           completedTasks={completedTasks}
           briefWork={briefWork}
-          here={activeMode === 'challenges' ? challengeCategory : activeMode === 'teacher' ? 'turnin' : null}
+          here={activeMode === 'challenges' ? challengeCategory : activeMode === 'teacher' ? 'turnin' : activeMode === 'learn' ? 'learn' : null}
           onOpenQuest={(cat) => {
             setActiveMode('challenges');
             setQuestRequest((q) => ({ cat, n: (q?.n ?? 0) + 1 }));
@@ -699,6 +709,7 @@ export default function App() {
             completedTasks={completedTasks}
             assignmentCodeFromUrl={assignmentCode}
             assignedTasks={assignedTasks}
+            learnAssigned={learnAssigned}
             sharedReport={sharedReport}
             onLoadParams={loadParams}
             restoredName={restoredName}

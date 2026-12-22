@@ -240,4 +240,6 @@ export interface StudentSubmission {
   retro?: { done: number; total: number };
   /** Name on the code this one was restored from, when it differs from the student's name now. */
   restoredFrom?: string;
+  /** The assignment link made Learn a required step (`&learn=1`, code key `xl`, Dec 2026). */
+  learnAssigned?: boolean;
 }

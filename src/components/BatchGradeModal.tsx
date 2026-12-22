@@ -450,6 +450,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                               assignedTasks={s.assignedTasks}
                               briefs={s.briefs}
                               learn={s.learn}
+                              learnAssigned={s.learnAssigned}
                               soundtrap={s.soundtrap}
                               retro={s.retro}
                               onPlay={onPlayBrief}

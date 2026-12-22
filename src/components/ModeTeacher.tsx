@@ -39,6 +39,8 @@ interface ModeTeacherProps {
   assignmentCodeFromUrl?: string;
   /** Tasks picked in the assignment link; empty = all tasks. */
   assignedTasks?: string[];
+  /** The link made Learn a required step. */
+  learnAssigned?: boolean;
   /** A code that arrived in the page link (?report=...). */
   sharedReport?: SharedReport | null;
   onLoadParams: (params: SynthParams) => void;
@@ -81,7 +83,9 @@ const GradeBoxes: React.FC<{
   soundtrap?: LearnInfo;
   /** Optional Retro Synth Guide; its box shows only once a step is finished. */
   retro?: LearnInfo;
-}> = ({ grades, learn, compact, soundtrap, retro }) => {
+  /** The assignment link made Learn required. */
+  learnAssigned?: boolean;
+}> = ({ grades, learn, compact, soundtrap, retro, learnAssigned }) => {
   const box = `${compact ? 'px-2.5 py-1' : 'px-3 py-1.5'} rounded bg-black/40 border border-white/15 min-w-0`;
   const big = compact ? 'text-sm' : 'text-lg';
   const label = 'block text-[11px] uppercase tracking-wider font-bold';
@@ -92,7 +96,7 @@ const GradeBoxes: React.FC<{
   const main: React.ReactNode[] = [];
   main.push(
     <div key="learn" className={box} title="Learn: work through every step before the challenges">
-      <span className={`${label} text-indigo-300`}>Learn</span>
+      <span className={`${label} text-indigo-300`}>Learn{learnAssigned ? <span className="ml-1 text-amber-300 normal-case tracking-normal">· assigned</span> : null}</span>
       {learn ? (
         <>
           <span className={`${big} font-bold text-white`}>{learn.done}/{learn.total}{doneMark(!!learnDone)}</span>
@@ -203,6 +207,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   completedTasks,
   assignmentCodeFromUrl = 'SYNTH_LAB_01',
   assignedTasks = [],
+  learnAssigned = false,
   sharedReport = null,
   onLoadParams,
   restoredName,
@@ -285,6 +290,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
       patchUrl: '',
       briefs: Object.keys(briefWork).length ? briefWork : undefined,
       learn: learnSummary(),
+      learnAssigned: learnAssigned || undefined,
       soundtrap: soundtrapSummary().done > 0 ? soundtrapSummary() : undefined,
       retro: retroSummary().done > 0 ? retroSummary() : undefined,
       // A code restored from a different name is flagged for the teacher.
@@ -359,7 +365,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
             </div>
           )}
 
-          <GradeBoxes grades={grades} learn={learnSummary()} soundtrap={soundtrapSummary()} retro={retroSummary()} completed={completedTasks} assigned={assignedTasks} />
+          <GradeBoxes grades={grades} learn={learnSummary()} soundtrap={soundtrapSummary()} retro={retroSummary()} completed={completedTasks} assigned={assignedTasks} learnAssigned={learnAssigned} />
         </div>
 
         {/* Name input & Generate Code button */}
@@ -396,6 +402,18 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Learn, when the link requires it */}
+        {learnAssigned && (() => {
+          const l = learnSummary();
+          const done = l.total > 0 && l.done >= l.total;
+          return (
+            <div className={`mb-3 px-4 py-2.5 rounded-xl border text-xs font-mono flex items-center gap-2 ${done ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-200' : 'bg-amber-500/10 border-amber-500/30 text-amber-200'}`} data-testid="learn-required">
+              {done ? <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> : <Circle className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+              {done ? `Learn: all ${l.total} steps done.` : `Not finished yet! Learn is part of this assignment: ${l.done} of ${l.total} steps done.`}
+            </div>
+          );
+        })()}
 
         {/* Assigned task checklist */}
         {assignedTasks.length > 0 && (
@@ -455,7 +473,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                   Your code is ready
                 </span>
               </div>
-              <GradeBoxes grades={gradesFor(submission.completedTasks, submission.assignedTasks)} learn={submission.learn} soundtrap={submission.soundtrap} retro={submission.retro} completed={submission.completedTasks} assigned={submission.assignedTasks} compact />
+              <GradeBoxes grades={gradesFor(submission.completedTasks, submission.assignedTasks)} learn={submission.learn} soundtrap={submission.soundtrap} retro={submission.retro} completed={submission.completedTasks} assigned={submission.assignedTasks} learnAssigned={submission.learnAssigned} compact />
             </div>
 
             <div className="space-y-3 pt-3 border-t border-white/10">
@@ -629,7 +647,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 )}
               </div>
               <div>
-                <GradeBoxes grades={gradesFor(checkedSub.completedTasks, checkedSub.assignedTasks)} learn={checkedSub.learn} soundtrap={checkedSub.soundtrap} retro={checkedSub.retro} completed={checkedSub.completedTasks} assigned={checkedSub.assignedTasks} compact />
+                <GradeBoxes grades={gradesFor(checkedSub.completedTasks, checkedSub.assignedTasks)} learn={checkedSub.learn} soundtrap={checkedSub.soundtrap} retro={checkedSub.retro} completed={checkedSub.completedTasks} assigned={checkedSub.assignedTasks} learnAssigned={checkedSub.learnAssigned} compact />
                 <span className="block text-[11px] text-slate-500 mt-1">
                   {doneLabel(checkedSub)} {checkedSub.assignedTasks?.length ? 'assigned ' : ''}tasks · {checkedSub.assignmentCode}
                 </span>
@@ -641,6 +659,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               assignedTasks={checkedSub.assignedTasks}
               briefs={checkedSub.briefs}
               learn={checkedSub.learn}
+              learnAssigned={checkedSub.learnAssigned}
               soundtrap={checkedSub.soundtrap}
               retro={checkedSub.retro}
               onPlay={onPlayBrief}
