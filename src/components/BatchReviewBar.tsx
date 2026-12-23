@@ -29,8 +29,8 @@ export const BatchReviewBar: React.FC<BatchReviewBarProps> = ({ entry, position,
   const s = entry.submission;
   const main = entry.grades.main;
   const effort = entry.grades.patchMaster;
-  const pct = main?.score ?? effort?.score ?? 0;
-  const color = pct >= 90 ? 'text-emerald-300 border-emerald-400/50' : pct >= 70 ? 'text-amber-300 border-amber-400/50' : 'text-rose-300 border-rose-400/50';
+  const pct = main ? main.score : effort?.score ?? null;
+  const color = pct === null ? 'text-slate-300 border-white/20' : pct >= 90 ? 'text-emerald-300 border-emerald-400/50' : pct >= 70 ? 'text-amber-300 border-amber-400/50' : 'text-rose-300 border-rose-400/50';
   const btn = 'p-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 disabled:opacity-30 disabled:cursor-not-allowed';
 
   return (
@@ -42,7 +42,7 @@ export const BatchReviewBar: React.FC<BatchReviewBarProps> = ({ entry, position,
         </span>
         <span className="font-bold text-white truncate max-w-[160px]">{s.studentName || 'Unnamed student'}</span>
         <span className="text-slate-400 hidden sm:inline shrink-0">
-          {doneLabel(s)} tasks
+          {doneLabel(s)} done
         </span>
         {!entry.patchParams && <span className="text-amber-300 shrink-0">no patch in code</span>}
         {entry.flags.length > 0 && (
@@ -51,9 +51,9 @@ export const BatchReviewBar: React.FC<BatchReviewBarProps> = ({ entry, position,
           </span>
         )}
         <span className={`font-bold px-2 py-0.5 rounded border ${color} shrink-0`}>
-          {main ? `${main.score}% ${entry.letter}` : `Patch Master ${pct}%`}
+          {main ? (main.score === null ? 'Nothing done yet' : `${main.score}% ${entry.letter}`) : pct === null ? 'No patches tried' : `Patch Master ${pct}%`}
         </span>
-        {main && effort && (
+        {main && effort && effort.score !== null && (
           <span className="text-slate-300 shrink-0 hidden md:inline" title="Patch Master grade">
             Patch Master {effort.score}%
           </span>

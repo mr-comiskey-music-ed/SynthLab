@@ -3,7 +3,8 @@ import { SynthParams, BriefWork, SoundBrief } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { SOUND_BRIEFS, changedSettingsCount, MIN_CHANGES_TO_SAVE, BRIEF_NOTE_MAX, BRIEFS_TO_FINISH, briefTips } from '../utils/briefs';
 import { QuestComplete } from './QuestComplete';
-import { DEFAULT_SYNTH_PARAMS } from '../utils/presets';
+import { LEARN_BASE } from '../utils/learnSteps';
+import { useDraftOnLeave } from '../utils/useDraftOnLeave';
 import { stopPhrase } from '../utils/playback';
 import { PhraseButtons } from './PhraseButtons';
 import { PatchParamList } from './PatchParamList';
@@ -14,6 +15,8 @@ interface ModeBriefsProps {
   params: SynthParams;
   briefWork: Record<string, BriefWork>;
   onSaveBrief: (briefId: string, work: BriefWork) => void;
+  /** Task IDs the teacher picked (empty = every brief). */
+  assignedTasks?: string[];
   onLoadParams: (p: SynthParams) => void;
   onGoToPlayground?: () => void;
   onGoToReport?: () => void;
@@ -23,23 +26,27 @@ interface ModeBriefsProps {
 // Kept for this visit only (nothing is stored): hints opened and notes typed, per brief.
 const openedHints: Record<string, number> = {};
 const draftNotes: Record<string, string> = {};
-// Each brief starts from a blank patch. The patch a student was building is kept per brief (this visit
+// Each brief starts from Learn's plain patch: one saw, filter open, nothing moving, EG Amount at 0 (the Init
+// patch's EG Amount of 40% opened the filter on every note, which spoiled dark sounds like thunder). The patch a student was building is kept per brief (this visit
 // only), so going back to a brief picks up where they left off instead of losing their work.
 const briefDrafts: Record<string, SynthParams> = {};
 let currentBriefId: string = SOUND_BRIEFS[0].id;
-const startPatchFor = (id: string): SynthParams => ({ ...(briefDrafts[id] ?? DEFAULT_SYNTH_PARAMS) });
-/** Call when leaving the Sound Design tab, so the patch being built is kept for next time. */
-export const rememberBriefDraft = (p: SynthParams) => {
-  briefDrafts[currentBriefId] = { ...p };
-};
 
 /**
  * Quest 4: Sound Design Briefs. Open-ended requests with no single right answer.
  * Students build a patch, test it in a musical context, and save it into their
  * submission code. The teacher listens and grades by ear.
  */
-export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWork, onSaveBrief, onLoadParams, onGoToPlayground, onGoToReport, nextQuest }) => {
-  const [activeId, setActiveId] = useState(currentBriefId);
+export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWork, onSaveBrief, assignedTasks, onLoadParams, onGoToPlayground, onGoToReport, nextQuest }) => {
+  // Only the assigned briefs are listed.
+  const briefs = assignedTasks?.length ? SOUND_BRIEFS.filter((b) => assignedTasks.includes(b.id)) : SOUND_BRIEFS;
+  const needed = Math.min(BRIEFS_TO_FINISH, briefs.length);
+  const [activeId, setActiveId] = useState(() => (briefs.some((b) => b.id === currentBriefId) ? currentBriefId : briefs[0].id));
+  // Their work-in-progress on this brief, else the version they saved, else a blank patch.
+  const startPatchFor = (id: string): SynthParams => ({ ...(briefDrafts[id] ?? briefWork[id]?.params ?? LEARN_BASE) });
+  useDraftOnLeave(params, (p) => {
+    briefDrafts[activeId] = p;
+  });
   const [, rerender] = useState(0);
   const [justSaved, setJustSaved] = useState<string | null>(null);
   // Tips from the last save of each brief (this visit only).
@@ -50,7 +57,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
   const saved = briefWork[brief.id];
   const changes = changedSettingsCount(params);
   const canSave = changes >= MIN_CHANGES_TO_SAVE;
-  const savedCount = SOUND_BRIEFS.filter((b) => briefWork[b.id]).length;
+  const savedCount = briefs.filter((b) => briefWork[b.id]).length;
   const brieTips = tips[brief.id] ?? [];
 
   // Opening the quest, or moving to another brief, starts that brief from a blank patch.
@@ -99,13 +106,13 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
       <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4">
         {/* Brief list */}
         <div className="space-y-3">
-          {groups.map((g) => (
+          {groups.filter((g) => briefs.some((b) => b.kind === g.kind)).map((g) => (
             <div key={g.kind}>
               <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1">
                 {g.icon} {g.kind}
               </div>
               <div className="grid grid-cols-2 md:grid-cols-1 gap-1">
-                {SOUND_BRIEFS.filter((b) => b.kind === g.kind).map((b) => (
+                {briefs.filter((b) => b.kind === g.kind).map((b) => (
                   <button
                     key={b.id}
                     type="button"
@@ -124,7 +131,9 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
             </div>
           ))}
           <p className="text-[11px] text-slate-400 font-mono">
-            {savedCount} of {BRIEFS_TO_FINISH} needed to finish ({savedCount}/{SOUND_BRIEFS.length} saved). Pick any {BRIEFS_TO_FINISH}.
+            {briefs.length > needed
+              ? `${savedCount} saved. Pick any ${needed} of the ${briefs.length} to finish.`
+              : `${savedCount} of ${needed} saved.`}
           </p>
         </div>
 
@@ -145,9 +154,9 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
             <PhraseButtons engine={engine} params={params} phrase={brief.phrase} accent="fuchsia" />
             <button
               type="button"
-              onClick={() => onLoadParams({ ...DEFAULT_SYNTH_PARAMS })}
+              onClick={() => onLoadParams({ ...LEARN_BASE })}
               className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs flex items-center gap-1.5 border border-white/10"
-              title="Start over from the plain Init patch"
+              title="Start over from a blank patch: one saw, filter open, nothing moving"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Start from scratch
             </button>
@@ -242,11 +251,11 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
           </div>
         </div>
       </div>
-      {savedCount >= BRIEFS_TO_FINISH && (
+      {savedCount >= needed && (
         <QuestComplete
           quest="Sound Design"
           tone="fuchsia"
-          summary={`${savedCount} sounds saved. Extra briefs are welcome: they show your teacher more of your style.`}
+          summary={`${savedCount} sound${savedCount === 1 ? '' : 's'} saved.${savedCount < briefs.length ? ' Extra briefs are welcome: they show your teacher more of your style.' : ''}`}
           onGoToPlayground={onGoToPlayground}
           onGoToReport={onGoToReport}
           nextQuest={nextQuest}

@@ -53,6 +53,18 @@ const lastName = (full: string) => {
   return (parts.length > 1 ? parts[parts.length - 1] + ' ' + parts.slice(0, -1).join(' ') : full).toLowerCase();
 };
 
+/** A scored quest: how much is done, then the % on it (nothing done yet = just the count). */
+const ScoreCell: React.FC<{ g: { score: number | null; done: number; total: number } | null; title: string }> = ({ g, title }) => {
+  const base = 'text-center text-[11px] leading-4 rounded border px-0.5 tabular-nums whitespace-nowrap';
+  if (!g) return <span className={`${base} text-slate-600 border-transparent`} title={`${title}: not assigned`}>–</span>;
+  return (
+    <span className={`${base} ${g.score === null ? NEUTRAL.off : gradeColor(g.score)}`} title={title}>
+      <span className="block text-slate-300">{g.done}/{g.total}</span>
+      <b className="block">{g.score === null ? '—' : `${g.score}%`}</b>
+    </span>
+  );
+};
+
 const CATEGORY_SHORT: Record<string, string> = {
   'Patch Matcher': 'Patch',
   'Synth Doctor': 'Doctor',
@@ -127,9 +139,9 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
   const patterns = useMemo(() => classPatterns(visible), [visible]);
   const skipped = useMemo(() => leastAttempted(visible), [visible]);
   const avgOf = (nums: number[]) => (nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : null);
-  const earAverage = avgOf(visible.flatMap((e) => (e.grades.ear ? [e.grades.ear.score] : [])));
-  const doctorAverage = avgOf(visible.flatMap((e) => (e.grades.doctor ? [e.grades.doctor.score] : [])));
-  const effortAverage = avgOf(visible.flatMap((e) => (e.grades.patchMaster ? [e.grades.patchMaster.score] : [])));
+  const earAverage = avgOf(visible.flatMap((e) => (e.grades.ear?.score != null ? [e.grades.ear.score] : [])));
+  const doctorAverage = avgOf(visible.flatMap((e) => (e.grades.doctor?.score != null ? [e.grades.doctor.score] : [])));
+  const effortAverage = avgOf(visible.flatMap((e) => (e.grades.patchMaster?.score != null ? [e.grades.patchMaster.score] : [])));
   const letterCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const e of visible) if (e.letter) m.set(e.letter, (m.get(e.letter) || 0) + 1);
@@ -358,6 +370,9 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                 </div>
 
                 {/* Table */}
+                <p className="text-[11px] text-slate-400">
+                  Each box shows how much is done, then the % on that work. Unfinished work doesn't lower the %.
+                </p>
                 <div className="border border-white/10 rounded-xl overflow-hidden">
                   <div className="grid grid-cols-[minmax(0,1fr)_repeat(6,3.6rem)_4.5rem] gap-1 px-2 py-1.5 bg-white/5 text-[11px] font-bold uppercase tracking-wider text-slate-400 items-end">
                     <span>Student</span>
@@ -407,16 +422,15 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                             )}
                           </span>
                           <Cell kind="count" tone="indigo" value={s.learn ? s.learn.done : null} total={s.learn?.total} unknown={!s.learn} title="Learn steps finished" />
-                          <Cell kind="pct" value={e.grades.ear?.score ?? null} title="Ear Training average" />
-                          <Cell kind="pct" value={e.grades.doctor?.score ?? null} title="Synth Doctor average" />
+                          <ScoreCell g={e.grades.ear} title="Ear Training: answered, then the % on those (50% for answering, 50% more for hearing it right)" />
+                          <ScoreCell g={e.grades.doctor} title="Synth Doctor: tickets fixed, then the % on those" />
                           <Cell kind="count" tone="violet" value={e.grades.myPresets ? e.grades.myPresets.submitted : null} total={e.grades.myPresets?.total} title="My Presets turned in" />
                           <Cell kind="count" tone="fuchsia" value={e.grades.design ? e.grades.design.submitted : null} total={e.grades.design?.total} title="Sound Design briefs turned in" />
-                          <Cell
-                            kind="pct"
-                            value={e.grades.patchMaster?.score ?? null}
+                          <ScoreCell
+                            g={e.grades.patchMaster && { ...e.grades.patchMaster, done: e.grades.patchMaster.tried }}
                             title={e.grades.patchMaster ? `Tried ${e.grades.patchMaster.tried} of ${e.grades.patchMaster.total} patches · ${e.grades.patchMaster.totalTries} tries${
                               e.grades.patchMaster.avgBestMatch !== null ? ` · avg best match ${e.grades.patchMaster.avgBestMatch}%` : ''
-                            }` : undefined}
+                            }` : 'Patch Master'}
                           />
                           <button
                             type="button"

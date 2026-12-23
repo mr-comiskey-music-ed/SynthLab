@@ -7,14 +7,18 @@ import {
   gradedTaskIds,
   gradesFor,
   isByEar,
+  earPoints,
+  taskInfo,
 } from '../utils/taskCatalog';
 import { BriefReviewList } from './BriefReviewList';
 import { Check, Circle, BookOpen, AlertTriangle } from 'lucide-react';
 
-/** "85%", "best 85% · 3 tries" for Patch Master, or "turned in" for a saved sound. */
+/** "85%", "right · 100%" or "missed · 50%" for Ear Training, "best 85% · 3 tries" for Patch Master, or "turned in" for a saved sound. */
 export const scoreLabel = (t: { taskId?: string; score: number; tries?: number }) =>
   t.taskId && isByEar(t.taskId)
     ? 'turned in'
+    : t.taskId && taskInfo(t.taskId)?.category === 'Blind Ear Test'
+    ? `${t.score >= 100 ? 'right' : 'missed'} · ${Math.round(earPoints(t.score))}%`
     : t.tries
     ? `best ${Math.round(t.score)}% · ${t.tries} ${t.tries === 1 ? 'try' : 'tries'}`
     : `${Math.round(t.score)}%`;
@@ -208,8 +212,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
 
         // Scored challenges: every assigned task, done or not (plus any extras that were done)
         const rows = [...assigned, ...tasks.filter((t) => !graded.has(t.id) && byId.has(t.id))];
-        const scores = doneAssigned.map((t) => byId.get(t.id)!.score);
-        const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+        const avg = (q.category === 'Blind Ear Test' ? grades.ear : grades.doctor)?.score ?? null;
         const isPatch = q.category === 'Patch Matcher';
         const pmGrade = isPatch ? grades.patchMaster : null;
 
@@ -223,9 +226,9 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
               isPatch ? (
                 <>
                   tried <b className="text-white">{doneAssigned.length}/{assigned.length}</b>
-                  {pmGrade ? (
+                  {pmGrade && pmGrade.score !== null ? (
                     <>
-                      {' '}· grade <b className="text-white">{pmGrade.score}%</b>
+                      {' '}· <b className="text-white">{pmGrade.score}%</b> on those
                     </>
                   ) : null}
                 </>
@@ -234,7 +237,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
                   <b className="text-white">{doneAssigned.length}/{assigned.length}</b> done
                   {avg !== null && (
                     <>
-                      {' '}· avg <b className="text-white">{avg}%</b>
+                      {' '}· <b className="text-white">{avg}%</b> on those
                     </>
                   )}
                 </>

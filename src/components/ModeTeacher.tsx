@@ -10,6 +10,8 @@ import { retroSummary } from '../utils/retroSynth';
 import { AssignmentLinkBuilder } from './AssignmentLinkBuilder';
 import { formatDate, doneLabel } from '../utils/batchGrading';
 import { copyText } from '../utils/copyText';
+import { useKept } from '../utils/useKept';
+import { progressSignature } from '../utils/progressGuard';
 import {
   GraduationCap,
   Check,
@@ -93,6 +95,9 @@ const GradeBoxes: React.FC<{
   const learnDone = learn && learn.total > 0 && learn.done >= learn.total;
   const doneMark = (d: boolean) => (d ? <Check className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-emerald-400" aria-label="finished" /> : null);
 
+  // The % only covers what's done; the count beside it says how much that is.
+  const onThose = (score: number | null) => (score === null ? '' : <> · <b className="text-slate-100">{score}%</b> on those</>);
+
   const main: React.ReactNode[] = [];
   main.push(
     <div key="learn" className={box} title="Learn: work through every step before the challenges">
@@ -112,18 +117,18 @@ const GradeBoxes: React.FC<{
   );
   if (grades.ear)
     main.push(
-      <div key="ear" className={box} title="Quest 1: A/B Ear Training">
+      <div key="ear" className={box} title="Quest 1: A/B Ear Training. 50% for answering, 50% more for hearing it right.">
         <span className={`${label} text-cyan-300`}>Ear Training</span>
-        <span className={`${big} font-bold text-white`}>{grades.ear.score}%</span>
-        <span className={sub}>{grades.ear.done} of {grades.ear.total} answered</span>
+        <span className={`${big} font-bold text-white`}>{grades.ear.done}/{grades.ear.total}{doneMark(grades.ear.done >= grades.ear.total)}</span>
+        <span className={sub}>answered{onThose(grades.ear.score)}</span>
       </div>
     );
   if (grades.doctor)
     main.push(
       <div key="doc" className={box} title="Quest 2: Synth Doctor">
         <span className={`${label} text-emerald-300`}>Synth Doctor</span>
-        <span className={`${big} font-bold text-white`}>{grades.doctor.score}%</span>
-        <span className={sub}>{grades.doctor.done} of {grades.doctor.total} fixed</span>
+        <span className={`${big} font-bold text-white`}>{grades.doctor.done}/{grades.doctor.total}{doneMark(grades.doctor.done >= grades.doctor.total)}</span>
+        <span className={sub}>fixed{onThose(grades.doctor.score)}</span>
       </div>
     );
   if (grades.myPresets)
@@ -157,9 +162,11 @@ const GradeBoxes: React.FC<{
   const pm = grades.patchMaster && (
     <div className={box} title="You get 50% for trying each patch. The other 50% is based on your scores (85%+ match = full points).">
       <span className={`${label} text-amber-300`}>Patch Master</span>
-      <span className={`${big} font-bold text-white`}>{grades.patchMaster.score}%</span>
+      <span className={`${big} font-bold text-white`}>
+        {grades.patchMaster.tried}/{grades.patchMaster.total}{doneMark(grades.patchMaster.tried >= grades.patchMaster.total)}
+      </span>
       <span className={sub}>
-        tried {grades.patchMaster.tried} of {grades.patchMaster.total}
+        tried{onThose(grades.patchMaster.score)}
         {!compact && grades.patchMaster.avgBestMatch !== null ? ` · avg best ${grades.patchMaster.avgBestMatch}%` : ''}
       </span>
     </div>
@@ -220,10 +227,13 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   onPlayBrief,
   saveStatus = 'idle',
 }) => {
-  const [studentName, setStudentName] = useState<string>('');
+  // useKept: the name and code are still here after a trip to another tab (this visit only, never stored).
+  const [studentName, setStudentName] = useKept<string>('turnin:name', '');
   // The student's own locked submission
-  const [submission, setSubmission] = useState<StudentSubmission | null>(null);
-  const [rawReportCode, setRawReportCode] = useState<string>('');
+  const [submission, setSubmission] = useKept<StudentSubmission | null>('turnin:submission', null);
+  const [rawReportCode, setRawReportCode] = useKept<string>('turnin:code', '');
+  // What the code holds, to tell when there is newer work (or a new name) it doesn't have.
+  const [codeSig, setCodeSig] = useKept<string>('turnin:sig', '');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [isLocking, setIsLocking] = useState(false);
   const codeBoxRef = useRef<HTMLTextAreaElement>(null);
@@ -274,6 +284,9 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   const gradedIds = gradedTaskIds(assignedTasks);
   const doneCount = gradedDoneCount(completedTasks, assignedTasks);
 
+  const workSig = `${studentName.trim()}|${progressSignature(completedTasks, briefWork)}`;
+  const outOfDate = !!submission && codeSig !== workSig;
+
   const handleLockSubmission = async () => {
     if (!studentName.trim()) {
       alert('Type your name first, then click Get My Code.');
@@ -301,6 +314,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
     const code = await encodeSubmission(newSub, currentParams);
     setIsLocking(false);
     setSubmission(newSub);
+    setCodeSig(workSig);
     onCodeSaved();
     setRawReportCode(code);
     setCopyState('idle');
@@ -465,12 +479,18 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
 
         {/* Submission code */}
         {submission && (
-          <div className="p-5 rounded-xl bg-black/70 border border-emerald-500/50 space-y-4">
+          <div className={`p-5 rounded-xl bg-black/70 border space-y-4 ${outOfDate ? 'border-amber-400/60' : 'border-emerald-500/50'}`}>
+            {outOfDate && (
+              <p className="flex items-center gap-2 text-xs font-mono text-amber-200" role="status">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                <span><b>Out of date.</b> You've changed something since you made this code. Click Update My Code above to get a new one.</span>
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
-                <Check className="w-5 h-5 text-emerald-400" />
-                <span className="text-xs font-mono font-bold text-emerald-300 uppercase tracking-wide">
-                  Your code is ready
+                {!outOfDate && <Check className="w-5 h-5 text-emerald-400" />}
+                <span className={`text-xs font-mono font-bold uppercase tracking-wide ${outOfDate ? 'text-amber-300' : 'text-emerald-300'}`}>
+                  {outOfDate ? 'Your earlier code' : 'Your code is ready'}
                 </span>
               </div>
               <GradeBoxes grades={gradesFor(submission.completedTasks, submission.assignedTasks)} learn={submission.learn} soundtrap={submission.soundtrap} retro={submission.retro} completed={submission.completedTasks} assigned={submission.assignedTasks} learnAssigned={submission.learnAssigned} compact />

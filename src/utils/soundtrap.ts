@@ -255,7 +255,7 @@ export const NAME_MAP: NameRow[] = [
   { synthlab: 'Amp EG + Filter EG', theirs: 'ENVELOPE: A D S R', note: 'one envelope for both' },
   { synthlab: 'LFO Rate, Waveform', theirs: 'LFO: Rate, SIN / SAW / TRI' },
   { synthlab: 'LFO Depth + Target', theirs: 'an LFO slider in each section it moves' },
-  { synthlab: 'Master volume', theirs: 'AMP: Gain' },
+  { synthlab: '(new)', theirs: 'AMP: Gain', note: 'the volume; SynthLab sets this for you' },
   { synthlab: 'Mono + Glide', theirs: 'GLIDE: Monophonic + Glide' },
   { synthlab: '(new)', theirs: 'HPF, Kybd, LFO Delay Time, Chorus' },
 ];

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SynthParams, BriefWork, PhraseId, Preset } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { INITIAL_PRESETS, DEFAULT_SYNTH_PARAMS } from '../utils/presets';
@@ -7,6 +7,7 @@ import { ADVENTURES, adventureInfo } from '../utils/adventures';
 import { QuestComplete } from './QuestComplete';
 import { MY_PRESET_SLOTS, MyPresetSlot, REMIX_MIN_CHANGES, ORIGINAL_MIN_CHANGES, PRESET_NAME_MAX } from '../utils/myPresets';
 import { significantChanges } from '../utils/significance';
+import { useDraftOnLeave } from '../utils/useDraftOnLeave';
 import { PHRASES, playPhrase, stopPhrase } from '../utils/playback';
 import { PhraseButtons } from './PhraseButtons';
 import { BRIEF_NOTE_MAX } from '../utils/briefs';
@@ -18,6 +19,8 @@ interface ModeMyPresetsProps {
   params: SynthParams;
   saved: Record<string, BriefWork>;
   onSave: (taskId: string, work: BriefWork) => void;
+  /** Task IDs the teacher picked (empty = every slot). */
+  assignedTasks?: string[];
   onLoadParams: (p: SynthParams) => void;
   onGoToPlayground?: () => void;
   onGoToReport?: () => void;
@@ -38,24 +41,58 @@ const CATEGORY_PHRASE: Record<Preset['category'], PhraseId> = {
   Custom: 'leadLine',
 };
 
-// Kept for this visit only (nothing is stored): what each slot is based on, adventure progress, drafts.
-const slotState: Record<string, { base?: string; step: number; name: string; note: string; phrase?: PhraseId; draft?: SynthParams }> = {};
-const stateFor = (id: string) => (slotState[id] ??= { step: 0, name: '', note: '' });
+// Kept for this visit only (nothing is stored): what each slot is based on, adventure progress, and the patch
+// being built in it. Every slot has its own patch, so looking at another slot never mixes two sounds up.
+interface SlotState {
+  base?: string;
+  step: number;
+  name: string;
+  note: string;
+  phrase?: PhraseId;
+  draft?: SynthParams;
+  /** The student has worked in this slot during this visit. */
+  touched?: boolean;
+}
+const slotState: Record<string, SlotState> = {};
+const stateFor = (id: string): SlotState => (slotState[id] ??= { step: 0, name: '', note: '' });
+
+/** A slot saved earlier (restored from the browser or a code) opens as it was saved: name, base, and sound. */
+function fillFromSaved(id: string, w?: BriefWork) {
+  const st = stateFor(id);
+  if (!w || st.touched) return;
+  st.touched = true;
+  st.base = w.base;
+  st.step = adventureInfo(w.base ?? '')?.steps.length ?? 0;
+  st.name = w.name ?? '';
+  st.note = w.note ?? '';
+  st.phrase = w.phrase;
+  st.draft = { ...w.params };
+}
 
 let currentSlotId: string = MY_PRESET_SLOTS[0].id;
-/** Call when leaving the My Presets tab, so an unfinished Original patch is still there when they come back. */
-export const rememberMyPresetsDraft = (p: SynthParams) => {
-  const s = MY_PRESET_SLOTS.find((x) => x.id === currentSlotId);
-  if (s?.kind === 'original') stateFor(s.id).draft = { ...p };
+/** Keep the patch being built in a slot. (A remix or adventure with nothing picked yet has none.) */
+const keepDraft = (s: MyPresetSlot, p: SynthParams) => {
+  const st = stateFor(s.id);
+  if (s.kind !== 'original' && !st.base) return;
+  if (s.kind === 'original' && !st.touched && !significantChanges(p, LEARN_BASE).length) return;
+  st.draft = { ...p };
+  st.touched = true;
 };
+const adventureStart = (id?: string): SynthParams => ({ ...LEARN_BASE, ...adventureInfo(id ?? '')?.start });
 
 const REMIXABLE = INITIAL_PRESETS.filter((p) => p.id !== 'init-patch');
 
-export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, saved, onSave, onLoadParams, onGoToPlayground, onGoToReport, nextQuest }) => {
-  const [activeId, setActiveId] = useState(currentSlotId);
+export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, saved, onSave, assignedTasks, onLoadParams, onGoToPlayground, onGoToReport, nextQuest }) => {
+  // Only the assigned slots are listed.
+  const slots = assignedTasks?.length ? MY_PRESET_SLOTS.filter((s) => assignedTasks.includes(s.id)) : MY_PRESET_SLOTS;
+  const [activeId, setActiveId] = useState(() => (slots.some((s) => s.id === currentSlotId) ? currentSlotId : slots[0].id));
   const [, rerender] = useState(0);
   const [justSaved, setJustSaved] = useState<string | null>(null);
-  const refresh = () => rerender((n) => n + 1);
+  const refresh = () => {
+    stateFor(activeId).touched = true;
+    rerender((n) => n + 1);
+  };
+  slots.forEach((s) => fillFromSaved(s.id, saved[s.id]));
 
   const slot = MY_PRESET_SLOTS.find((s) => s.id === activeId)!;
   const st = stateFor(slot.id);
@@ -67,22 +104,36 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
   const restoreRef = React.useRef(params);
   restoreRef.current = params;
 
-  // "Original" always starts from a blank patch (or from the patch they were building there).
-  const startPatchFor = (s: MyPresetSlot): SynthParams => ({ ...(stateFor(s.id).draft ?? LEARN_BASE) });
+  // Opening a slot puts its own patch on the synth: the one being built there, or a blank one for a new
+  // Original. A remix or adventure with nothing picked yet leaves the synth alone.
+  const openSlot = (s: MyPresetSlot) => {
+    const draft = stateFor(s.id).draft;
+    if (draft) onLoadParams({ ...draft });
+    else if (s.kind === 'original') onLoadParams({ ...LEARN_BASE });
+  };
+  // On opening this screen, and when a restore brings saved work into the open slot.
+  const draftAtOpen = useRef<SynthParams | undefined>(undefined);
   useEffect(() => {
-    if (slot.kind === 'original') onLoadParams(startPatchFor(slot));
+    draftAtOpen.current = stateFor(slot.id).draft;
+    openSlot(slot);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    const draft = stateFor(slot.id).draft;
+    if (draft && saved[slot.id] && !draftAtOpen.current && !justSaved) openSlot(slot);
+    draftAtOpen.current = draft;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved]);
+  useDraftOnLeave(params, (p) => keepDraft(slot, p));
 
   const selectSlot = (id: string) => {
     if (id === activeId) return;
     stopPhrase();
-    // Keep an unfinished Original so a quick look at another slot doesn't lose it.
-    if (slot.kind === 'original') stateFor(slot.id).draft = { ...params };
+    keepDraft(slot, params);
     const next = MY_PRESET_SLOTS.find((x) => x.id === id)!;
     currentSlotId = id;
     setActiveId(id);
-    if (next.kind === 'original') onLoadParams(startPatchFor(next));
+    openSlot(next);
   };
 
   // ---------- What this slot needs before it can be saved ----------
@@ -117,6 +168,8 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
 
   const save = () => {
     if (!ready || !nameOk) return;
+    st.touched = true;
+    st.draft = { ...params };
     onSave(slot.id, {
       params: { ...params },
       hints: 0,
@@ -132,12 +185,14 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
   const chooseBase = (base: string, patch: SynthParams) => {
     st.base = base;
     st.step = 0;
+    st.draft = { ...patch };
     onLoadParams({ ...patch });
     refresh();
   };
   const clearBase = () => {
     st.base = undefined;
     st.step = 0;
+    st.draft = undefined;
     refresh();
   };
 
@@ -159,7 +214,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
       <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4">
         {/* Slots */}
         <div className="space-y-1">
-          {MY_PRESET_SLOTS.map((s) => (
+          {slots.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -177,7 +232,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
             </button>
           ))}
           <p className="text-[11px] text-slate-400 font-mono pt-1">
-            {MY_PRESET_SLOTS.filter((s) => saved[s.id]).length} of {MY_PRESET_SLOTS.length} saved
+            {slots.filter((s) => saved[s.id]).length} of {slots.length} saved
           </p>
         </div>
 
@@ -260,7 +315,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                     key={a.id}
                     type="button"
                     disabled={a.id === siblingBase}
-                    onClick={() => chooseBase(a.id, LEARN_BASE)}
+                    onClick={() => chooseBase(a.id, adventureStart(a.id))}
                     title={a.id === siblingBase ? 'Already used in your other adventure' : a.blurb}
                     className="text-left px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs disabled:opacity-35 disabled:cursor-not-allowed"
                   >
@@ -280,7 +335,7 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
                   type="button"
                   onClick={() => {
                     st.step = 0;
-                    onLoadParams({ ...LEARN_BASE });
+                    onLoadParams(adventureStart(adventure.id));
                     refresh();
                   }}
                   className={btn}
@@ -453,11 +508,11 @@ export const ModeMyPresets: React.FC<ModeMyPresetsProps> = ({ engine, params, sa
           </div>
         </div>
       </div>
-      {MY_PRESET_SLOTS.every((x) => saved[x.id]) && (
+      {slots.every((x) => saved[x.id]) && (
         <QuestComplete
           quest="My Presets"
           tone="violet"
-          summary="All five of your own sounds are saved. That is a real patch library!"
+          summary={slots.length > 1 ? `All ${slots.length} of your own sounds are saved. That is a real patch library!` : 'Your own sound is saved.'}
           onGoToPlayground={onGoToPlayground}
           onGoToReport={onGoToReport}
           nextQuest={nextQuest}

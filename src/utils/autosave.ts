@@ -5,6 +5,7 @@ import { ST_STEPS } from './soundtrap';
 import { RS_STEPS } from './retroSynth';
 import { PHRASES } from './playback';
 import { taskTitle } from './taskCatalog';
+import { HelpUsed, cleanHelp, hasHelp } from './helpUsed';
 
 /**
  * Autosave: keeps a student's work in THEIR OWN browser (localStorage) so closing the tab or reloading
@@ -21,6 +22,8 @@ export interface WorkSnapshot {
   soundtrapDone?: number[];
   /** Missions finished per Retro Synth Guide step (optional extra). */
   retroDone?: number[];
+  /** Clues, hints, and answers opened, so a reload doesn't reset them. */
+  help?: HelpUsed;
 }
 
 const KEY = 'synthlab:v1:autosave';
@@ -102,7 +105,7 @@ function cleanSnapshot(raw: unknown): WorkSnapshot | null {
     Math.round(clampNum(Array.isArray(raw.retroDone) ? raw.retroDone[i] : 0, 0, s.missions.length, 0))
   );
 
-  return { tasks, briefs, learnDone, soundtrapDone, retroDone };
+  return { tasks, briefs, learnDone, soundtrapDone, retroDone, help: cleanHelp(raw.help) };
 }
 
 /** Used so an empty, brand-new session never overwrites a good save. */
@@ -111,7 +114,8 @@ export const hasWork = (s: WorkSnapshot): boolean =>
   Object.keys(s.briefs).length > 0 ||
   s.learnDone.some((n) => n > 0) ||
   (s.soundtrapDone ?? []).some((n) => n > 0) ||
-  (s.retroDone ?? []).some((n) => n > 0);
+  (s.retroDone ?? []).some((n) => n > 0) ||
+  hasHelp(s.help);
 
 // ---------- Storage (every call is wrapped: storage can be blocked, full, or wiped) ----------
 export function loadSaved(): { snapshot: WorkSnapshot; savedAt: number } | null {

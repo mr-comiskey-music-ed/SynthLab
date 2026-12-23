@@ -4,13 +4,17 @@ import confetti from 'canvas-confetti';
 import { SynthParams, ThemeMode, BriefWork } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { PATCH_MATCHER_CHALLENGES, SYNTH_DOCTOR_TICKETS, BLIND_TEST_CHALLENGES } from '../utils/presets';
-import { scorePatch, nextPatchHint, AspectResult } from '../utils/patchScore';
+import { scorePatch, nextPatchHint, changedSince, AspectResult } from '../utils/patchScore';
+import { checkDoctorFix, DoctorResult } from '../utils/doctorCheck';
+import { useHelpUsed, setClues, addHint, reveal } from '../utils/helpUsed';
+import { useKept } from '../utils/useKept';
+import { useDraftOnLeave } from '../utils/useDraftOnLeave';
 import { doctorNearMiss, MATCH_SCORE, CLOSE_SCORE } from '../utils/nearMiss';
 import { ALL_TASKS } from '../utils/taskCatalog';
 import { playPhrase, stopPhrase } from '../utils/playback';
 import { PatchParamList } from './PatchParamList';
-import { ModeBriefs, rememberBriefDraft } from './ModeBriefs';
-import { ModeMyPresets, rememberMyPresetsDraft } from './ModeMyPresets';
+import { ModeBriefs } from './ModeBriefs';
+import { ModeMyPresets } from './ModeMyPresets';
 import { PhraseButtons, PLAY_LABEL } from './PhraseButtons';
 import { QuestComplete } from './QuestComplete';
 import { gradedTaskIds, taskInfo, type TaskCategory } from '../utils/taskCatalog';
@@ -86,6 +90,17 @@ export function assignedQuests(assignedTasks?: string[]): Category[] {
   return QUEST_ORDER.filter((q) => graded.some((id) => taskInfo(id)?.category === q.category)).map((q) => q.id);
 }
 
+/** The assigned items of one quest, in order (all of them when nothing was picked). */
+function assignedOf<T extends { id: string }>(all: T[], assignedTasks?: string[]): T[] {
+  if (!assignedTasks?.length) return all;
+  const mine = all.filter((x) => assignedTasks.includes(x.id));
+  return mine.length ? mine : all;
+}
+
+// Kept for this visit only (nothing is stored): each patch's work-in-progress, and the settings last tested.
+const patchWork: Record<string, SynthParams> = {};
+const lastTested: Record<string, SynthParams> = {};
+
 /** Swap "Tone A" and "Tone B" in an explanation when the two sides were shuffled. */
 const swapToneLetters = (text: string) =>
   text.replace(/Tone A/g, '\u0000').replace(/Tone B/g, 'Tone A').replace(/\u0000/g, 'Tone B');
@@ -118,6 +133,11 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     onCategoryChange?.(activeCategory);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCategory]);
+  // Only what the teacher assigned is shown, so "Ticket 1 of 3" means their three.
+  const questions = useMemo(() => assignedOf(BLIND_TEST_CHALLENGES, assignedTasks), [assignedTasks]);
+  const tickets = useMemo(() => assignedOf(SYNTH_DOCTOR_TICKETS, assignedTasks), [assignedTasks]);
+  const patches = useMemo(() => assignedOf(PATCH_MATCHER_CHALLENGES, assignedTasks), [assignedTasks]);
+  const help = useHelpUsed();
   // The student's latest patch, for putting back after a reference sound plays.
   const paramsRef = useRef(params);
   paramsRef.current = params;
@@ -126,28 +146,31 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
   const doneById = useMemo(() => new Map(completedTasks.map((t) => [t.taskId, t])), [completedTasks]);
 
   // ---------------- 1. A/B ear training ----------------
-  const [activeBlindIdx, setActiveBlindIdx] = useState(0);
+  const [blindIdx, setActiveBlindIdx] = useKept('quest:question', 0);
+  const activeBlindIdx = Math.min(blindIdx, questions.length - 1);
   // Which questions show their tones the other way round (shuffled once per visit).
-  const swapped = useMemo(() => BLIND_TEST_CHALLENGES.map(() => Math.random() < 0.5), []);
+  const [swaps] = useKept<Record<string, boolean>>('quest:swaps', useMemo(() => Object.fromEntries(BLIND_TEST_CHALLENGES.map((q) => [q.id, Math.random() < 0.5])), []));
+  const swapped = questions.map((q) => swaps[q.id]);
   // One answer per question; it can't be changed. Answers made here count at once; earlier ones
   // (restored from a code) are rebuilt from the saved score: 100 = picked the right tone.
   const [localBlind, setLocalBlind] = useState<Record<string, 'A' | 'B'>>({});
   const blindAnswers = useMemo(() => {
     const out: Record<string, 'A' | 'B'> = {};
-    BLIND_TEST_CHALLENGES.forEach((q, i) => {
+    questions.forEach((q, i) => {
       const rec = doneById.get(q.id);
       if (!rec) return;
       const right: 'A' | 'B' = swapped[i] ? (q.correctOption === 'A' ? 'B' : 'A') : q.correctOption;
       out[q.id] = rec.score >= 100 ? right : right === 'A' ? 'B' : 'A';
     });
     return { ...out, ...localBlind };
-  }, [doneById, swapped, localBlind]);
-  const currentBlind = BLIND_TEST_CHALLENGES[activeBlindIdx];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doneById, questions, swaps, localBlind]);
+  const currentBlind = questions[activeBlindIdx];
   const isSwapped = swapped[activeBlindIdx];
   const shown = (side: 'A' | 'B') => (isSwapped ? (side === 'A' ? currentBlind.optionB : currentBlind.optionA) : side === 'A' ? currentBlind.optionA : currentBlind.optionB);
   const correctShown: 'A' | 'B' = isSwapped ? (currentBlind.correctOption === 'A' ? 'B' : 'A') : currentBlind.correctOption;
   const blindAnswer = blindAnswers[currentBlind.id];
-  const blindCorrectCount = BLIND_TEST_CHALLENGES.filter((q, i) => {
+  const blindCorrectCount = questions.filter((q, i) => {
     const a = blindAnswers[q.id];
     if (!a) return false;
     const c = swapped[i] ? (q.correctOption === 'A' ? 'B' : 'A') : q.correctOption;
@@ -169,24 +192,25 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
   };
 
   // ---------------- 2. Synth Doctor ----------------
-  const [activeTicketIdx, setActiveTicketIdx] = useState(0);
+  const [ticketIdx, setActiveTicketIdx] = useKept('quest:ticket', 0);
+  const activeTicketIdx = Math.min(ticketIdx, tickets.length - 1);
   const [ticketStatus, setTicketStatus] = useState<'idle' | 'fixed' | 'close' | 'failed'>('idle');
   const [nearMiss, setNearMiss] = useState<'further' | 'back' | null>(null);
-  const [cluesByTicket, setCluesByTicket] = useState<Record<string, number>>({});
+  const [doctorResult, setDoctorResult] = useState<DoctorResult | null>(null);
   const fixedTickets = useMemo(() => {
     const out: Record<string, number> = {};
-    for (const t of SYNTH_DOCTOR_TICKETS) {
+    for (const t of tickets) {
       const rec = doneById.get(t.id);
       if (rec) out[t.id] = rec.score;
     }
     return out;
-  }, [doneById]);
-  const currentTicket = SYNTH_DOCTOR_TICKETS[activeTicketIdx];
-  const cluesOpen = cluesByTicket[currentTicket.id] ?? 0;
+  }, [doneById, tickets]);
+  const currentTicket = tickets[activeTicketIdx];
+  const cluesOpen = help.clues[currentTicket.id] ?? 0;
 
   const handleLoadTicket = (idx: number) => {
     setActiveTicketIdx(idx);
-    onLoadParams({ ...SYNTH_DOCTOR_TICKETS[idx].brokenParams });
+    onLoadParams({ ...tickets[idx].brokenParams });
     setTicketStatus('idle');
   };
 
@@ -197,19 +221,14 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
 
   const openClue = () => {
     setTicketStatus((s) => (s === 'fixed' ? s : 'idle'));
-    setCluesByTicket((prev) => ({ ...prev, [currentTicket.id]: Math.min(2, (prev[currentTicket.id] ?? 0) + 1) }));
+    setClues(currentTicket.id, Math.min(2, cluesOpen + 1));
   };
 
   const handleSubmitFix = () => {
     const t = currentTicket;
-    const userVal = params[t.paramKey];
-    let isFixed = false;
-    if (t.targetValues) isFixed = t.targetValues.includes(userVal);
-    else if (typeof userVal === 'number' && (t.targetMin !== undefined || t.targetMax !== undefined))
-      isFixed = (t.targetMin === undefined || userVal >= t.targetMin) && (t.targetMax === undefined || userVal <= t.targetMax);
-    else if (t.targetValue !== undefined) isFixed = userVal === t.targetValue;
-
-    if (isFixed) {
+    const res = checkDoctorFix(t, params);
+    setDoctorResult(res);
+    if (res.fixed) {
       setTicketStatus('fixed');
       const score = 100 - DOCTOR_CLUE_COST * cluesOpen;
       if (fixedTickets[t.id] === undefined) {
@@ -218,65 +237,72 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
     } else {
       // Right control, just not far enough? Say so instead of a flat "not fixed".
-      const near = doctorNearMiss(t, params);
+      const near = res.note ? null : doctorNearMiss(t, params);
       setNearMiss(near);
-      setTicketStatus(near ? 'close' : 'failed');
+      setTicketStatus(near || res.note ? 'close' : 'failed');
     }
   };
 
   // ---------------- 3. Patch Master ----------------
-  const [activePatchIdx, setActivePatchIdx] = useState(0);
+  const [patchIdx, setActivePatchIdx] = useKept('quest:patch', 0);
+  const activePatchIdx = Math.min(patchIdx, patches.length - 1);
+  // Pressed Test Match without changing anything that matters: not a try.
+  const [notATry, setNotATry] = useState<string | null>(null);
+  useEffect(() => setNotATry(null), [params, patchIdx]);
   const [lastResult, setLastResult] = useState<{ patchId: string; score: number; aspects: AspectResult[] } | null>(null);
-  const [hintsByPatch, setHintsByPatch] = useState<Record<string, { key: string; text: string }[]>>({});
   const [noMoreHints, setNoMoreHints] = useState<string | null>(null);
   // Tries and best scores made on this screen, merged with what the app already has (restored codes).
   const [triesLocal, setTriesLocal] = useState<Record<string, number>>({});
   const [bestLocal, setBestLocal] = useState<Record<string, number>>({});
   const triesByPatch = useMemo(() => {
     const out: Record<string, number> = {};
-    for (const p of PATCH_MATCHER_CHALLENGES) {
+    for (const p of patches) {
       const rec = doneById.get(p.id);
       const n = Math.max(triesLocal[p.id] ?? 0, rec ? rec.tries ?? 1 : 0);
       if (n > 0) out[p.id] = n;
     }
     return out;
-  }, [doneById, triesLocal]);
+  }, [doneById, triesLocal, patches]);
   const bestByPatch = useMemo(() => {
     const out: Record<string, number> = {};
-    for (const p of PATCH_MATCHER_CHALLENGES) {
+    for (const p of patches) {
       const best = Math.max(bestLocal[p.id] ?? -1, doneById.get(p.id)?.score ?? -1);
       if (best >= 0) out[p.id] = best;
     }
     return out;
-  }, [doneById, bestLocal]);
-  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
-  const currentPatch = PATCH_MATCHER_CHALLENGES[activePatchIdx];
-  const currentHints = hintsByPatch[currentPatch.id] ?? [];
+  }, [doneById, bestLocal, patches]);
+  const currentPatch = patches[activePatchIdx];
+  const currentHints = help.hints[currentPatch.id] ?? [];
   const hintsLeft = HINTS_PER_PATCH - currentHints.length;
   const tries = triesByPatch[currentPatch.id] ?? 0;
-  const isRevealed = !!revealed[currentPatch.id];
+  const isRevealed = !!help.revealed[currentPatch.id];
   const result = lastResult?.patchId === currentPatch.id ? lastResult : null;
 
   // Each patch keeps the student's work-in-progress while they look at another one.
-  const workByPatch = useRef<Record<string, SynthParams>>({});
+  const whereRef = useRef({ activeCategory, patchId: currentPatch.id });
+  whereRef.current = { activeCategory, patchId: currentPatch.id };
+  useDraftOnLeave(params, (p) => {
+    if (whereRef.current.activeCategory === 'matcher') patchWork[whereRef.current.patchId] = p;
+  });
   const loadPatch = (idx: number) => {
-    const p = PATCH_MATCHER_CHALLENGES[idx];
-    onLoadParams({ ...(workByPatch.current[p.id] ?? p.startParams) });
+    const p = patches[idx];
+    onLoadParams({ ...(patchWork[p.id] ?? p.startParams) });
   };
   const choosePatch = (idx: number) => {
-    workByPatch.current[currentPatch.id] = { ...params };
+    patchWork[currentPatch.id] = { ...params };
     stopPhrase();
     setActivePatchIdx(idx);
     setNoMoreHints(null);
     loadPatch(idx);
   };
   const restartPatch = () => {
-    delete workByPatch.current[currentPatch.id];
+    delete patchWork[currentPatch.id];
     onLoadParams({ ...currentPatch.startParams });
     setNoMoreHints(null);
   };
-  const allPatchesTried = PATCH_MATCHER_CHALLENGES.every((p) => bestByPatch[p.id] !== undefined);
-  const isLastPatch = activePatchIdx === PATCH_MATCHER_CHALLENGES.length - 1;
+  const allPatchesTried = patches.every((p) => bestByPatch[p.id] !== undefined);
+  const matchedCount = patches.filter((p) => (bestByPatch[p.id] ?? 0) >= MATCH_SCORE).length;
+  const isLastPatch = activePatchIdx === patches.length - 1;
 
   const handleHint = () => {
     if (hintsLeft <= 0) return;
@@ -286,17 +312,30 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
       return;
     }
     setNoMoreHints(null);
-    setHintsByPatch((prev) => ({ ...prev, [currentPatch.id]: [...currentHints, next] }));
+    addHint(currentPatch.id, next);
   };
 
   const handleTestMatch = () => {
     const { score, aspects } = scorePatch(params, currentPatch);
+    if (!isRevealed) {
+      const before = lastTested[currentPatch.id];
+      if (!changedSince(params, currentPatch.startParams, currentPatch, 0.1)) {
+        setNotATry('You haven’t changed anything big yet. Play the Target, turn a knob or two to get closer, then test it.');
+        return;
+      }
+      if (before && !changedSince(params, before, currentPatch, 0.02)) {
+        setNotATry('That’s the same sound you just tested. Change something, then test again.');
+        return;
+      }
+      lastTested[currentPatch.id] = { ...params };
+    }
     setLastResult({ patchId: currentPatch.id, score, aspects });
+    if (score >= MATCH_SCORE) confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+    // After the answer is revealed, matching it no longer counts (or shows as their best).
+    if (isRevealed) return;
     setTriesLocal((prev) => ({ ...prev, [currentPatch.id]: Math.max(tries, prev[currentPatch.id] ?? 0) + 1 }));
     setBestLocal((prev) => ({ ...prev, [currentPatch.id]: Math.max(score, prev[currentPatch.id] ?? 0) }));
-    if (score >= MATCH_SCORE) confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
-    // After the answer is revealed, matching it no longer counts.
-    if (!isRevealed) onRecordScore?.(currentPatch.id, `Patch Matcher: ${currentPatch.title}`, score);
+    onRecordScore?.(currentPatch.id, `Patch Matcher: ${currentPatch.title}`, score);
   };
 
   const playReference = () =>
@@ -350,9 +389,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
 
   const selectTab = (id: Category) => {
     stopPhrase();
-    if (activeCategory === 'matcher') workByPatch.current[currentPatch.id] = { ...params };
-    if (activeCategory === 'design') rememberBriefDraft(params);
-    if (activeCategory === 'mine') rememberMyPresetsDraft(params);
+    if (activeCategory === 'matcher') patchWork[currentPatch.id] = { ...params };
     setActiveCategory(id);
     if (id === 'doctor') handleLoadTicket(activeTicketIdx);
     if (id === 'matcher') loadPatch(activePatchIdx);
@@ -398,15 +435,14 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
   return (
     <div id="mode-challenges-panel" className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#121419] border border-[#262c37] p-2 shadow-lg">
-        {tabs.map((t) => (
+        {tabs.filter((t) => questIsAssigned(t.id)).map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => selectTab(t.id)}
-            title={assignedTasks?.length && !questIsAssigned(t.id) ? 'Not part of this assignment' : undefined}
             className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 ${
               activeCategory === t.id ? t.on : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-            } ${assignedTasks?.length && !questIsAssigned(t.id) && activeCategory !== t.id ? 'opacity-40' : ''}`}
+            }`}
           >
             {t.icon}
             {t.label}
@@ -434,7 +470,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             </div>
             <div className="flex items-center gap-3">
               <div className="flex gap-1" aria-label="Questions">
-                {BLIND_TEST_CHALLENGES.map((q, i) => {
+                {questions.map((q, i) => {
                   const a = blindAnswers[q.id];
                   const c = swapped[i] ? (q.correctOption === 'A' ? 'B' : 'A') : q.correctOption;
                   return (
@@ -451,7 +487,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 })}
               </div>
               <span className="text-sm font-mono font-bold text-slate-100 whitespace-nowrap">
-                Score {blindCorrectCount} <span className="text-slate-500">·</span> Question {activeBlindIdx + 1} of {BLIND_TEST_CHALLENGES.length}
+                Score {blindCorrectCount} <span className="text-slate-500">·</span> Question {activeBlindIdx + 1} of {questions.length}
               </span>
             </div>
           </div>
@@ -487,12 +523,18 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             ))}
           </div>
 
-          {blindAnsweredCount === BLIND_TEST_CHALLENGES.length && (
+          {blindAnsweredCount >= questions.length && (
             <QuestComplete
               quest="A/B Ear Training"
               nextQuest={nextQuestFor('blind')}
               tone="cyan"
-              summary={`${blindCorrectCount} of ${BLIND_TEST_CHALLENGES.length} correct. Your ears are getting sharp!`}
+              summary={`${blindCorrectCount} of ${questions.length} correct. ${
+                blindCorrectCount >= questions.length * 0.8
+                  ? 'Your ears are getting sharp!'
+                  : blindCorrectCount >= questions.length * 0.5
+                  ? 'Good listening. Replay the ones you missed: the two tones stay here to compare.'
+                  : 'These are hard to hear at first. Replay the ones you missed and read what to listen for.'
+              }`}
               onGoToPlayground={onGoToPlayground}
               onGoToReport={onGoToReport}
             />
@@ -511,7 +553,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                   {isSwapped ? swapToneLetters(currentBlind.explanation) : currentBlind.explanation}
                 </div>
               </div>
-              {activeBlindIdx < BLIND_TEST_CHALLENGES.length - 1 && (
+              {activeBlindIdx < questions.length - 1 && (
                 <button
                   type="button"
                   onClick={() => setActiveBlindIdx((i) => i + 1)}
@@ -537,11 +579,11 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             </div>
             <TicketNav
               noun="Ticket"
-              count={SYNTH_DOCTOR_TICKETS.length}
+              count={tickets.length}
               index={activeTicketIdx}
               onPick={handleLoadTicket}
-              isDone={(i) => fixedTickets[SYNTH_DOCTOR_TICKETS[i].id] !== undefined}
-              itemTitle={(i) => `#${SYNTH_DOCTOR_TICKETS[i].ticketNumber} ${SYNTH_DOCTOR_TICKETS[i].title}`}
+              isDone={(i) => fixedTickets[tickets[i].id] !== undefined}
+              itemTitle={(i) => `#${tickets[i].ticketNumber} ${tickets[i].title}`}
               doneLabel="fixed"
             />
           </div>
@@ -621,9 +663,11 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 )}
                 <div className="text-xs leading-relaxed">
                   {ticketStatus === 'fixed'
-                    ? `${currentTicket.fixExplanation} (${fixedTickets[currentTicket.id] ?? 100} points)`
+                    ? `${doctorResult?.another ?? currentTicket.fixExplanation} (${fixedTickets[currentTicket.id] ?? 100} points)`
                     : ticketStatus === 'close'
-                    ? nearMiss === 'back'
+                    ? doctorResult?.note
+                      ? doctorResult.note
+                      : nearMiss === 'back'
                       ? 'So close! You\u2019re on the right control, but just past the fix. Ease it back a little and submit again.'
                       : 'So close! You\u2019re on the right control, just not far enough yet. Nudge it a little further and submit again.'
                     : cluesOpen < 2
@@ -631,7 +675,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                     : 'Not fixed yet. Re-read clue 2 and try that control again.'}
                 </div>
               </div>
-              {ticketStatus === 'fixed' && activeTicketIdx < SYNTH_DOCTOR_TICKETS.length - 1 && (
+              {ticketStatus === 'fixed' && activeTicketIdx < tickets.length - 1 && (
                 <button
                   type="button"
                   onClick={() => handleLoadTicket(activeTicketIdx + 1)}
@@ -643,19 +687,19 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             </div>
           )}
 
-          {Object.keys(fixedTickets).length === SYNTH_DOCTOR_TICKETS.length && (
+          {Object.keys(fixedTickets).length === tickets.length && (
             <QuestComplete
               quest="Synth Doctor"
               nextQuest={nextQuestFor('doctor')}
               tone="emerald"
-              summary={`All ${SYNTH_DOCTOR_TICKETS.length} tickets fixed. The clinic is officially closed for the day!`}
+              summary={`${tickets.length === 1 ? 'Your ticket is' : `All ${tickets.length} tickets are`} fixed. The clinic is officially closed for the day!`}
               onGoToPlayground={onGoToPlayground}
               onGoToReport={onGoToReport}
             />
           )}
           {ticketStatus === 'fixed' &&
-            activeTicketIdx === SYNTH_DOCTOR_TICKETS.length - 1 &&
-            Object.keys(fixedTickets).length < SYNTH_DOCTOR_TICKETS.length && (
+            activeTicketIdx === tickets.length - 1 &&
+            Object.keys(fixedTickets).length < tickets.length && (
               <p className="mt-2 text-xs text-amber-200">
                 That was the last ticket, but you skipped some. Use the numbered buttons above to go back and fix the rest.
               </p>
@@ -693,12 +737,12 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             </div>
             <TicketNav
               noun="Patch"
-              count={PATCH_MATCHER_CHALLENGES.length}
+              count={patches.length}
               index={activePatchIdx}
               onPick={choosePatch}
-              isDone={(i) => bestByPatch[PATCH_MATCHER_CHALLENGES[i].id] !== undefined}
+              isDone={(i) => bestByPatch[patches[i].id] !== undefined}
               itemTitle={(i) => {
-                const p = PATCH_MATCHER_CHALLENGES[i];
+                const p = patches[i];
                 return bestByPatch[p.id] !== undefined ? `${p.title}: best so far ${bestByPatch[p.id]}%` : p.title;
               }}
               doneLabel="tried"
@@ -767,6 +811,11 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
             </div>
           </div>
 
+          {notATry && (
+            <p role="status" className="mb-3 p-2.5 rounded-lg bg-amber-400/10 border border-amber-300/40 text-xs text-amber-100">
+              {notATry} (That didn’t use up a try.)
+            </p>
+          )}
           {result && (
             <div className="p-3 rounded-lg bg-black/60 border border-white/15 space-y-3">
               <div className="flex items-center gap-3">
@@ -810,7 +859,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               quest="Patch Master"
               nextQuest={nextQuestFor('matcher')}
               tone="amber"
-              summary={`You matched all ${PATCH_MATCHER_CHALLENGES.length} patches.`}
+              summary={`You tried ${patches.length === 1 ? 'your patch' : `all ${patches.length} patches`} and matched ${matchedCount} (a match is ${MATCH_SCORE}% or better). Keep going on any of them: your best score counts.`}
               onGoToPlayground={onGoToPlayground}
               onGoToReport={onGoToReport}
             />
@@ -824,7 +873,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               </span>
               <button
                 type="button"
-                onClick={() => setRevealed((prev) => ({ ...prev, [currentPatch.id]: true }))}
+                onClick={() => reveal(currentPatch.id)}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-mono font-bold text-slate-200 flex items-center gap-1.5"
               >
                 <Eye className="w-3.5 h-3.5" /> Reveal the answer
@@ -857,6 +906,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
           params={params}
           briefWork={briefWork}
           onSaveBrief={onSaveBrief}
+          assignedTasks={assignedTasks}
           onLoadParams={onLoadParams}
           onGoToPlayground={onGoToPlayground}
           onGoToReport={onGoToReport}
@@ -871,6 +921,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
           params={params}
           saved={briefWork}
           onSave={onSaveBrief}
+          assignedTasks={assignedTasks}
           onLoadParams={onLoadParams}
           onGoToPlayground={onGoToPlayground}
           onGoToReport={onGoToReport}

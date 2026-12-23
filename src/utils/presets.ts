@@ -544,7 +544,7 @@ export const PATCH_MATCHER_CHALLENGES: PatchMatcherChallenge[] = [
     phrase: seq(['C4', 'E4', 'G4', 'C5', 'G4', 'E4', 'C4', 'G3'], 0.18, 0.13),
     gradeOn: { wave: 20, cutoff: 25, decay: 25, sustain: 25, attack: 5 },
     targetParams: T_PLUCK,
-    startParams: startFrom(T_PLUCK, { vco1Waveform: 'sawtooth', filterCutoff: 6000, ampDecay: 0.7, ampSustain: 0.3 }),
+    startParams: startFrom(T_PLUCK, { vco1Waveform: 'sawtooth', filterCutoff: 9000, ampDecay: 1.0, ampSustain: 0.6 }),
   },
   {
     id: 'pm-clav',
@@ -628,7 +628,7 @@ export const PATCH_MATCHER_CHALLENGES: PatchMatcherChallenge[] = [
     phrase: chord(['F3', 'C4', 'E4', 'G4'], 0, 4),
     gradeOn: { cutoff: 20, attack: 25, release: 20, lfo: 20, sustain: 5, osc2: 10 },
     targetParams: T_TWILIGHT,
-    startParams: startFrom(T_TWILIGHT, { filterCutoff: 3500, ampAttack: 0.2, ampRelease: 0.8, lfoDepth: 0.08, lfoRate: 3 }),
+    startParams: startFrom(T_TWILIGHT, { filterCutoff: 7000, ampAttack: 0.05, ampRelease: 0.4, lfoDepth: 0, lfoRate: 4 }),
   },
 ];
 
@@ -757,7 +757,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     title: 'Silent Second Oscillator',
     clientComplaint: "I'm making changes to VCO 2, but they don't seem to be doing anything!",
     sectionClue: "Only one of the two oscillators is reaching your ears.",
-    diagnosticClue: "Look at the Mixer / Oscillator Balance or VCO 2 Level. Is VCO 2 turned down or balance panned all the way left?",
+    diagnosticClue: "Look at VCO 2's Level (or the VCO Crossfade). Is VCO 2 turned all the way down?",
     brokenParams: {
       ...DEFAULT_SYNTH_PARAMS,
       vco1Level: 0.9,

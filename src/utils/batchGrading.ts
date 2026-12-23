@@ -1,6 +1,7 @@
 import { StudentSubmission, SynthParams } from '../types';
 import { decodeSubmissionForGrading } from './submissionCodec';
-import { ALL_TASKS, TASK_CATEGORIES, TaskCategory, letterGrade, taskInfo, gradedTaskIds, gradedDoneCount, gradesFor, Grades, isDesignBrief, isMyPreset, isByEar } from './taskCatalog';
+import { nearbyName } from './nearbyName';
+import { ALL_TASKS, TASK_CATEGORIES, TaskCategory, letterGrade, taskInfo, gradedTaskIds, gradedDoneCount, gradesFor, Grades, isDesignBrief, isMyPreset, isByEar, earPoints } from './taskCatalog';
 
 /** A Patch Matcher score under this counts as "lost points" in class patterns. */
 export const STRUGGLE_THRESHOLD = 70;
@@ -34,6 +35,23 @@ export interface BatchParseResult {
 // New codes are <compressed>.<checksum>; older codes are one long base64 run.
 const LOOKS_LIKE_CODE = /^[A-Za-z0-9_-]{20,}\.[a-z0-9]{1,8}$/;
 const LONG_TOKEN = 30;
+const CODE_CHARS = /^[A-Za-z0-9_+/=.-]+$/;
+/** An attached file's name can look like a code ("Screenshot_2026-12-18.png"); it only counts if it really is one. */
+const LOOKS_LIKE_FILE = /\.(png|jpe?g|gif|webp|heic|pdf|docx?|pptx?|xlsx?|txt|csv|zip|mp3|m4a|wav|aiff?|mp4|mov)$/i;
+const isLink = (t: string) => /^(https?:\/\/|www\.)/i.test(t) || /^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(t);
+
+/** The possible code in one pasted word: the word itself, or the code inside a SynthLab report link. Null for anything else. */
+function codeIn(word: string): string | null {
+  if (isLink(word)) {
+    const m = word.match(/[?&]report=([^&#]+)/);
+    try {
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch {
+      return null;
+    }
+  }
+  return CODE_CHARS.test(word) && (LOOKS_LIKE_CODE.test(word) || word.length >= LONG_TOKEN) ? word : null;
+}
 
 /** Category counts, out of the tasks this student was assigned. */
 function summarize(sub: StudentSubmission): Record<TaskCategory, CategorySummary> {
@@ -43,7 +61,7 @@ function summarize(sub: StudentSubmission): Record<TaskCategory, CategorySummary
     const total = ALL_TASKS.filter((t) => t.category === cat && graded.has(t.id)).length;
     const scores = sub.completedTasks
       .filter((t) => graded.has(t.taskId) && taskInfo(t.taskId)?.category === cat)
-      .map((t) => t.score);
+      .map((t) => (cat === 'Blind Ear Test' ? earPoints(t.score) : t.score));
     out[cat] = {
       done: scores.length,
       total,
@@ -66,28 +84,33 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
   const pastedBy = new Map<string, Set<string>>();
   let duplicatesRemoved = 0;
 
-  for (const line of text.split(/\r?\n/)) {
-    const tokens = line.split(/[\s,;"'|]+/).filter(Boolean);
-    const candidates = tokens.filter((t) => LOOKS_LIKE_CODE.test(t) || t.length >= LONG_TOKEN);
-    // The rest of the line (usually the student's name) labels a code that can't be read.
-    const label = tokens.filter((t) => !candidates.includes(t)).join(' ').slice(0, 40);
+  const lines = text.split(/\r?\n/);
+  const words = (line: string) => line.split(/[\s,;"'|]+/).filter(Boolean);
+  const hasCode = (line: string) => words(line).some((w) => codeIn(w) !== null && !LOOKS_LIKE_FILE.test(w));
+  lines.forEach((line, at) => {
+    const tokens = words(line);
+    const candidates = tokens.map(codeIn).filter((c): c is string => c !== null);
+    if (!candidates.length) return;
+    // The rest of the line, or else the nearest name above it (a pasted Classroom page), says whose code it is.
+    const label = tokens.filter((t) => codeIn(t) === null && !isLink(t)).join(' ').slice(0, 40) || nearbyName(lines, at, hasCode);
     for (const token of candidates) {
       pasted.set(token, (pasted.get(token) || 0) + 1);
       if (label) pastedBy.set(token, (pastedBy.get(token) || new Set()).add(label));
       if (seen.has(token)) {
-        duplicatesRemoved++;
+        if (!LOOKS_LIKE_FILE.test(token)) duplicatesRemoved++;
         continue;
       }
       seen.add(token);
       jobs.push({ token, label });
     }
-  }
+  });
 
   const decoded = await Promise.all(jobs.map((j) => decodeSubmissionForGrading(j.token)));
   const unreadable: string[] = [];
   const entries: BatchEntry[] = [];
   decoded.forEach((d, i) => {
     const { token, label } = jobs[i];
+    if (!d && LOOKS_LIKE_FILE.test(token)) return; // just an attachment's name
     if (!d) {
       unreadable.push(label || `code starting ${token.slice(0, 10)}… ending …${token.slice(-6)}`);
       return;
@@ -114,7 +137,7 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
     });
   });
 
-  for (const e of entries) e.letter = e.grades.main ? letterGrade(e.grades.main.score) : '';
+  for (const e of entries) e.letter = e.grades.main?.score != null ? letterGrade(e.grades.main.score) : '';
 
   const nameCounts = new Map<string, number>();
   const key = (e: BatchEntry) => e.submission.studentName.trim().toLowerCase();
@@ -206,8 +229,8 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
   };
   const header = [
     'Student', 'Assignment', 'Submitted',
-    'Ear + Doctor Grade', 'Ear + Doctor Letter',
-    'Patch Master Grade %', 'Patch Master Tried', 'Patch Master Avg Best Match', 'Patch Master Total Tries',
+    'Ear + Doctor Done', "Ear + Doctor Grade % (on what's done)", 'Ear + Doctor Letter',
+    'Patch Master Tried', "Patch Master Grade % (on what's tried)", 'Patch Master Avg Best Match', 'Patch Master Total Tries',
     'Sound Design Turned In', 'Sound Design Grade (by ear)',
     'My Presets Turned In', 'My Presets Grade (by ear)',
     'Assigned Tasks Done',
@@ -224,22 +247,23 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
       s.studentName,
       s.assignmentCode,
       s.timestamp ? new Date(s.timestamp).toISOString().slice(0, 16).replace('T', ' ') : '',
-      e.grades.main?.score ?? 'N/A',
-      e.letter || 'N/A',
-      e.grades.patchMaster?.score ?? 'N/A',
-      e.grades.patchMaster ? `${e.grades.patchMaster.tried}/${e.grades.patchMaster.total}` : 'N/A',
+      e.grades.main ? `${e.grades.main.done} of ${e.grades.main.total}` : 'N/A',
+      e.grades.main ? e.grades.main.score ?? '' : 'N/A',
+      e.grades.main ? e.letter : 'N/A',
+      e.grades.patchMaster ? `${e.grades.patchMaster.tried} of ${e.grades.patchMaster.total}` : 'N/A',
+      e.grades.patchMaster ? e.grades.patchMaster.score ?? '' : 'N/A',
       e.grades.patchMaster?.avgBestMatch ?? '',
       e.grades.patchMaster?.totalTries ?? '',
-      e.grades.design ? `${e.grades.design.submitted}/${e.grades.design.total}` : 'N/A',
+      e.grades.design ? `${e.grades.design.submitted} of ${e.grades.design.total}` : 'N/A',
       '', // left blank for the teacher
-      e.grades.myPresets ? `${e.grades.myPresets.submitted}/${e.grades.myPresets.total}` : 'N/A',
+      e.grades.myPresets ? `${e.grades.myPresets.submitted} of ${e.grades.myPresets.total}` : 'N/A',
       '',
-      doneLabel(s),
-      (s.learn ? `${s.learn.done}/${s.learn.total}` : 'not recorded') + (s.learnAssigned ? ' (assigned)' : ''),
-      s.soundtrap ? `${s.soundtrap.done}/${s.soundtrap.total}` : '',
-      s.retro ? `${s.retro.done}/${s.retro.total}` : '',
+      doneLabel(s).replace('/', ' of '),
+      (s.learn ? `${s.learn.done} of ${s.learn.total}` : 'not recorded') + (s.learnAssigned ? ' (assigned)' : ''),
+      s.soundtrap ? `${s.soundtrap.done} of ${s.soundtrap.total}` : '',
+      s.retro ? `${s.retro.done} of ${s.retro.total}` : '',
       ...TASK_CATEGORIES.flatMap((c) => [
-        `${e.categories[c].done}/${e.categories[c].total}`,
+        `${e.categories[c].done} of ${e.categories[c].total}`,
         e.categories[c].done ? e.categories[c].average : '',
       ]),
       // blank = not done; "–" = not part of this student's assignment
@@ -248,7 +272,7 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
         const done = s.completedTasks.find((c) => c.taskId === t.id);
         if (!done) return '';
         if (isMyPreset(t.id)) return `turned in${s.briefs?.[t.id]?.name ? `: ${s.briefs[t.id].name}` : ''}`;
-        return isDesignBrief(t.id) ? `turned in${s.briefs?.[t.id]?.hints ? ` (${s.briefs[t.id].hints} hints)` : ''}` : done.score;
+        return isDesignBrief(t.id) ? `turned in${s.briefs?.[t.id]?.hints ? ` (${s.briefs[t.id].hints} hints)` : ''}` : t.category === 'Blind Ear Test' ? earPoints(done.score) : done.score;
       }),
       e.flags.join('; '),
     ].map(esc).join(',');

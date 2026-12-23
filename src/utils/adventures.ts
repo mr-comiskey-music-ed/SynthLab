@@ -21,6 +21,8 @@ export interface Adventure {
   name: string;
   blurb: string;
   phrase: PhraseId;
+  /** Changes to the blank patch, so no step is already done before the student gets to it. */
+  start?: Partial<SynthParams>;
   steps: AdventureStep[];
 }
 
@@ -34,6 +36,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Bass',
     blurb: 'The low end that holds a track together.',
     phrase: 'bassRiff',
+    start: { vco1Waveform: 'triangle', ampRelease: 0.8 },
     steps: [
       {
         title: 'Pick the raw sound',
@@ -116,6 +119,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Lead',
     blurb: 'The melody voice that sings on top.',
     phrase: 'leadLine',
+    start: { vco1Waveform: 'triangle', ampAttack: 0.15 },
     steps: [
       {
         title: 'Bright source',
@@ -220,6 +224,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Keys',
     blurb: 'A keyboard sound for chords, like an electric piano or organ.',
     phrase: 'padChords',
+    start: { ampRelease: 0.1 },
     steps: [
       {
         title: 'Choose the tone',
@@ -252,6 +257,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Pluck',
     blurb: 'Short, bouncy notes for arpeggios and riffs.',
     phrase: 'pluckArp',
+    start: { vco1Waveform: 'triangle' },
     steps: [
       {
         title: 'Pick a source',
@@ -284,6 +290,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Percussion',
     blurb: 'A drum: snare, hi-hat, tom or something new.',
     phrase: 'drumBeat',
+    start: { filterCutoff: 3500 },
     steps: [
       {
         title: 'Mostly noise',

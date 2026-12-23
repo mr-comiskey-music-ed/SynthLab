@@ -86,6 +86,18 @@ export interface AspectResult {
   gap: number; // 0..1
 }
 
+/** Did anything this patch is graded on change audibly between two settings? */
+export const changedSince = (now: SynthParams, before: SynthParams, patch: PatchMatcherChallenge, atLeast: number): boolean =>
+  (Object.keys(patch.gradeOn) as PatchAspect[]).some((a) => aspectGap(a, now, before) >= atLeast && !sameFor(a, now, before));
+
+/** aspectGap calls Pulse Width "far off" whenever the wave isn't Square, and an unused LFO far from itself; those aren't changes. */
+const sameFor = (a: PatchAspect, x: SynthParams, y: SynthParams): boolean =>
+  a === 'oscMuted'
+    ? Math.abs(Math.max(x.vco1Level, x.vco2Level) - Math.max(y.vco1Level, y.vco2Level)) < 0.05
+    : a === 'pulseWidth'
+    ? x.vco1PulseWidth === y.vco1PulseWidth && x.vco1Waveform === y.vco1Waveform
+    : false;
+
 export interface PatchScore {
   score: number; // 0..100
   aspects: AspectResult[];

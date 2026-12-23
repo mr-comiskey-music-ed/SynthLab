@@ -6,7 +6,7 @@ import { learnSummary } from '../utils/learnProgress';
 import { Category, QUEST_ORDER, assignedQuests } from './ModeChallenges';
 
 /**
- * The slim step bar under the header, shown only when an assignment link picked tasks from two or more quests.
+ * The slim step bar under the header, shown only when an assignment link picked tasks.
  * One chip per assigned quest (ticked when all its assigned tasks are done), then Turn In. The Next button always
  * goes to the next unfinished assigned quest, never to a default page. Same idea as MixerLab's and PianoLab's bars.
  */
@@ -26,8 +26,7 @@ interface AssignmentBarProps {
 
 export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTasks, completedTasks, briefWork, here, onOpenQuest, onOpenTurnIn, learnAssigned = false, onOpenLearn }) => {
   const quests = assignedQuests(assignedTasks);
-  // Shown when the link has 2+ steps before Turn In (Learn counts as one).
-  if (!assignedTasks.length || quests.length + (learnAssigned ? 1 : 0) < 2) return null;
+  if (!assignedTasks.length) return null;
 
   const graded = new Set(gradedTaskIds(assignedTasks));
   const done = new Set([...completedTasks.map((t) => t.taskId), ...Object.keys(briefWork)]);

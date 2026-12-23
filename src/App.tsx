@@ -12,6 +12,7 @@ import { SubtractiveEngine } from './audio/synthEngine';
 import { DEFAULT_SYNTH_PARAMS, INITIAL_PRESETS } from './utils/presets';
 import { decodeSubmission, decodePatch, DecodedSubmission } from './utils/submissionCodec';
 import { restoreLearnSteps, restoreLearnDone, learnDoneSnapshot } from './utils/learnProgress';
+import { helpSnapshot, restoreHelp } from './utils/helpUsed';
 import { type WorkSnapshot, hasWork, loadSaved, writeSaved } from './utils/autosave';
 import { SaveIndicator, RestorePrompt, UndoFreshBar, type SaveStatus } from './components/AutosaveUI';
 import { hasProgress, progressSignature } from './utils/progressGuard';
@@ -353,6 +354,7 @@ export default function App() {
     const snap: WorkSnapshot = { tasks: t, briefs: b, learnDone: learnDoneSnapshot(),
       soundtrapDone: soundtrapDoneSnapshot(),
       retroDone: retroDoneSnapshot(),
+      help: helpSnapshot(),
     };
     if (!hasWork(snap)) return; // never overwrite a good save with an empty session
     const json = JSON.stringify(snap);
@@ -417,6 +419,7 @@ export default function App() {
     restoreLearnDone(saved.learnDone);
     restoreSoundtrapDone(saved.soundtrapDone);
     restoreRetroDone(saved.retroDone);
+    restoreHelp(saved.help);
     setSavedAt(restoreOffer.savedAt);
     setSaveStatus('saved');
     setRestoreOffer(null);
@@ -610,7 +613,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* An assignment link with two or more quests gets a step bar (hidden everywhere else). */}
+      {/* An assignment link gets a step bar (hidden everywhere else). */}
       {!review && (
         <AssignmentBar
           title={assignmentCode}

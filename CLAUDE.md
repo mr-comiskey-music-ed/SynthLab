@@ -13,8 +13,8 @@ themselves with sound.
   (`src/utils/submissionCodec.ts`).
 - The only thing kept in the browser is an autosave of the student's
   own work (localStorage key `synthlab:v1:autosave`,
-  `src/utils/autosave.ts`): finished tasks, saved sounds, and Learn and
-  synth-guide progress, never the student's name. It is never sent anywhere. No
+  `src/utils/autosave.ts`): finished tasks, saved sounds, Learn and
+  synth-guide progress, and the clues, hints, and answers opened, never the student's name. It is never sent anywhere. No
   cookies, no other storage. The submission code is still what students
   hand in. On load, a "Restore your last session?" dialog says what was
   saved (tasks, Learn steps, saved sound names) and offers Restore (the
@@ -50,7 +50,22 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   steps are done, and the code carries `xl: 1` (shown as "Learn · assigned" in batch and the CSV).
   A link with tasks but no name still assigns its tasks (it used to be ignored).
 - Patch Master gets its own separate grade, graded on effort.
-- Synth Doctor clues cost 5 points each (`DOCTOR_CLUE_COST`).
+- Synth Doctor clues cost 5 points each (`DOCTOR_CLUE_COST`). Clues,
+  Patch Master hints, and revealed answers live in `helpUsed.ts` (and
+  the autosave), so a tab switch or reload doesn't reset them.
+- Synth Doctor accepts any fix that sounds right, within reason (Miles'
+  call, Dec 2026; `doctorCheck.ts`). A fix by another control says "That
+  works too!" and names the control the ticket was about. The patch must
+  still make sound.
+- Patch Master: Test Match counts as a try only after a real change (from
+  the start, and from the last test), and every patch starts at about 60%
+  or lower. After a reveal, tests don't count or change the best score.
+- Assignment links with some of a quest's tasks show only those ("Ticket
+  1 of 3"), hide unassigned quest tabs, and finish when those are done.
+- Each My Presets slot and each brief keeps its own patch while the
+  student looks elsewhere (`useDraftOnLeave`). A slot saved earlier opens
+  as it was saved. Adventures have `start` overrides so no step is
+  already done. Briefs start from `LEARN_BASE` (EG Amount 0).
 - Test-phrase buttons everywhere: a "Test phrase" tag, then
   "Play: <phrase name>" with a Loop toggle beside it
   (`PhraseButtons.tsx`).
@@ -122,14 +137,24 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   2 Remixes (3+ significant changes, see `significance.ts`), 1 Original.
 
 ## Grading
+- Unfinished work never counts against a grade (Miles' call, Dec 2026).
+  Everywhere shows "3/10 done" first, then the % on what was done (— if
+  nothing is). 50% floor on work tried: Ear Training is 50 for answering
+  plus 50 for hearing it right (`earPoints`; codes still carry 0 or 100,
+  so older codes regrade the same way), one answer per question. Patch
+  Master is 50 for trying plus up to 50 from the best match.
+- Turn In keeps the name and code across tabs (`useKept`, memory only)
+  and says "Out of date" when there is newer work or a new name.
+- The class paste ignores links (except `?report=` ones) and file names,
+  and names the nearest student for a code that can't be read.
 - The last tab is **Turn In** (was "Grade Report"; same pattern across all the labs, Dec 2026). Page: "Turn in
   your work", the quest boxes, **Your Name** (placeholder "First name and last initial"), **Get My Code**, then
   the code with Copy Code. Teacher Tools at the bottom in this order: Grade a Class, Assignment Link, Bring in a
   student's code.
-- Assignment step bar (`AssignmentBar.tsx`): only when an assignment link picks tasks from 2+ quests. One slim
+- Assignment step bar (`AssignmentBar.tsx`): whenever an assignment link picks tasks. One slim
   row under the header: a chip per assigned quest (n/m, ticked when done), then Turn In; "Next" goes to the
   next unfinished assigned quest (pulses once the current one is done), then Turn In. A link opens on its
-  first assigned quest; unassigned quest tabs are faded. Coming back to Challenges reopens the last quest.
+  first assigned quest; unassigned quest tabs are hidden. Coming back to Challenges reopens the last quest.
 - Batch flags (teacher only, ⚑ in the class list, the review bar and a CSV "Flags" column): the same exact code
   pasted more than once (names it was next to), edited or damaged (decodes but fails its check;
   `decodeSubmissionForGrading`, strict `decodeSubmission` unchanged), brought in from another name's code
