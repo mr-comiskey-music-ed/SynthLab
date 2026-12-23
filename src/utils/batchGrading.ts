@@ -1,6 +1,6 @@
 import { StudentSubmission, SynthParams } from '../types';
 import { DecodedSubmission, decodeSubmissionForGrading, peekBrokenCode } from './submissionCodec';
-import { ALL_TASKS, TASK_CATEGORIES, TaskCategory, letterGrade, taskInfo, gradedTaskIds, gradedDoneCount, gradesFor, Grades, isDesignBrief, isMyPreset, isByEar } from './taskCatalog';
+import { ALL_TASKS, TASK_CATEGORIES, TaskCategory, letterGrade, taskInfo, gradedTaskIds, gradedDoneCount, gradesFor, Grades, isDesignBrief, isMyPreset, isByEar, earPoints } from './taskCatalog';
 
 /** A Patch Matcher score under this counts as "lost points" in class patterns. */
 export const STRUGGLE_THRESHOLD = 70;
@@ -39,7 +39,7 @@ function summarize(sub: StudentSubmission): Record<TaskCategory, CategorySummary
     const total = ALL_TASKS.filter((t) => t.category === cat && graded.has(t.id)).length;
     const scores = sub.completedTasks
       .filter((t) => graded.has(t.taskId) && taskInfo(t.taskId)?.category === cat)
-      .map((t) => t.score);
+      .map((t) => (cat === 'Blind Ear Test' ? earPoints(t.score) : t.score));
     out[cat] = {
       done: scores.length,
       total,
@@ -57,6 +57,9 @@ const MAX_PIECES = 60;
 
 /** Lines Classroom puts around a code. Never a student's name. */
 const NOT_A_NAME = /^(turned in|handed in|graded|returned|missing|assigned|resubmitted|done late|no attachments|(add )?private comment|class comment|pdf|code)\b/i;
+
+/** Dates and times on those lines ("Dec 18, 9:41 AM"), which aren't part of a name either. */
+const DATE_OR_TIME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(,? \d{4})?\b|\b\d{1,2}:\d{2}(\s*[ap]\.?m\b\.?)?|\b(yesterday|today)\b/gi;
 
 interface Piece {
   text: string;
@@ -107,10 +110,11 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
     return edited;
   };
 
-  /** The words around a code that can't be read: its own line, or the line above (Classroom puts the name there). */
+  /** The words around a code that can't be read: its own line, or a line just above (Classroom puts the name there, then "Turned in" and the date). */
   const labelFor = (line: number) => {
-    for (let l = line; l >= Math.max(0, line - 2); l--) {
+    for (let l = line; l >= Math.max(0, line - 3); l--) {
       const words = lines[l]
+        .replace(DATE_OR_TIME, ' ')
         .split(/[\s,;|]+/)
         .filter((w) => /\p{L}/u.test(w) && w.length < LONG_RUN)
         .join(' ')
@@ -186,7 +190,7 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
     });
   }
 
-  for (const e of entries) e.letter = e.grades.main ? letterGrade(e.grades.main.score) : '';
+  for (const e of entries) e.letter = e.grades.main?.score != null ? letterGrade(e.grades.main.score) : '';
 
   const nameCounts = new Map<string, number>();
   const key = (e: BatchEntry) => e.submission.studentName.trim().toLowerCase();
@@ -277,6 +281,8 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
     if (/^[=+@\t\r-]/.test(s)) s = `'${s}`; // so a name can never run as a spreadsheet formula
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
+  /** Blank when nothing is done yet; N/A when it wasn't assigned. */
+  const pct = (g: { score: number | null } | null) => (g ? g.score ?? '' : 'N/A');
   const header = [
     'Student', 'Assignment', 'Submitted',
     'Ear Training Grade %', 'Synth Doctor Grade %',
@@ -298,11 +304,11 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
       s.studentName,
       s.assignmentCode,
       s.timestamp ? new Date(s.timestamp).toISOString().slice(0, 16).replace('T', ' ') : '',
-      e.grades.ear?.score ?? 'N/A',
-      e.grades.doctor?.score ?? 'N/A',
-      e.grades.main?.score ?? 'N/A',
-      e.letter || 'N/A',
-      e.grades.patchMaster?.score ?? 'N/A',
+      pct(e.grades.ear),
+      pct(e.grades.doctor),
+      pct(e.grades.main),
+      e.letter || (e.grades.main ? '' : 'N/A'),
+      pct(e.grades.patchMaster),
       e.grades.patchMaster ? `${e.grades.patchMaster.tried} of ${e.grades.patchMaster.total}` : 'N/A',
       e.grades.patchMaster?.avgBestMatch ?? '',
       e.grades.patchMaster?.totalTries ?? '',
@@ -324,7 +330,8 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
         const done = s.completedTasks.find((c) => c.taskId === t.id);
         if (!done) return '';
         if (isMyPreset(t.id)) return `turned in${s.briefs?.[t.id]?.name ? `: ${s.briefs[t.id].name}` : ''}`;
-        return isDesignBrief(t.id) ? `turned in${s.briefs?.[t.id]?.hints ? ` (${s.briefs[t.id].hints} hints)` : ''}` : done.score;
+        if (isDesignBrief(t.id)) return `turned in${s.briefs?.[t.id]?.hints ? ` (${s.briefs[t.id].hints} hints)` : ''}`;
+        return t.category === 'Blind Ear Test' ? earPoints(done.score) : done.score;
       }),
       e.flags.join('; '),
     ].map(esc).join(',');

@@ -3,7 +3,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SynthParams, StudentSubmission, BriefWork, PhraseId } from '../types';
 import { encodeSubmission, decodeSubmission, DecodedSubmission } from '../utils/submissionCodec';
 import { gradesFor, headlineScore, Grades, taskInfo, gradedTaskIds, gradedDoneCount, PATCH_GRADE_NOTE, PATCH_GRADE_RULE } from '../utils/taskCatalog';
-import { progressSignature } from '../utils/progressGuard';
 import { helpUsed } from '../utils/helpUsed';
 import { QuestBoxes, scoreLabel } from './QuestBoxes';
 import { learnSummary } from '../utils/learnProgress';
@@ -12,6 +11,8 @@ import { retroSummary } from '../utils/retroSynth';
 import { AssignmentLinkBuilder } from './AssignmentLinkBuilder';
 import { formatDate, doneLabel } from '../utils/batchGrading';
 import { copyText } from '../utils/copyText';
+import { useKept } from '../utils/useKept';
+import { progressSignature } from '../utils/progressGuard';
 import {
   GraduationCap,
   Check,
@@ -97,6 +98,9 @@ const GradeBoxes: React.FC<{
   const learnDone = learn && learn.total > 0 && learn.done >= learn.total;
   const doneMark = (d: boolean) => (d ? <Check className="inline w-3.5 h-3.5 ml-1 -mt-0.5 text-emerald-400" aria-label="finished" /> : null);
 
+  // The % only covers what's done; the count beside it says how much that is.
+  const onThose = (score: number | null) => (score === null ? '' : <> · <b className="text-slate-100">{score}%</b> on those</>);
+
   const main: React.ReactNode[] = [];
   main.push(
     <div key="learn" className={box} title="Learn: work through every step before the challenges">
@@ -116,18 +120,18 @@ const GradeBoxes: React.FC<{
   );
   if (grades.ear)
     main.push(
-      <div key="ear" className={box} title="Quest 1: A/B Ear Training">
+      <div key="ear" className={box} title="Quest 1: A/B Ear Training. 50% for answering, 50% more for hearing it right.">
         <span className={`${label} text-cyan-300`}>Ear Training</span>
-        <span className={`${big} font-bold text-white`}>{grades.ear.score}%</span>
-        <span className={sub}>{grades.ear.done} of {grades.ear.total} answered</span>
+        <span className={`${big} font-bold text-white`}>{grades.ear.done}/{grades.ear.total}{doneMark(grades.ear.done >= grades.ear.total)}</span>
+        <span className={sub}>answered{onThose(grades.ear.score)}</span>
       </div>
     );
   if (grades.doctor)
     main.push(
       <div key="doc" className={box} title="Quest 2: Synth Doctor">
         <span className={`${label} text-emerald-300`}>Synth Doctor</span>
-        <span className={`${big} font-bold text-white`}>{grades.doctor.score}%</span>
-        <span className={sub}>{grades.doctor.done} of {grades.doctor.total} fixed</span>
+        <span className={`${big} font-bold text-white`}>{grades.doctor.done}/{grades.doctor.total}{doneMark(grades.doctor.done >= grades.doctor.total)}</span>
+        <span className={sub}>fixed{onThose(grades.doctor.score)}</span>
       </div>
     );
   if (grades.myPresets)
@@ -161,9 +165,11 @@ const GradeBoxes: React.FC<{
   const pm = grades.patchMaster && (
     <div className={box} title={`Each patch: ${PATCH_GRADE_NOTE}`}>
       <span className={`${label} text-amber-300`}>Patch Master</span>
-      <span className={`${big} font-bold text-white`}>{grades.patchMaster.score}%</span>
+      <span className={`${big} font-bold text-white`}>
+        {grades.patchMaster.tried}/{grades.patchMaster.total}{doneMark(grades.patchMaster.tried >= grades.patchMaster.total)}
+      </span>
       <span className={sub}>
-        tried {grades.patchMaster.tried} of {grades.patchMaster.total}
+        tried{onThose(grades.patchMaster.score)}
         {!compact && grades.patchMaster.avgBestMatch !== null ? ` · avg best ${grades.patchMaster.avgBestMatch}%` : ''}
       </span>
     </div>
@@ -225,10 +231,11 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   onPlayBrief,
   saveStatus = 'idle',
 }) => {
-  const [studentName, setStudentName] = useState<string>('');
+  // useKept: the name and code are still here after a trip to another tab (this visit only, never stored).
+  const [studentName, setStudentName] = useKept<string>('turnin:name', '');
   // The student's own locked submission
-  const [submission, setSubmission] = useState<StudentSubmission | null>(null);
-  const [rawReportCode, setRawReportCode] = useState<string>('');
+  const [submission, setSubmission] = useKept<StudentSubmission | null>('turnin:submission', null);
+  const [rawReportCode, setRawReportCode] = useKept<string>('turnin:code', '');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [isLocking, setIsLocking] = useState(false);
   const codeBoxRef = useRef<HTMLTextAreaElement>(null);
@@ -281,7 +288,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
 
   // A code only holds what was there when it was made. If the name or the work has changed since, ask for a new one.
   const codeSignature = JSON.stringify([studentName.trim(), assignmentCodeFromUrl, assignedTasks, learnAssigned, progressSignature(completedTasks, briefWork)]);
-  const [codeMadeFor, setCodeMadeFor] = useState('');
+  const [codeMadeFor, setCodeMadeFor] = useKept('turnin:madeFor', '');
   const codeIsOld = !!submission && codeMadeFor !== codeSignature;
 
   const handleLockSubmission = async () => {

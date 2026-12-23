@@ -323,7 +323,7 @@ const divIs = (i: number, label: string) => SYNC_DIVS[i]?.label === label;
 export const RETRO_NAME_MAP: NameRow[] = [
   { synthlab: 'VCO 1 + VCO 2, Waveform', theirs: 'OSCILLATOR: Shape 1, Shape 2', note: 'one knob sweeps through the waves' },
   { synthlab: 'VCO 1 / VCO 2 levels', theirs: 'OSCILLATOR: Mix', note: 'a slider from Osc 1 (1.00) to Osc 2 (0.00)' },
-  { synthlab: 'VCO 2 Semi, Fine', theirs: 'OSCILLATOR: Semitones, Cents', note: 'they tune Osc 2' },
+  { synthlab: 'VCO 2 Octave, Detune', theirs: 'OSCILLATOR: Semitones, Cents', note: 'they tune Osc 2, one half step or one cent at a time' },
   { synthlab: 'Pulse Width', theirs: 'Shape turned past Square' },
   { synthlab: 'Noise', theirs: 'Shape 1 turned all the way left' },
   { synthlab: 'Cutoff, Resonance', theirs: 'FILTER: Cutoff, Res', note: '0 to 1 numbers in the orange screen' },
@@ -333,7 +333,7 @@ export const RETRO_NAME_MAP: NameRow[] = [
   { synthlab: 'Amp EG', theirs: 'AMP ENV' },
   { synthlab: 'LFO Rate, Waveform', theirs: 'LFO and VIBRATO tabs', note: 'two separate LFOs' },
   { synthlab: 'LFO Depth + Target', theirs: 'FILTER: LFO knob · OSCILLATOR: Vibrato, Shape Modulation' },
-  { synthlab: 'Master volume', theirs: 'AMP: Volume' },
+  { synthlab: '(new)', theirs: 'AMP: Volume', note: 'SynthLab sets this for you' },
   { synthlab: 'Mono + Glide', theirs: 'Glide' },
   { synthlab: '(new)', theirs: 'Sine Level, Effect (Flanger / Chorus), filter type' },
 ];
@@ -361,7 +361,7 @@ export const RS_STEPS: RsStep[] = [
     sections: ['osc'],
     flow: ['osc'],
     what:
-      'Shape 1 and Shape 2 are the Waveform knobs of Osc 1 and Osc 2. Instead of clicking between waves, each knob sweeps through them. Shape 1 goes Noise, Saw, Square; Shape 2 goes Triangle, Saw, Square. Turn past Square and the pulse gets thinner (more on that next step). Mix is the balance between them: all the way up is only Osc 1, all the way down is only Osc 2. Semitones and Cents tune Osc 2, like VCO 2’s Semi and Fine in SynthLab.',
+      'Shape 1 and Shape 2 are the Waveform knobs of Osc 1 and Osc 2. Instead of clicking between waves, each knob sweeps through them. Shape 1 goes Noise, Saw, Square; Shape 2 goes Triangle, Saw, Square. Turn past Square and the pulse gets thinner (more on that next step). Mix is the balance between them: all the way up is only Osc 1, all the way down is only Osc 2. Semitones and Cents tune Osc 2, like VCO 2’s Octave and Detune in SynthLab (12 semitones is one octave).',
     listen: 'Saw is bright and buzzy, Square is hollow. A 5th up sounds like a power chord; a few cents makes it thick and moving.',
     start: { shape1: SHAPE.saw, shape2: SHAPE.saw, mix: 0.5, cutoff: 0.8 },
     phrase: run(['A2', 'C3', 'E3', 'A3'], 0.5, 0.45),

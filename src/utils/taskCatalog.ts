@@ -89,7 +89,8 @@ export interface DoneTask {
 }
 
 export interface MainGrade {
-  score: number; // 0-100
+  /** Average on the tasks done (0-100), or null when none are done yet. Unfinished tasks never pull it down. */
+  score: number | null;
   done: number;
   total: number;
 }
@@ -120,8 +121,15 @@ export function patchMasterPoints(id: string, best: number | undefined, rule: nu
   return 50 + 50 * Math.min(1, Math.max(0, best - start) / (PATCH_MASTER_FULL_MATCH - start));
 }
 
+/**
+ * Points for one Ear Training question: 50 for answering, 50 more for hearing it right. The code keeps the
+ * plain right (100) or wrong (0), so older codes get the same points.
+ */
+export const earPoints = (raw: number): number => 50 + Math.min(100, Math.max(0, raw)) / 2;
+
 export interface PatchMasterGrade {
-  score: number; // average of patchMasterPoints over the assigned patches
+  /** Average of patchMasterPoints over the patches tried, or null when none are. */
+  score: number | null;
   tried: number;
   total: number;
   avgBestMatch: number | null; // average best match % of the patches tried
@@ -161,10 +169,11 @@ export const isMyPreset = (id: string) => taskInfo(id)?.category === 'My Presets
 export const isByEar = (id: string) => isDesignBrief(id) || isMyPreset(id);
 
 /**
- * Grades, each out of the assigned tasks (or all tasks when nothing was assigned):
- *  - Ear + Doctor grade: average score on assigned Ear Training + Synth Doctor tasks
- *    (an unfinished task counts as 0).
- *  - Patch Master grade: average of patchMasterPoints over assigned patches; untried patches get 0.
+ * Grades on the assigned tasks (or all tasks when nothing was assigned). Every % is the average of the
+ * tasks done; how much is done is shown beside it ("3/10"), so unfinished work never counts as 0.
+ *  - Ear + Doctor grade: Ear Training answers are 50 for answering plus 50 for hearing it right; a fixed
+ *    Synth Doctor ticket is 100 minus its clues.
+ *  - Patch Master grade: average of patchMasterPoints over the patches tried.
  *  - Sound Design: briefs turned in, out of the 4 required (the teacher grades them by ear).
  * Tasks done outside the assignment are shown but don't change any grade.
  */
@@ -176,19 +185,17 @@ export function gradesFor(tasks: DoneTask[], assigned?: string[], patchRule: num
   const myIds = graded.filter(isMyPreset);
   const pmIds = graded.filter(isPatchMaster);
 
-  let main: MainGrade | null = null;
-  if (mainIds.length) {
-    const doneMain = mainIds.filter((id) => byId.has(id));
-    const sum = doneMain.reduce((s, id) => s + (byId.get(id)!.score || 0), 0);
-    main = { score: Math.round(sum / mainIds.length), done: doneMain.length, total: mainIds.length };
-  }
-
   const part = (ids: string[]): MainGrade | null => {
     if (!ids.length) return null;
     const done = ids.filter((id) => byId.has(id));
-    const sum = done.reduce((s, id) => s + (byId.get(id)!.score || 0), 0);
-    return { score: Math.round(sum / ids.length), done: done.length, total: ids.length };
+    const points = (id: string) => {
+      const raw = byId.get(id)!.score || 0;
+      return taskInfo(id)?.category === 'Blind Ear Test' ? earPoints(raw) : raw;
+    };
+    const sum = done.reduce((s, id) => s + points(id), 0);
+    return { score: done.length ? Math.round(sum / done.length) : null, done: done.length, total: ids.length };
   };
+  const main = part(mainIds);
   const ear = part(mainIds.filter((id) => taskInfo(id)?.category === 'Blind Ear Test'));
   const doctor = part(mainIds.filter((id) => taskInfo(id)?.category === 'Synth Doctor'));
 
@@ -196,7 +203,7 @@ export function gradesFor(tasks: DoneTask[], assigned?: string[], patchRule: num
   if (pmIds.length) {
     const tried = pmIds.filter((id) => byId.has(id)).map((id) => byId.get(id)!);
     patchMaster = {
-      score: Math.round(pmIds.reduce((s, id) => s + patchMasterPoints(id, byId.get(id)?.score, patchRule), 0) / pmIds.length),
+      score: tried.length ? Math.round(tried.reduce((s, t) => s + patchMasterPoints(t.taskId, t.score, patchRule), 0) / tried.length) : null,
       tried: tried.length,
       total: pmIds.length,
       avgBestMatch: tried.length ? Math.round(tried.reduce((s, t) => s + t.score, 0) / tried.length) : null,

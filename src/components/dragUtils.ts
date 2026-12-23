@@ -1,7 +1,11 @@
 import type React from 'react';
 
 /** Mouse or touch drag. Touch that starts here never scrolls the page. */
-export function startDrag(e: React.MouseEvent | React.TouchEvent, onMove: (x: number, y: number, x0: number, y0: number) => void) {
+export function startDrag(
+  e: React.MouseEvent | React.TouchEvent,
+  onMove: (x: number, y: number, x0: number, y0: number) => void,
+  onEnd?: () => void
+) {
   const touch = 'touches' in e;
   if (touch && e.touches.length !== 1) return;
   if (!touch) e.preventDefault();
@@ -18,6 +22,7 @@ export function startDrag(e: React.MouseEvent | React.TouchEvent, onMove: (x: nu
       window.removeEventListener('touchmove', move);
       window.removeEventListener('touchend', end);
       window.removeEventListener('touchcancel', end);
+      onEnd?.();
     };
     window.addEventListener('touchmove', move, { passive: false });
     window.addEventListener('touchend', end);
@@ -27,6 +32,7 @@ export function startDrag(e: React.MouseEvent | React.TouchEvent, onMove: (x: nu
     const up = () => {
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
+      onEnd?.();
     };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
