@@ -29,8 +29,19 @@ themselves with sound.
 - Vite + React 19 + TypeScript, Tailwind 4, Tone.js for audio
   (`src/audio/synthEngine.ts`). The engine builds its voices on the
   first sound (first click or key), not on page load.
-- `npm run dev` (port 3000), `npm run build`, `npm run lint` (tsc only;
-  there are no tests).
+- `npm run dev` (port 3000), `npm run build`, `npm run lint` (tsc only).
+- `npm test` checks codes, grading, autosave, and the activities (`tests/`,
+  no extra packages). `npm run build` runs it first, so a failing test
+  keeps the new version from going live. Old codes in
+  `tests/fixtures/old-codes.json` must always open; never edit them. If a
+  grading rule changes on purpose, update the expected numbers too. Add
+  a test with every new grading rule, code field, or activity.
+- Learn and the synth guides share `LessonParts.tsx` (Try it box, mission
+  strip, step chips, Back / Reset / Next); knobs and faders share
+  `startDrag`. Change those once, not per screen.
+- Speed: the scope and filter displays redraw only when something in them
+  changes (30 pictures a second at most), and the recorder is made only
+  when a student records.
 - Content lives in `src/utils/`: `learnSteps.ts`, `presets.ts`
   (Playground presets, Patch Master, Synth Doctor, Ear Training),
   `briefs.ts`, `myPresets.ts`, `adventures.ts`, `soundtrap.ts`

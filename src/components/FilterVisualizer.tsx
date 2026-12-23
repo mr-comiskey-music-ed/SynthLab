@@ -127,16 +127,22 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    let drawn = '';
     const render = () => {
+      animFrameId.current = requestAnimationFrame(render);
+      const params: SynthParams = engine.getParams();
+      // Redraw only when something in the picture changed: a knob, the dot, the size, or the font arriving
+      const look = [params.filterCutoff, params.filterResonance, params.filterRolloff, dotStateRef.current, canvas.clientWidth, window.devicePixelRatio, document.fonts?.status].join();
+      if (look === drawn) return;
       const fit = fitCanvas(canvas, cssHeight);
       if (!fit) return;
+      drawn = look;
       const { ctx, width, height: h } = fit;
 
       ctx.fillStyle = pal.bg;
       ctx.fillRect(0, 0, width, h);
       ctx.lineJoin = 'round';
 
-      const params: SynthParams = engine.getParams();
       const cutoff = params.filterCutoff; // 20 - 20000
       const Q = params.filterResonance; // 0.1 - 20
       const rolloff = params.filterRolloff; // -12 or -24
@@ -305,7 +311,6 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
       ctx.textBaseline = 'alphabetic';
       }
 
-      animFrameId.current = requestAnimationFrame(render);
     };
 
     render();

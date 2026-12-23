@@ -110,7 +110,6 @@ export const SOUND_BRIEFS: SoundBrief[] = [
 
 const BY_ID = new Map(SOUND_BRIEFS.map((b) => [b.id, b]));
 export const briefInfo = (id: string) => BY_ID.get(id);
-export const isBrief = (id: string) => BY_ID.has(id);
 
 const diffCount = (p: SynthParams, base: SynthParams) =>
   (Object.keys(base) as (keyof SynthParams)[]).filter((k) => k !== 'masterVolume' && p[k] !== base[k]).length;

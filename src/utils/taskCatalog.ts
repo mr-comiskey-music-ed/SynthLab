@@ -56,9 +56,6 @@ export const ALL_TASKS: TaskInfo[] = [...TASKS_UNSORTED].sort(
   (a, b) => TASK_CATEGORIES.indexOf(a.category) - TASK_CATEGORIES.indexOf(b.category)
 );
 
-/** With no assignment, the grade is the average across all tasks. */
-export const TOTAL_TASK_COUNT = ALL_TASKS.length;
-
 const BY_ID = new Map(ALL_TASKS.map((t) => [t.id, t]));
 
 export function taskInfo(id: string): TaskInfo | undefined {

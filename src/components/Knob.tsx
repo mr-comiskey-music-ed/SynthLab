@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { ThemeMode } from '../types';
 import { taperPosition, taperValue } from '../utils/taper';
-import { sliderKeys } from './dragUtils';
+import { sliderKeys, startDrag } from './dragUtils';
 
 interface KnobProps {
   id: string;
@@ -21,14 +21,14 @@ interface KnobProps {
   centerValue?: number;
   size?: 'sm' | 'md' | 'lg';
   /**
-   * Shows what the LFO is doing to this knob: a cyan arc for the range it sweeps either side of the
-   * knob's setting (`amount`, in the knob's own units) and a dot that moves at the LFO's rate and shape.
-   */
-  /**
    * Ties a knob to the Envelope section by its green: 'link' is a subtle always-on ring,
    * 'hot' is the strong pulsing ring used when a Learn step is pointing at this knob.
    */
   egRing?: 'link' | 'hot';
+  /**
+   * Shows what the LFO is doing to this knob: a cyan arc for the range it sweeps either side of the
+   * knob's setting (`amount`, in the knob's own units) and a dot that moves at the LFO's rate and shape.
+   */
   lfoSwing?: { amount: number; rate: number; waveform: 'sine' | 'triangle' | 'sawtooth' | 'square' };
   onChange: (val: number) => void;
 }
@@ -53,8 +53,6 @@ export const Knob: React.FC<KnobProps> = ({
   onChange,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
-  const startYRef = useRef(0);
-  const startValRef = useRef(value);
 
   // Map value to 0..1 normalized
   const toNormalized = (val: number): number => {
@@ -123,69 +121,24 @@ export const Knob: React.FC<KnobProps> = ({
     return `${(50 + 44 * Math.sin(a)).toFixed(2)} ${(50 - 44 * Math.cos(a)).toFixed(2)}`;
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-    startYRef.current = e.clientY;
-    startValRef.current = normVal;
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const deltaY = startYRef.current - moveEvent.clientY;
-      const sensitivity = 0.006;
-      const newNorm = Math.max(0, Math.min(1, startValRef.current + deltaY * sensitivity));
-      let newVal = fromNormalized(newNorm);
-      if (centerValue !== undefined) {
-        newVal = Math.round(newVal * 1000) / 1000;
-      } else if (step && !logarithmic) {
-        newVal = Math.round(newVal / step) * step;
-      }
-      onChange(newVal);
-    };
-
-    const handleMouseUp = () => {
-      setIsDragging(false);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+  /** A travel position (0-1) as a value, rounded the same way for dragging and for the keyboard. */
+  const quantize = (norm: number) => {
+    const v = fromNormalized(norm);
+    if (centerValue !== undefined) return Math.round(v * 1000) / 1000;
+    return step && !logarithmic ? Math.round(v / step) * step : v;
   };
 
-  // Touch: only the dial itself grabs a touch (it has touch-action: none), so a swipe
-  // that starts on the label, readout or panel still scrolls the page.
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return;
+  // Mouse anywhere on the knob; touch only on the dial itself (it has touch-action: none), so a swipe
+  // that starts on the label, readout, or panel still scrolls the page.
+  const handleDragStart = (e: React.MouseEvent | React.TouchEvent) => {
+    if ('touches' in e && e.touches.length !== 1) return;
     setIsDragging(true);
-    startYRef.current = e.touches[0].clientY;
-    startValRef.current = normVal;
-
-    const handleTouchMove = (moveEvent: TouchEvent) => {
-      if (moveEvent.touches.length !== 1) return;
-      // Backup for browsers that ignore touch-action: keep the page still while turning.
-      if (moveEvent.cancelable) moveEvent.preventDefault();
-      const deltaY = startYRef.current - moveEvent.touches[0].clientY;
-      const sensitivity = 0.006;
-      const newNorm = Math.max(0, Math.min(1, startValRef.current + deltaY * sensitivity));
-      let newVal = fromNormalized(newNorm);
-      if (centerValue !== undefined) {
-        newVal = Math.round(newVal * 1000) / 1000;
-      } else if (step && !logarithmic) {
-        newVal = Math.round(newVal / step) * step;
-      }
-      onChange(newVal);
-    };
-
-    const handleTouchEnd = () => {
-      setIsDragging(false);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('touchcancel', handleTouchEnd);
-    };
-
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-    window.addEventListener('touchend', handleTouchEnd);
-    window.addEventListener('touchcancel', handleTouchEnd);
+    const from = normVal;
+    startDrag(
+      e,
+      (_x, y, _x0, y0) => onChange(quantize(Math.max(0, Math.min(1, from + (y0 - y) * 0.006)))),
+      () => setIsDragging(false)
+    );
   };
 
   const handleDoubleClick = () => {
@@ -194,13 +147,6 @@ export const Knob: React.FC<KnobProps> = ({
     }
   };
 
-  // Keyboard: the same rounding as dragging, so a key press lands on the values a drag would.
-  const quantize = (norm: number) => {
-    let v = fromNormalized(norm);
-    if (centerValue !== undefined) v = Math.round(v * 1000) / 1000;
-    else if (step && !logarithmic) v = Math.round(v / step) * step;
-    return v;
-  };
   const handleKeyDown = sliderKeys(normVal, quantize, value, onChange);
 
   // Format value display
@@ -244,12 +190,12 @@ export const Knob: React.FC<KnobProps> = ({
     <div
       id={id}
       className="flex flex-col items-center select-none group cursor-ns-resize"
-      onMouseDown={handleMouseDown}
+      onMouseDown={handleDragStart}
       onDoubleClick={handleDoubleClick}
     >
       <div
         className="relative flex items-center justify-center p-1 touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent"
-        onTouchStart={handleTouchStart}
+        onTouchStart={handleDragStart}
         tabIndex={0}
         role="slider"
         aria-label={label}

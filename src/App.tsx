@@ -9,7 +9,7 @@ import {
   PhraseId,
 } from './types';
 import { SubtractiveEngine } from './audio/synthEngine';
-import { DEFAULT_SYNTH_PARAMS, INITIAL_PRESETS } from './utils/presets';
+import { DEFAULT_SYNTH_PARAMS } from './utils/presets';
 import { decodeSubmission, decodePatch, DecodedSubmission } from './utils/submissionCodec';
 import { restoreLearnSteps, restoreLearnDone, learnDoneSnapshot } from './utils/learnProgress';
 import { helpSnapshot, restoreHelp } from './utils/helpUsed';
@@ -54,24 +54,7 @@ import {
   retroDoneSnapshot,
 } from './utils/retroSynth';
 import { SynthLabLogo } from './components/SynthLabLogo';
-import {
-  BookOpen,
-  Gamepad2,
-  Trophy,
-  GraduationCap,
-  Sparkles,
-  Volume2,
-  VolumeX,
-  RefreshCw,
-  Palette,
-  Sliders,
-  Share2,
-  Download,
-  Info,
-  ShieldCheck,
-  AlertTriangle,
-  X,
-} from 'lucide-react';
+import { BookOpen, Gamepad2, Trophy, GraduationCap, Volume2, VolumeX, Palette, Sliders } from 'lucide-react';
 
 /** The four Modern Synth section colors (oscillators, filter, envelope, LFO) as a thin bar. */
 const SectionBar = () => (
@@ -675,12 +658,7 @@ export default function App() {
           <ModePlayground
             engine={engine}
             params={params}
-            theme={theme}
-            onThemeToggle={() =>
-              setTheme(theme === 'studio-retro' ? 'hardware-bench' : 'studio-retro')
-            }
             onLoadPreset={handleLoadPreset}
-            onParamChange={handleParamChange}
           />
         )}
 

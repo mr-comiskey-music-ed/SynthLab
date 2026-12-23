@@ -24,7 +24,6 @@ import {
   Target,
   Ear,
   CheckCircle,
-  Check,
   AlertCircle,
   Trophy,
   RotateCcw,

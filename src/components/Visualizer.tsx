@@ -36,9 +36,19 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    let frame = 0;
+    let quietAt = ''; // the size a silent (flat) picture was last drawn at
     const render = () => {
+      animFrameId.current = requestAnimationFrame(render);
+      if (frame++ % 2) return; // 30 pictures a second is smooth, and half the work
+      const waveData = engine.getWaveformData();
+      const fftData = viewMode === 'spectrum' ? engine.getFFTData() : null;
+      const quiet = waveData.every((v) => Math.abs(v) < 1e-4) && (!fftData || fftData.every((v) => v < -90));
+      const size = `${canvas.clientWidth},${window.devicePixelRatio},${document.fonts?.status}`;
+      if (quiet && quietAt === size) return; // silence is already on screen
       const fit = fitCanvas(canvas, cssHeight);
       if (!fit) return;
+      quietAt = quiet ? size : '';
       const { ctx, width, height: h } = fit;
 
       ctx.fillStyle = pal.bg;
@@ -46,7 +56,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
       ctx.lineJoin = 'round';
 
       // ---------------- Spectrogram (log frequency axis, 20 Hz - 20 kHz) ----------------
-      if (viewMode === 'spectrum') {
+      if (fftData) {
         const minFreq = 20;
         const maxFreq = 20000;
         const minLog = Math.log10(minFreq);
@@ -92,7 +102,6 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
         ctx.fillText('Hz', width - 6, h - 6);
 
         // Spectrum trace
-        const fftData = engine.getFFTData();
         const sampleRate = Tone.getContext().sampleRate || 44100;
         const nyquist = sampleRate / 2;
         const binHz = nyquist / fftData.length;
@@ -164,7 +173,6 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
           ctx.stroke();
         }
 
-        const waveData = engine.getWaveformData();
         const waveCenter = h / 2;
         const waveH = h * 0.42;
 
@@ -197,7 +205,6 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
         ctx.shadowBlur = 0;
       }
 
-      animFrameId.current = requestAnimationFrame(render);
     };
 
     render();

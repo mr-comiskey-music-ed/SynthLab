@@ -12,7 +12,6 @@ export type VoiceMode = 'poly' | 'mono';
 
 export type LfoDestination = 'pitch' | 'cutoff' | 'pwm';
 
-export type FilterType = 'lowpass';
 export type FilterRolloff = -12 | -24;
 
 export interface SynthParams {
@@ -205,13 +204,6 @@ export interface BriefWork {
   base?: string;
   /** My Presets: which test phrase suits it (for playback in the grade report). */
   phrase?: PhraseId;
-}
-
-export interface TeacherAssignment {
-  code: string;
-  title: string;
-  tasks: string[]; // task IDs like ['pm-pluck', 'sd-1', 'ab-1']
-  dueDate?: string;
 }
 
 export interface StudentSubmission {

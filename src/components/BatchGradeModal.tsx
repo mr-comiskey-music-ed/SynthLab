@@ -18,11 +18,10 @@ import {
   classPatterns,
   leastAttempted,
   downloadBatchCsv,
-  doneLabel,
   formatDate,
   STRUGGLE_THRESHOLD,
 } from '../utils/batchGrading';
-import { ALL_TASKS, TASK_CATEGORIES, gradedDoneCount } from '../utils/taskCatalog';
+import { ALL_TASKS, gradedDoneCount } from '../utils/taskCatalog';
 import { SynthParams, PhraseId } from '../types';
 import { QuestBoxes } from './QuestBoxes';
 

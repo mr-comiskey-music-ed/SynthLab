@@ -1,39 +1,21 @@
-import React, { useState, useRef } from 'react';
-import { SynthParams, Preset, ArpConfig, ArpDivision, ArpDirection, ThemeMode } from '../types';
+import React, { useState, useRef, useEffect } from 'react';
+import { SynthParams, Preset, ArpConfig, ArpDivision, ArpDirection } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { INITIAL_PRESETS } from '../utils/presets';
 import { encodePatch, decodePatch } from '../utils/submissionCodec';
 import { copyText } from '../utils/copyText';
-import {
-  Play,
-  Square,
-  Share2,
-  Radio,
-  Download,
-  Flame,
-  Check,
-  Music,
-  Activity,
-  Zap,
-  Copy,
-} from 'lucide-react';
+import { Download, Check, Music, Zap, Copy } from 'lucide-react';
 
 interface ModePlaygroundProps {
   engine: SubtractiveEngine;
   params: SynthParams;
-  theme: ThemeMode;
-  onThemeToggle: () => void;
   onLoadPreset: (preset: Preset) => void;
-  onParamChange: (key: keyof SynthParams, val: any) => void;
 }
 
 export const ModePlayground: React.FC<ModePlaygroundProps> = ({
   engine,
   params,
-  theme,
-  onThemeToggle,
   onLoadPreset,
-  onParamChange,
 }) => {
   // Arpeggiator State
   const [arpEnabled, setArpEnabled] = useState<boolean>(false);
@@ -48,10 +30,13 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordingProgress, setRecordingProgress] = useState<number>(0);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
+  // Let go of the last recording's memory once a new one replaces it (or the student leaves).
+  useEffect(() => () => {
+    if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+  }, [recordedAudioUrl]);
 
   // Preset / Patch Code State
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
-  const [savedPresets, setSavedPresets] = useState<Preset[]>(INITIAL_PRESETS);
   const [activePresetId, setActivePresetId] = useState<string>('init-patch');
 
   // Handle Arp Settings Update
@@ -117,8 +102,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
       const blob = await engine.stopRecording();
       setIsRecording(false);
       setRecordingProgress(100);
-      const audioUrl = URL.createObjectURL(blob);
-      setRecordedAudioUrl(audioUrl);
+      setRecordedAudioUrl(URL.createObjectURL(blob));
     }, durationSeconds * 1000);
   };
 
@@ -155,7 +139,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
   return (
     <div id="mode-playground-bar" className="mb-4 space-y-3">
       {(() => {
-        const active = savedPresets.find((p) => p.id === activePresetId);
+        const active = INITIAL_PRESETS.find((p) => p.id === activePresetId);
         return active?.why ? (
           <div className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 text-xs text-slate-200 flex flex-wrap items-baseline gap-x-2">
             <span className="font-mono font-bold text-amber-300">{active.name}:</span>
@@ -175,7 +159,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
           <select
             value={activePresetId}
             onChange={(e) => {
-              const p = savedPresets.find((item) => item.id === e.target.value);
+              const p = INITIAL_PRESETS.find((item) => item.id === e.target.value);
               if (p) {
                 setActivePresetId(p.id);
                 onLoadPreset(p);
@@ -183,7 +167,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
             }}
             className="px-2.5 py-1 text-xs rounded bg-slate-800 text-slate-100 border border-slate-700 font-mono focus:outline-none focus:ring-2 focus:ring-slate-300"
           >
-            {savedPresets.map((p) => (
+            {INITIAL_PRESETS.map((p) => (
               <option key={p.id} value={p.id}>
                 [{p.category}] {p.name}
               </option>

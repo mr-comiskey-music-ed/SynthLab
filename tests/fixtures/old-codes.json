@@ -1,0 +1,375 @@
+[
+  {
+    "format": "compressed (Dec 2026)",
+    "code": "jZLJcoMwDIZfpaOz6XjFxsc-QntkcjBLWiYEMixpMxnevWNs7OTQpCekX_4kIekKZ9AUQQcaPqa5qrsJ05c3QDCBJjJTGHPJGYID6CuYIiGgMbIGBU2wM_mmic1IY1BFM4smwevTsbIJM7FazIfHymbMnJVGUYaXyoWPl8RU59DJ8ZIM9bH5sSnvhZsX_dB8Np1pvVIMyXdfFG0d_bY2VfRO7VweotuXtemiW_X9EL2hL_oputPX3FX1Fj8dk307TzXoXAkkdqtyaGzynLNNKFtzBp1LuQkn20yuOGLOr2bT-hYtRp363XSrIDdhbIa6s4n4ppiyWTNZZkFwWudf2K3GMeZX6FrQ-JUIBPsSNE2pWBBGAAg-CKzfwozje7Pfw-5-5AHG3MFMkn-xt4UV8yzDZEH0ERw3GWhOPS2YWhD5k77ZemDT1P8yIfhR2-FCAsmkIwnJxKOe4zUFVCqHqow9If3hxXbFNihKn7TrjjSQ1NckmeJPhuQPOp6FR0X6cDm3tx9Y4ecrRPp31QWB3SdG2W75BQ.84wgsj",
+    "name": "Student02 B",
+    "tasks": {
+      "ab-1": 0,
+      "ab-2": 100,
+      "ab-4": 0,
+      "ab-5": 0,
+      "ab-6": 100,
+      "ab-8": 100,
+      "ab-9": 100,
+      "ab-10": 0,
+      "sd-1": 95,
+      "sd-3": 100,
+      "sd-4": 90,
+      "sd-6": 100,
+      "sd-7": 95,
+      "sd-8": 90,
+      "my-adv-2": 100,
+      "my-remix-1": 100,
+      "my-remix-2": 100,
+      "my-original": 100,
+      "br-wobble": 100,
+      "br-lead": 100,
+      "br-pluck": 100,
+      "br-ocean": 100,
+      "br-door": 100,
+      "br-robot": 100,
+      "br-thunder": 100,
+      "pm-flute": [
+        85,
+        5
+      ],
+      "pm-kick": [
+        43,
+        5
+      ],
+      "pm-clav": [
+        77,
+        5
+      ],
+      "pm-pad": [
+        84,
+        3
+      ],
+      "pm-dual-lead": [
+        43,
+        2
+      ],
+      "pm-wind": [
+        47,
+        2
+      ],
+      "pm-siren": [
+        74,
+        2
+      ],
+      "pm-acid": [
+        83,
+        2
+      ]
+    },
+    "sounds": [
+      "my-adv-2",
+      "my-remix-1",
+      "my-remix-2",
+      "my-original",
+      "br-wobble",
+      "br-lead",
+      "br-pluck",
+      "br-ocean",
+      "br-door",
+      "br-robot",
+      "br-thunder"
+    ],
+    "grades": {
+      "ear": [
+        8,
+        75
+      ],
+      "doctor": [
+        6,
+        95
+      ],
+      "patchMaster": [
+        8,
+        89
+      ]
+    }
+  },
+  {
+    "format": "compressed (Dec 2026)",
+    "code": "fY5BDoJADEWvYv66mA4MDtO1J9ClYQEC0SjEABoNmbsbBoO60FVfm77-DrhBQkIDwba_FmXTs16sQeghytiEWRsdEU6QAVkeGAjTCImHrggUxE5kZkogNibUjyArbuOGYvZtW9bH-zzI26A_XJuibP3AES7-aj6GveXdgOYM4aWJCNUeorWOHYUEELYRfM2zrtscqwrpd9As29VL5jD5J38-NcuxmmSlrHbEP2RHOEN2imzqng.1cwth65",
+    "name": "Student04 D",
+    "tasks": {
+      "ab-7": 0,
+      "ab-8": 0,
+      "sd-1": 90,
+      "sd-7": 90,
+      "sd-8": 95,
+      "my-adv-1": 100,
+      "my-remix-1": 100,
+      "br-thunder": 100
+    },
+    "sounds": [
+      "my-adv-1",
+      "my-remix-1",
+      "br-thunder"
+    ],
+    "grades": {
+      "ear": [
+        2,
+        50
+      ],
+      "doctor": [
+        3,
+        92
+      ],
+      "patchMaster": [
+        0,
+        null
+      ]
+    }
+  },
+  {
+    "format": "compressed (Dec 2026)",
+    "code": "dY_NboMwEIRfpZrzurINjsGP0GNzRBxMDCoqEAQEtUK8e2XzE_WQk78dzXhnF8wwktDB4Do9XNlNgr99gDDBCJ0mnMc6jgjfMAtswQQMJw_yAAUj-Ib60AQPNDpvSzeKd9_oWPLEdMf2l1k3---PcSjb-sfng1AMzN3vwz71Lbs1dobJLheK8yC4h21YU1oHk8nkUMd6KDvvUyR35atu23JgfXDqiES-EvpQuPBXPqtkC7oGhr_LiFDdYCKh9EqcAMI1RXgLO46fdVUh_1_7DGu1hSWPo5Xky_B54plM9rWCK_V67UpoYDJFab7-AQ.w5fk8t",
+    "name": "Student10 J",
+    "tasks": {
+      "ab-1": 0,
+      "ab-2": 0,
+      "ab-5": 100,
+      "ab-7": 0,
+      "ab-10": 0,
+      "sd-2": 90,
+      "sd-4": 100,
+      "sd-8": 100,
+      "sd-9": 100,
+      "my-adv-1": 100,
+      "my-remix-2": 100,
+      "br-door": 100,
+      "pm-clav": [
+        66,
+        4
+      ],
+      "pm-dual-lead": [
+        28,
+        4
+      ],
+      "pm-siren": [
+        65,
+        2
+      ],
+      "pm-shimmer-pad": [
+        73,
+        1
+      ]
+    },
+    "sounds": [
+      "my-adv-1",
+      "my-remix-2",
+      "br-door"
+    ],
+    "grades": {
+      "ear": [
+        5,
+        60
+      ],
+      "doctor": [
+        4,
+        98
+      ],
+      "patchMaster": [
+        4,
+        84
+      ]
+    }
+  },
+  {
+    "format": "compressed (Dec 2026)",
+    "code": "hZDLboMwEEV_pbrrobKNH9h_0WaJWEAAKQovAUkbRfx7FV5uVSnZnXvlI8_MHVc4QWjgcBgvedGM3Lx9gDDCcWMjxqSRIeEMd0eaBQKOM0YPDD1KuAWU77RHs-KQP15uqDxqOKtmMnB26ezecbaU9S1I82vAV6--BX1Rn773IuuDrzbLqsLnrroczz62xyJtfMzbtl9TVwdldRkLuFhJUsncrHasBMmlGU590cDF3JBKJkI3L549juOni-9oKjj2rjmhPMKFOpITcQIIB64xQ5YOw-epLJH8XWW3hVhsriR7av_ae5dDu8pa6VfytubmRnYbm9mJxFN3vejuyvVbwdkrdbn-_19l9GTgiVDBxYZsMv0A.12bx7gv",
+    "name": "Student17 Q",
+    "tasks": {
+      "ab-2": 100,
+      "ab-3": 100,
+      "ab-4": 0,
+      "ab-5": 100,
+      "ab-6": 100,
+      "ab-7": 100,
+      "sd-4": 100,
+      "sd-5": 100,
+      "sd-6": 95,
+      "sd-7": 90,
+      "sd-9": 95,
+      "sd-10": 90,
+      "my-adv-1": 100,
+      "my-remix-1": 100,
+      "br-wobble": 100,
+      "br-pluck": 100,
+      "br-ocean": 100,
+      "br-door": 100,
+      "pm-flute": [
+        54,
+        5
+      ],
+      "pm-pluck": [
+        52,
+        4
+      ],
+      "pm-siren": [
+        17,
+        5
+      ]
+    },
+    "sounds": [
+      "my-adv-1",
+      "my-remix-1",
+      "br-wobble",
+      "br-pluck",
+      "br-ocean",
+      "br-door"
+    ],
+    "grades": {
+      "ear": [
+        6,
+        92
+      ],
+      "doctor": [
+        6,
+        95
+      ],
+      "patchMaster": [
+        3,
+        74
+      ]
+    }
+  },
+  {
+    "format": "compressed (Dec 2026)",
+    "code": "jZLLboMwEEV_pZr1UPmJwZ_RrCrEAgK0KDwiHkmjiH-vwGCnikS6u_daxzP2zB0uoBlCAxoOw5jlzcDk2ycgDKCpCgNChBIc4QT6DknqcdAEZyE24YOmxEhKVt1nHnWSgQ7lojjo0GTSHftOKnseWDVfOuP1zUuyi723vnldXpc_zwFzQduVX2WTVGuSdt61TdMqd_6cZA-mGo8nZ7O27Zwbvscmy7fgXHtFNQ456EgI5PGSnMoZjwTfgmOVXEBHfoDMBEu5iEkUxmdjUnlVvqRhsGHXspmDAKnxfdnlDeiI2OC7rOt87T5SFHk8IZyXkaTzpNxnRXdoKtDkXYQIxRE0I8qfkCAAwoEJWESa9P1HWRQQ__1ZS1NmaO4rNiH9B80WemGEVBOyXcZNypUMTElJuNzFH8ZqYbX1K7jafe22A5bkviEpk3L3pW5hnqoKRV6yZrssyqRBwzB41a_dRAsHfO1ZKLJTd0KYP5hjGE-_.13fgpoz",
+    "name": "Student25 Y",
+    "tasks": {
+      "ab-3": 0,
+      "ab-4": 0,
+      "ab-6": 100,
+      "ab-10": 100,
+      "sd-1": 100,
+      "sd-2": 95,
+      "sd-3": 90,
+      "sd-5": 100,
+      "sd-6": 100,
+      "sd-7": 90,
+      "sd-8": 90,
+      "sd-10": 95,
+      "my-adv-1": 100,
+      "my-remix-1": 100,
+      "my-remix-2": 100,
+      "my-original": 100,
+      "br-wobble": 100,
+      "br-pad": 100,
+      "br-pluck": 100,
+      "br-door": 100,
+      "br-thunder": 100,
+      "pm-flute": [
+        44,
+        3
+      ],
+      "pm-kick": [
+        43,
+        3
+      ],
+      "pm-clav": [
+        68,
+        2
+      ],
+      "pm-pad": [
+        25,
+        4
+      ],
+      "pm-dual-lead": [
+        98,
+        3
+      ],
+      "pm-wind": [
+        8,
+        1
+      ],
+      "pm-siren": [
+        0,
+        1
+      ],
+      "pm-shimmer-pad": [
+        71,
+        3
+      ]
+    },
+    "sounds": [
+      "my-adv-1",
+      "my-remix-1",
+      "my-remix-2",
+      "my-original",
+      "br-wobble",
+      "br-pad",
+      "br-pluck",
+      "br-door",
+      "br-thunder"
+    ],
+    "grades": {
+      "ear": [
+        4,
+        75
+      ],
+      "doctor": [
+        8,
+        95
+      ],
+      "patchMaster": [
+        8,
+        75
+      ]
+    }
+  },
+  {
+    "format": "compressed, assignment link with Learn",
+    "code": "PY1BCoMwFESvIrP-KUmKtvln6K50JS5ioyBGDU3aCpK7F110Vm_gMbPhA9aEGYy7nYLvitswjyAksLpUpTxCGMEbohMKbEpCmETv36kD15Wmc5MJFozHPKRCg7CCD5uiE5r-NiHsO_0TbKTMhHav7UsE68D1Bq_B8lQRrN3hmkkRol--hZ1dEZc-Yf_y4NqQaQirB6v8Aw.tiwjui",
+    "name": "Sample Link",
+    "tasks": {
+      "sd-1": 95,
+      "pm-flute": [
+        62,
+        3
+      ]
+    },
+    "sounds": [
+      "br-pad"
+    ],
+    "grades": {
+      "ear": null,
+      "doctor": [
+        1,
+        95
+      ],
+      "patchMaster": [
+        1,
+        86
+      ]
+    }
+  },
+  {
+    "format": "first format (Sep 2026)",
+    "code": "eyJuIjoiU2FtcGxlIE9sZCIsInMiOjUwLCJhIjoiU1lOVEhfTEFCXzAxIiwidCI6MTc1ODM4MDQwMDAwMCwidGFza3MiOlt7InRhc2tJZCI6InNkLTEiLCJ0YXNrVGl0bGUiOiJPbGQgdGl0bGUiLCJzY29yZSI6MTAwfSx7InRhc2tJZCI6InBtLWtpY2siLCJ0YXNrVGl0bGUiOiJPbGQgdGl0bGUiLCJzY29yZSI6NzF9XSwic2lnIjoiMUIzRjNDNDgifQ==",
+    "name": "Sample Old",
+    "tasks": {
+      "sd-1": 100,
+      "pm-kick": 71
+    },
+    "sounds": [],
+    "grades": {
+      "ear": [
+        0,
+        null
+      ],
+      "doctor": [
+        1,
+        100
+      ],
+      "patchMaster": [
+        1,
+        92
+      ]
+    }
+  }
+]

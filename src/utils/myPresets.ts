@@ -1,5 +1,3 @@
-import { SynthParams } from '../types';
-
 /**
  * Quest 3: My Presets. Five slots where students build presets of their own:
  * two guided "adventures" from scratch, two remixes of the Playground presets,
@@ -25,11 +23,3 @@ export const MY_PRESET_SLOTS: MyPresetSlot[] = [
 export const REMIX_MIN_CHANGES = 3;
 export const ORIGINAL_MIN_CHANGES = 5;
 export const PRESET_NAME_MAX = 32;
-
-const BY_ID = new Map(MY_PRESET_SLOTS.map((s) => [s.id, s]));
-export const myPresetSlot = (id: string) => BY_ID.get(id);
-
-/** Blank starting patch for adventures and originals: one saw, filter open, nothing moving. */
-export function blankPatch(base: SynthParams): SynthParams {
-  return { ...base };
-}

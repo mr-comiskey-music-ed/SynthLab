@@ -33,7 +33,6 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 }) => {
   const [octave, setOctave] = useState<number>(octaveOffset);
   const [activeNotes, setActiveNotes] = useState<Set<string>>(new Set());
-  const [midiStatus, setMidiStatus] = useState<string>('Detecting MIDI...');
   const [keyLevels, setKeyLevels] = useState<Record<string, number>>({});
   const isMouseDownRef = useRef(false);
 
@@ -43,7 +42,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 
   // Initialize MIDI on mount
   useEffect(() => {
-    engine.setupMidi((status) => setMidiStatus(status));
+    engine.setupMidi();
   }, [engine]);
 
   // Sync active notes with the engine
@@ -129,7 +128,12 @@ export const Keyboard: React.FC<KeyboardProps> = ({
         }
       });
 
-      setKeyLevels(nextLevels);
+      // Redraw the keys only when a level has visibly moved (a held note sits still at Sustain)
+      setKeyLevels((prev) => {
+        const notes = Object.keys(nextLevels);
+        const same = notes.length === Object.keys(prev).length && notes.every((n) => n in prev && Math.abs(prev[n] - nextLevels[n]) < 0.004);
+        return same ? prev : nextLevels;
+      });
 
       // Continue loop if keys are active or held
       if (hasRunningNotes || activeNotes.size > 0) {

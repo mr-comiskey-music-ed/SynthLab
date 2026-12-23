@@ -8,7 +8,6 @@ interface AdsrVisualizerProps {
   sustain: number; // normalized 0 to 1
   release: number; // in seconds (e.g. 0.01 to 3.0)
   height?: number;
-  width?: number;
   showLabels?: boolean;
   className?: string;
   theme?: 'studio-retro' | 'hardware-bench' | 'diagram';
@@ -21,7 +20,6 @@ export const AdsrVisualizer: React.FC<AdsrVisualizerProps> = ({
   sustain,
   release,
   height = 180,
-  width = 380,
   showLabels = true,
   className = '',
   theme = 'diagram',
@@ -189,13 +187,12 @@ export const AdsrVisualizer: React.FC<AdsrVisualizerProps> = ({
       }
 
       currentLevelRef.current = currentLevel;
-      setDot({
-        active: stage !== 'idle',
-        x: currentX,
-        y: currentY,
-        level: currentLevel,
-        stage,
-      });
+      // Nothing moves while a note holds at Sustain, so don't redraw then
+      setDot((prev) =>
+        prev.stage === stage && prev.x === currentX && prev.y === currentY && prev.level === currentLevel
+          ? prev
+          : { active: stage !== 'idle', x: currentX, y: currentY, level: currentLevel, stage }
+      );
 
       if (keepGoing) {
         animIdRef.current = requestAnimationFrame(tick);
