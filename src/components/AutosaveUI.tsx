@@ -63,9 +63,11 @@ function describeWork(w: WorkSnapshot): string {
 /** Shown on load when this browser has saved work from an earlier visit. Restore is the default. */
 export const RestorePrompt: React.FC<{
   saved: { snapshot: WorkSnapshot; savedAt: number };
+  /** The assignment that comes back with it, if any. */
+  assignment?: string;
   onRestore: () => void;
   onStartFresh: () => void;
-}> = ({ saved, onRestore, onStartFresh }) => {
+}> = ({ saved, assignment, onRestore, onStartFresh }) => {
   const when = new Date(saved.savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const restoreRef = useRef<HTMLButtonElement>(null);
   const freshRef = useRef<HTMLButtonElement>(null);
@@ -89,7 +91,8 @@ export const RestorePrompt: React.FC<{
       <div className="w-full max-w-sm rounded-xl border border-white/15 bg-slate-900 p-5 shadow-xl">
         <h2 id="restore-title" className="font-mono text-base font-bold text-white">Restore your last session?</h2>
         <p id="restore-desc" className="mt-2 text-sm text-slate-300">
-          This browser saved {describeWork(saved.snapshot)} on {when}.
+          This browser saved {describeWork(saved.snapshot)} on {when}
+          {assignment ? `, for the assignment “${assignment === 'SYNTH_LAB_01' ? 'from your teacher’s link' : assignment}”` : ''}.
         </p>
         <div className="mt-4 flex gap-2">
           <button

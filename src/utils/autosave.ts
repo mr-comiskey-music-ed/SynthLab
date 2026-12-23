@@ -4,7 +4,8 @@ import { LEARN_STEPS } from './learnSteps';
 import { ST_STEPS } from './soundtrap';
 import { RS_STEPS } from './retroSynth';
 import { PHRASES } from './playback';
-import { taskTitle } from './taskCatalog';
+import { taskTitle, cleanTaskList } from './taskCatalog';
+import { HelpUsed, cleanHelp, mergeHelp } from './helpUsed';
 
 /**
  * Autosave: keeps a student's work in THEIR OWN browser (localStorage) so closing the tab or reloading
@@ -21,6 +22,10 @@ export interface WorkSnapshot {
   soundtrapDone?: number[];
   /** Missions finished per Retro Synth Guide step (optional extra). */
   retroDone?: number[];
+  /** Synth Doctor clues opened and Patch Master answers revealed. */
+  help?: HelpUsed;
+  /** The assignment link they were working from, so reopening the site without the link still grades the right tasks. */
+  assignment?: { name: string; tasks: string[]; learn?: boolean };
 }
 
 const KEY = 'synthlab:v1:autosave';
@@ -102,7 +107,12 @@ function cleanSnapshot(raw: unknown): WorkSnapshot | null {
     Math.round(clampNum(Array.isArray(raw.retroDone) ? raw.retroDone[i] : 0, 0, s.missions.length, 0))
   );
 
-  return { tasks, briefs, learnDone, soundtrapDone, retroDone };
+  const help = isObj(raw.help) ? cleanHelp(raw.help.clues, raw.help.revealed) : undefined;
+  const picked = isObj(raw.assignment) && Array.isArray(raw.assignment.tasks) ? cleanTaskList(raw.assignment.tasks.map(String)) : [];
+  const learn = isObj(raw.assignment) && raw.assignment.learn === true;
+  const assignment = picked.length || learn ? { name: (isObj(raw.assignment) && text(raw.assignment.name, 120)) || 'SYNTH_LAB_01', tasks: picked, ...(learn ? { learn } : {}) } : undefined;
+
+  return { tasks, briefs, learnDone, soundtrapDone, retroDone, ...(help ? { help } : {}), ...(assignment ? { assignment } : {}) };
 }
 
 /** Used so an empty, brand-new session never overwrites a good save. */
@@ -110,13 +120,45 @@ export const hasWork = (s: WorkSnapshot): boolean =>
   s.tasks.length > 0 ||
   Object.keys(s.briefs).length > 0 ||
   s.learnDone.some((n) => n > 0) ||
+  (!!s.help && (Object.keys(s.help.clues).length > 0 || s.help.revealed.length > 0)) ||
   (s.soundtrapDone ?? []).some((n) => n > 0) ||
   (s.retroDone ?? []).some((n) => n > 0);
+
+type Task = WorkSnapshot['tasks'][number];
+/** The same task done twice: the best score counts, and the higher number of tries. */
+export function mergeTasks(base: Task[], add: Task[]): Task[] {
+  const byId = new Map<string, Task>(base.map((t) => [t.taskId, t]));
+  for (const t of add) {
+    const old = byId.get(t.taskId);
+    byId.set(t.taskId, {
+      ...t,
+      score: Math.max(t.score, old?.score ?? 0),
+      ...(t.tries || old?.tries ? { tries: Math.max(t.tries ?? 0, old?.tries ?? 0) } : {}),
+    });
+  }
+  return [...byId.values()];
+}
+
+const maxEach = (a: number[] = [], b: number[] = []) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => Math.max(a[i] ?? 0, b[i] ?? 0));
+
+/** Two tabs' work put together. `mine` wins where both saved a sound for the same task. */
+export function mergeSnapshots(other: WorkSnapshot, mine: WorkSnapshot): WorkSnapshot {
+  return {
+    tasks: mergeTasks(other.tasks, mine.tasks),
+    briefs: { ...other.briefs, ...mine.briefs },
+    learnDone: maxEach(other.learnDone, mine.learnDone),
+    soundtrapDone: maxEach(other.soundtrapDone, mine.soundtrapDone),
+    retroDone: maxEach(other.retroDone, mine.retroDone),
+    help: mergeHelp(other.help, mine.help),
+    assignment: mine.assignment ?? other.assignment,
+  };
+}
 
 // ---------- Storage (every call is wrapped: storage can be blocked, full, or wiped) ----------
 export function loadSaved(): { snapshot: WorkSnapshot; savedAt: number } | null {
   try {
     const raw = window.localStorage.getItem(KEY);
+    lastSeen = raw;
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!isObj(parsed) || parsed.v !== VERSION) return null;
@@ -128,10 +170,23 @@ export function loadSaved(): { snapshot: WorkSnapshot; savedAt: number } | null 
   }
 }
 
-/** Returns true if the save worked. */
+// What this tab last saw in storage. Anything else there was written by another open tab.
+let lastSeen: string | null | undefined;
+let otherTab: WorkSnapshot | null = null;
+
+/** Returns true if the save worked. If another tab has saved since, its work is kept too. */
 export function writeSaved(snapshot: WorkSnapshot): boolean {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ v: VERSION, savedAt: Date.now(), data: snapshot }));
+    const now = window.localStorage.getItem(KEY);
+    if (now && now !== lastSeen) {
+      const parsed = JSON.parse(now);
+      const theirs = isObj(parsed) && parsed.v === VERSION ? cleanSnapshot(parsed.data) : null;
+      if (theirs) otherTab = otherTab ? mergeSnapshots(otherTab, theirs) : theirs;
+    }
+    const data = otherTab ? mergeSnapshots(otherTab, snapshot) : snapshot;
+    const json = JSON.stringify({ v: VERSION, savedAt: Date.now(), data });
+    window.localStorage.setItem(KEY, json);
+    lastSeen = json;
     return true;
   } catch {
     return false;

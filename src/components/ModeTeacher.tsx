@@ -2,7 +2,9 @@ import type { SaveStatus } from './AutosaveUI';
 import React, { useState, useEffect, useRef } from 'react';
 import { SynthParams, StudentSubmission, BriefWork, PhraseId } from '../types';
 import { encodeSubmission, decodeSubmission, DecodedSubmission } from '../utils/submissionCodec';
-import { gradesFor, headlineScore, Grades, taskInfo, gradedTaskIds, gradedDoneCount } from '../utils/taskCatalog';
+import { gradesFor, headlineScore, Grades, taskInfo, gradedTaskIds, gradedDoneCount, PATCH_GRADE_NOTE, PATCH_GRADE_RULE } from '../utils/taskCatalog';
+import { progressSignature } from '../utils/progressGuard';
+import { helpUsed } from '../utils/helpUsed';
 import { QuestBoxes, scoreLabel } from './QuestBoxes';
 import { learnSummary } from '../utils/learnProgress';
 import { soundtrapSummary } from '../utils/soundtrap';
@@ -41,6 +43,8 @@ interface ModeTeacherProps {
   assignedTasks?: string[];
   /** The link made Learn a required step. */
   learnAssigned?: boolean;
+  /** Go back to every task counting (the assignment is remembered with the saved work). */
+  onClearAssignment?: () => void;
   /** A code that arrived in the page link (?report=...). */
   sharedReport?: SharedReport | null;
   onLoadParams: (params: SynthParams) => void;
@@ -155,7 +159,7 @@ const GradeBoxes: React.FC<{
   ).filter(([, , g]) => g && g.done > 0);
 
   const pm = grades.patchMaster && (
-    <div className={box} title="You get 50% for trying each patch. The other 50% is based on your scores (85%+ match = full points).">
+    <div className={box} title={`Each patch: ${PATCH_GRADE_NOTE}`}>
       <span className={`${label} text-amber-300`}>Patch Master</span>
       <span className={`${big} font-bold text-white`}>{grades.patchMaster.score}%</span>
       <span className={sub}>
@@ -208,6 +212,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   assignmentCodeFromUrl = 'SYNTH_LAB_01',
   assignedTasks = [],
   learnAssigned = false,
+  onClearAssignment,
   sharedReport = null,
   onLoadParams,
   restoredName,
@@ -274,6 +279,11 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
   const gradedIds = gradedTaskIds(assignedTasks);
   const doneCount = gradedDoneCount(completedTasks, assignedTasks);
 
+  // A code only holds what was there when it was made. If the name or the work has changed since, ask for a new one.
+  const codeSignature = JSON.stringify([studentName.trim(), assignmentCodeFromUrl, assignedTasks, learnAssigned, progressSignature(completedTasks, briefWork)]);
+  const [codeMadeFor, setCodeMadeFor] = useState('');
+  const codeIsOld = !!submission && codeMadeFor !== codeSignature;
+
   const handleLockSubmission = async () => {
     if (!studentName.trim()) {
       alert('Type your name first, then click Get My Code.');
@@ -291,6 +301,8 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
       briefs: Object.keys(briefWork).length ? briefWork : undefined,
       learn: learnSummary(),
       learnAssigned: learnAssigned || undefined,
+      gradeRule: PATCH_GRADE_RULE,
+      help: helpUsed(),
       soundtrap: soundtrapSummary().done > 0 ? soundtrapSummary() : undefined,
       retro: retroSummary().done > 0 ? retroSummary() : undefined,
       // A code restored from a different name is flagged for the teacher.
@@ -301,6 +313,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
     const code = await encodeSubmission(newSub, currentParams);
     setIsLocking(false);
     setSubmission(newSub);
+    setCodeMadeFor(codeSignature);
     onCodeSaved();
     setRawReportCode(code);
     setCopyState('idle');
@@ -415,6 +428,16 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
           );
         })()}
 
+        {/* The assignment is remembered with the saved work, so there has to be a way out of it. */}
+        {(assignedTasks.length > 0 || learnAssigned) && onClearAssignment && (
+          <p className="mb-3 text-[11px] font-mono text-slate-400 flex flex-wrap items-center gap-x-2">
+            Graded on the tasks in your teacher’s assignment link. Anything else is extra.
+            <button type="button" onClick={onClearAssignment} className="underline underline-offset-2 text-slate-300 hover:text-white">
+              Not doing that assignment? Count every task
+            </button>
+          </p>
+        )}
+
         {/* Assigned task checklist */}
         {assignedTasks.length > 0 && (
           <div className="mb-6 p-4 rounded-xl bg-black/40 border border-white/10">
@@ -464,7 +487,12 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
 
 
         {/* Submission code */}
-        {submission && (
+        {submission && codeIsOld && (
+          <p className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 text-xs font-mono text-amber-200" role="status">
+            Your name or your work has changed since you made your code. Click <b>Update My Code</b> above, then copy the new one.
+          </p>
+        )}
+        {submission && !codeIsOld && (
           <div className="p-5 rounded-xl bg-black/70 border border-emerald-500/50 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
@@ -473,7 +501,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                   Your code is ready
                 </span>
               </div>
-              <GradeBoxes grades={gradesFor(submission.completedTasks, submission.assignedTasks)} learn={submission.learn} soundtrap={submission.soundtrap} retro={submission.retro} completed={submission.completedTasks} assigned={submission.assignedTasks} learnAssigned={submission.learnAssigned} compact />
+              <GradeBoxes grades={gradesFor(submission.completedTasks, submission.assignedTasks, submission.gradeRule)} learn={submission.learn} soundtrap={submission.soundtrap} retro={submission.retro} completed={submission.completedTasks} assigned={submission.assignedTasks} learnAssigned={submission.learnAssigned} compact />
             </div>
 
             <div className="space-y-3 pt-3 border-t border-white/10">
@@ -647,7 +675,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
                 )}
               </div>
               <div>
-                <GradeBoxes grades={gradesFor(checkedSub.completedTasks, checkedSub.assignedTasks)} learn={checkedSub.learn} soundtrap={checkedSub.soundtrap} retro={checkedSub.retro} completed={checkedSub.completedTasks} assigned={checkedSub.assignedTasks} learnAssigned={checkedSub.learnAssigned} compact />
+                <GradeBoxes grades={gradesFor(checkedSub.completedTasks, checkedSub.assignedTasks, checkedSub.gradeRule ?? 1)} learn={checkedSub.learn} soundtrap={checkedSub.soundtrap} retro={checkedSub.retro} completed={checkedSub.completedTasks} assigned={checkedSub.assignedTasks} learnAssigned={checkedSub.learnAssigned} compact />
                 <span className="block text-[11px] text-slate-500 mt-1">
                   {doneLabel(checkedSub)} {checkedSub.assignedTasks?.length ? 'assigned ' : ''}tasks · {checkedSub.assignmentCode}
                 </span>
@@ -660,6 +688,7 @@ export const ModeTeacher: React.FC<ModeTeacherProps> = ({
               briefs={checkedSub.briefs}
               learn={checkedSub.learn}
               learnAssigned={checkedSub.learnAssigned}
+              gradeRule={checkedSub.gradeRule ?? 1}
               soundtrap={checkedSub.soundtrap}
               retro={checkedSub.retro}
               onPlay={onPlayBrief}

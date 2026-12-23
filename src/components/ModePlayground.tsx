@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { SynthParams, Preset, ArpConfig, ArpDivision, ArpDirection, ThemeMode } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { INITIAL_PRESETS } from '../utils/presets';
@@ -40,6 +40,9 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
   const [bpm, setBpm] = useState<number>(120);
   const [division, setDivision] = useState<ArpDivision>('16n');
   const [direction, setDirection] = useState<ArpDirection>('up');
+
+  // The arpeggiator's switch is only on this screen, so it goes off when the student leaves.
+  useEffect(() => () => engine.setArpConfig({ enabled: false }), [engine]);
 
   // Tap Tempo State
   const tapTimesRef = useRef<number[]>([]);

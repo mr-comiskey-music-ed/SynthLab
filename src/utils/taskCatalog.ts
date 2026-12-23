@@ -1,6 +1,7 @@
 import { PATCH_MATCHER_CHALLENGES, SYNTH_DOCTOR_TICKETS, BLIND_TEST_CHALLENGES } from './presets';
 import { SOUND_BRIEFS } from './briefs';
 import { MY_PRESET_SLOTS } from './myPresets';
+import { scorePatch } from './patchScore';
 
 /**
  * Every gradeable task in the lab, in one place. Submission codes only carry
@@ -93,16 +94,30 @@ export interface MainGrade {
   total: number;
 }
 
-/** Best match % that earns the full "score" half of a Patch Master patch. */
-export const PATCH_MASTER_FULL_MATCH = 85;
-
 /**
- * Points for one Patch Master patch (0-100): 50 for trying it, plus up to 50 from
- * the best match score, scaled so a best match of 85% or more earns all 50.
+ * Patch Master grading rules. Codes carry the rule they were made under, so a code that was already
+ * turned in keeps the grade it had.
+ *   1 (codes without a mark): 50 for trying + 50 x best match / 85. Doing nothing scored about 81%.
+ *   2: 50 for a real try + up to 50 for how far the student got from the starting sound to a match (80%).
  */
-export function patchMasterPoints(best: number | undefined): number {
+export const PATCH_GRADE_RULE = 2;
+/** Best match % that earns all the points for a patch: the same score the quest calls a match. */
+export const PATCH_MASTER_FULL_MATCH = 80;
+const OLD_FULL_MATCH = 85;
+/** Settings a student has to really change before a Patch Master try counts. */
+export const PATCH_MIN_CHANGES = 2;
+/** One line about the grade, used wherever it's explained. */
+export const PATCH_GRADE_NOTE = `50% for really trying, 50% for how close you get (a ${PATCH_MASTER_FULL_MATCH}% match or better = full points)`;
+
+/** The match score each patch has before anything is touched. */
+const PATCH_START = new Map(PATCH_MATCHER_CHALLENGES.map((c) => [c.id, scorePatch(c.startParams, c).score]));
+
+/** Points for one Patch Master patch (0-100). */
+export function patchMasterPoints(id: string, best: number | undefined, rule: number = PATCH_GRADE_RULE): number {
   if (best === undefined) return 0;
-  return 50 + 50 * Math.min(1, Math.max(0, best) / PATCH_MASTER_FULL_MATCH);
+  if (rule < 2) return 50 + 50 * Math.min(1, Math.max(0, best) / OLD_FULL_MATCH);
+  const start = PATCH_START.get(id) ?? 0;
+  return 50 + 50 * Math.min(1, Math.max(0, best - start) / (PATCH_MASTER_FULL_MATCH - start));
 }
 
 export interface PatchMasterGrade {
@@ -116,6 +131,9 @@ export interface PatchMasterGrade {
 /** How many Sound Design Briefs a student must turn in to finish that quest. */
 export const DESIGN_REQUIRED = 4;
 
+/** How many of a quest's `picked` tasks finish it: all of them, except Sound Design (any 4). */
+export const questNeed = (cat: TaskCategory, picked: number) => (cat === 'Sound Design' ? Math.min(DESIGN_REQUIRED, picked) : picked);
+
 /** Sound Design Briefs are graded by the teacher's ear; the app only counts what was turned in. */
 export interface DesignProgress {
   submitted: number;
@@ -128,7 +146,7 @@ export interface Grades {
   /** The same two quests shown separately on the grade report. Null when none were assigned. */
   ear: MainGrade | null;
   doctor: MainGrade | null;
-  /** Patch Master: half for trying, half from match scores. Null when none were assigned. */
+  /** Patch Master: half for trying, half for how close they got. Null when none were assigned. */
   patchMaster: PatchMasterGrade | null;
   /** Sound Design Briefs turned in. Null when none were assigned. */
   design: DesignProgress | null;
@@ -146,12 +164,11 @@ export const isByEar = (id: string) => isDesignBrief(id) || isMyPreset(id);
  * Grades, each out of the assigned tasks (or all tasks when nothing was assigned):
  *  - Ear + Doctor grade: average score on assigned Ear Training + Synth Doctor tasks
  *    (an unfinished task counts as 0).
- *  - Patch Master grade: average over assigned patches of 50 points for trying plus up
- *    to 50 more from the best match (85%+ = full points); untried patches get 0.
+ *  - Patch Master grade: average of patchMasterPoints over assigned patches; untried patches get 0.
  *  - Sound Design: briefs turned in, out of the 4 required (the teacher grades them by ear).
  * Tasks done outside the assignment are shown but don't change any grade.
  */
-export function gradesFor(tasks: DoneTask[], assigned?: string[]): Grades {
+export function gradesFor(tasks: DoneTask[], assigned?: string[], patchRule: number = PATCH_GRADE_RULE): Grades {
   const graded = gradedTaskIds(assigned);
   const byId = new Map(tasks.map((t) => [t.taskId, t]));
   const mainIds = graded.filter((id) => !isPatchMaster(id) && !isByEar(id));
@@ -179,14 +196,14 @@ export function gradesFor(tasks: DoneTask[], assigned?: string[]): Grades {
   if (pmIds.length) {
     const tried = pmIds.filter((id) => byId.has(id)).map((id) => byId.get(id)!);
     patchMaster = {
-      score: Math.round(pmIds.reduce((s, id) => s + patchMasterPoints(byId.get(id)?.score), 0) / pmIds.length),
+      score: Math.round(pmIds.reduce((s, id) => s + patchMasterPoints(id, byId.get(id)?.score, patchRule), 0) / pmIds.length),
       tried: tried.length,
       total: pmIds.length,
       avgBestMatch: tried.length ? Math.round(tried.reduce((s, t) => s + t.score, 0) / tried.length) : null,
       totalTries: tried.reduce((s, t) => s + (t.tries || 1), 0),
     };
   }
-  const designNeeded = Math.min(DESIGN_REQUIRED, briefIds.length);
+  const designNeeded = questNeed('Sound Design', briefIds.length);
   const design = briefIds.length
     ? { submitted: Math.min(designNeeded, briefIds.filter((id) => byId.has(id)).length), total: designNeeded }
     : null;

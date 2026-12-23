@@ -52,6 +52,15 @@ export const PHRASES: Record<PhraseId, { label: string; notes: PhraseNote[] }> =
 /** Notes at chosen times: [note, start, length] triples. */
 export const at = (...items: [string, number, number][]): PhraseNote[] => items.map(([note, t, dur]) => ({ note, at: t, dur }));
 
+let homePatch: (() => SynthParams) | null = null;
+/**
+ * The app says what the student's own patch is right now. It comes back after a phrase plays another patch, even
+ * when the screen that started the phrase has closed since.
+ */
+export const setHomePatch = (get: () => SynthParams) => {
+  homePatch = get;
+};
+
 let stopCurrent: (() => void) | null = null;
 /** Bumped by every new phrase, so a stale "put the patch back" never lands mid-phrase. */
 let generation = 0;
@@ -149,7 +158,7 @@ async function playOnce(
       // Let the last release ring a moment before switching the patch back.
       const tail = Math.min(1.5, Math.max(0.05, opts.params.ampRelease));
       setTimeout(() => {
-        if (myGen === generation) engine.applyParams(opts.restore!());
+        if (myGen === generation) engine.applyParams((homePatch ?? opts.restore!)());
       }, tail * 1000);
     }
     opts.onDone?.();

@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SubtractiveEngine } from '../audio/synthEngine';
 import { ThemeMode, SynthParams } from '../types';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { VIZ_FONT, fitCanvas, vizPalette } from './vizUtils';
 import { startDrag } from './dragUtils';
 
 interface FilterVisualizerProps {
-  engine: SubtractiveEngine;
+  /** The student's own patch. Not read from the engine: while a challenge plays its target sound, that would show the answer. */
+  params: Pick<SynthParams, 'filterCutoff' | 'filterResonance' | 'filterRolloff'>;
   theme: ThemeMode;
   height?: number;
   /** Stretch to fill the height its parent gives it (height is then the minimum). */
@@ -37,10 +37,12 @@ interface FilterLayout {
   dotY: number;
 }
 
-export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, theme, height = 130, fill = false, onParamChange }) => {
+export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ params, theme, height = 130, fill = false, onParamChange }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const animFrameId = useRef<number | null>(null);
+  const { filterCutoff: cutoff, filterResonance: Q, filterRolloff: rolloff } = params;
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [fillH, setFillH] = useState(0);
   useEffect(() => {
@@ -58,6 +60,12 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
   const layoutRef = useRef<FilterLayout | null>(null);
   // 'hover' or 'drag' makes the dot bigger, so students can see it can be grabbed.
   const dotStateRef = useRef<'idle' | 'hover' | 'drag'>('idle');
+  const drawRef = useRef<() => void>(() => {});
+  const setDotState = (s: 'idle' | 'hover' | 'drag') => {
+    if (dotStateRef.current === s) return;
+    dotStateRef.current = s;
+    drawRef.current();
+  };
   const onChangeRef = useRef(onParamChange);
   onChangeRef.current = onParamChange;
 
@@ -80,7 +88,7 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
     const { L, rect } = hit;
     const offX = hit.x - L.dotX;
     const offY = hit.y - L.dotY;
-    dotStateRef.current = 'drag';
+    setDotState('drag');
     startDrag(e, (cx, cy) => {
       const x = ((cx - rect.left) * L.width) / rect.width - offX;
       const y = ((cy - rect.top) * L.height) / rect.height - offY;
@@ -88,12 +96,12 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
       const hz = Math.round(Math.pow(10, MIN_LOG + t * (MAX_LOG - MIN_LOG)));
       const db = DB_MIN + ((L.plotBottom - y) / (L.plotBottom - L.plotTop)) * (DB_MAX - DB_MIN);
       const res = Math.round(Math.max(RES_MIN, Math.min(RES_MAX, db / L.stages)) * 10) / 10;
-      const p = engine.getParams();
+      const p = paramsRef.current;
       if (hz !== Math.round(p.filterCutoff)) onChangeRef.current?.('filterCutoff', hz);
       if (res !== p.filterResonance) onChangeRef.current?.('filterResonance', res);
     });
     const end = () => {
-      dotStateRef.current = 'idle';
+      setDotState('idle');
       window.removeEventListener('mouseup', end);
       window.removeEventListener('touchend', end);
       window.removeEventListener('touchcancel', end);
@@ -127,6 +135,7 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Drawn only when something changes (a knob, the size, the dot), not on every frame.
     const render = () => {
       const fit = fitCanvas(canvas, cssHeight);
       if (!fit) return;
@@ -135,11 +144,6 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
       ctx.fillStyle = pal.bg;
       ctx.fillRect(0, 0, width, h);
       ctx.lineJoin = 'round';
-
-      const params: SynthParams = engine.getParams();
-      const cutoff = params.filterCutoff; // 20 - 20000
-      const Q = params.filterResonance; // 0.1 - 20
-      const rolloff = params.filterRolloff; // -12 or -24
 
       const freqToX = (f: number) =>
         ((Math.log10(Math.max(MIN_FREQ, Math.min(MAX_FREQ, f))) - MIN_LOG) / (MAX_LOG - MIN_LOG)) * width;
@@ -301,21 +305,27 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
 
       const peakText = peakDb > 0.8 ? `  (+${Math.round(peakDb)} dB)` : '';
       ctx.textAlign = 'right';
-      ctx.fillText(`Res ${params.filterResonance.toFixed(1)}${peakText}`, width - 12, ry);
+      ctx.fillText(`Res ${Q.toFixed(1)}${peakText}`, width - 12, ry);
       ctx.textBaseline = 'alphabetic';
       }
 
-      animFrameId.current = requestAnimationFrame(render);
     };
 
+    drawRef.current = render;
     render();
+  }, [cutoff, Q, rolloff, theme, cssHeight, isFullScreen, draggable]);
 
-    return () => {
-      if (animFrameId.current) {
-        cancelAnimationFrame(animFrameId.current);
-      }
-    };
-  }, [engine, theme, cssHeight, isFullScreen, draggable]);
+  // Redraw when the canvas changes width, and once the label font has loaded.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const redraw = () => drawRef.current();
+    document.fonts?.ready.then(redraw);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(redraw);
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, []);
 
   const containerClasses = isFullScreen
     ? 'fixed inset-4 md:inset-12 z-50 flex flex-col p-4 bg-slate-950 border-2 border-amber-500 shadow-2xl rounded-2xl'
@@ -368,11 +378,11 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ engine, them
           onMouseMove={draggable ? (e) => {
             if (dotStateRef.current === 'drag') return;
             const on = !!locate(e.clientX, e.clientY)?.onDot;
-            dotStateRef.current = on ? 'hover' : 'idle';
+            setDotState(on ? 'hover' : 'idle');
             e.currentTarget.style.cursor = on ? 'move' : '';
           } : undefined}
           onMouseLeave={draggable ? (e) => {
-            if (dotStateRef.current === 'hover') dotStateRef.current = 'idle';
+            if (dotStateRef.current === 'hover') setDotState('idle');
             e.currentTarget.style.cursor = '';
           } : undefined}
         />

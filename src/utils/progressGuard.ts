@@ -1,3 +1,4 @@
+import { helpUsed } from './helpUsed';
 import { StudentSubmission, BriefWork } from '../types';
 import { learnSummary } from './learnProgress';
 import { soundtrapSummary } from './soundtrap';
@@ -10,7 +11,7 @@ import { retroSummary } from './retroSynth';
 export function progressSignature(tasks: StudentSubmission['completedTasks'], briefs: Record<string, BriefWork>): string {
   const t = [...tasks].map((x) => `${x.taskId}:${Math.round(x.score)}:${x.tries ?? 0}`).sort();
   const b = Object.keys(briefs).sort().map((k) => `${k}:${JSON.stringify(briefs[k])}`);
-  return JSON.stringify([t, b, learnSummary().done, soundtrapSummary().done, retroSummary().done]);
+  return JSON.stringify([t, b, learnSummary(), soundtrapSummary().done, retroSummary().done, helpUsed()]);
 }
 
 export const hasProgress = (tasks: unknown[], briefs: Record<string, unknown>): boolean =>

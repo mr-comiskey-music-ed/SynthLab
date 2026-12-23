@@ -50,12 +50,14 @@ const Fader: React.FC<{
   pos: number;
   readout: string;
   onPos: (pos: number) => void;
+  /** Where a travel position ends up once its value is rounded, so arrow keys keep going until the value moves. */
+  snap?: (pos: number) => number;
   onReset?: () => void;
   disabled?: boolean;
   title?: string;
   /** Name for a bracket end on this fader's label (see Brackets). */
   anchor?: string;
-}> = ({ label, pos, readout, onPos, onReset, disabled, title, anchor }) => {
+}> = ({ label, pos, readout, onPos, snap = (u) => u, onReset, disabled, title, anchor }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [drag, setDrag] = useState(false);
 
@@ -116,7 +118,7 @@ const Fader: React.FC<{
         onDoubleClick={disabled ? undefined : onReset}
         tabIndex={disabled ? -1 : 0}
         aria-orientation="vertical"
-        onKeyDown={disabled ? undefined : sliderKeys(p, (u) => u, p, onPos)}
+        onKeyDown={disabled ? undefined : sliderKeys(p, snap, p, onPos)}
         role="slider"
         aria-label={label}
         aria-valuetext={readout}
@@ -316,6 +318,7 @@ export const SoundtrapView: React.FC<SoundtrapViewProps> = ({ patch, onChange, h
         pos={sliderPos(spec, patch[key])}
         readout={formatValue(spec, patch[key])}
         onPos={(pos) => onChange({ [key]: sliderValue(spec, pos) } as Partial<SoundtrapPatch>)}
+        snap={(pos) => sliderPos(spec, sliderValue(spec, pos))}
         onReset={() => onChange({ [key]: GUIDE_BASE[key] } as Partial<SoundtrapPatch>)}
         disabled={opts.disabled}
         title={opts.title}
@@ -331,6 +334,7 @@ export const SoundtrapView: React.FC<SoundtrapViewProps> = ({ patch, onChange, h
       pos={patch.lfoSyncDiv / (SYNC_DIVS.length - 1)}
       readout={SYNC_DIVS[patch.lfoSyncDiv]?.label ?? ''}
       onPos={(pos) => onChange({ lfoSyncDiv: Math.round(Math.max(0, Math.min(1, pos)) * (SYNC_DIVS.length - 1)) })}
+      snap={(pos) => Math.round(Math.max(0, Math.min(1, pos)) * (SYNC_DIVS.length - 1)) / (SYNC_DIVS.length - 1)}
       onReset={() => onChange({ lfoSyncDiv: GUIDE_BASE.lfoSyncDiv })}
       title="Synced to the song's tempo (120 BPM here)"
     />

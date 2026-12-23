@@ -1,4 +1,5 @@
 import { SynthParams, Preset, PatchMatcherChallenge, SynthDoctorTicket, BlindTestChallenge } from '../types';
+import { heldCutoff, isLow, isSmooth, oscLevels } from './doctorCheck';
 import { seq, chord, at } from './playback';
 
 export const DEFAULT_SYNTH_PARAMS: SynthParams = {
@@ -628,7 +629,7 @@ export const PATCH_MATCHER_CHALLENGES: PatchMatcherChallenge[] = [
     phrase: chord(['F3', 'C4', 'E4', 'G4'], 0, 4),
     gradeOn: { cutoff: 20, attack: 25, release: 20, lfo: 20, sustain: 5, osc2: 10 },
     targetParams: T_TWILIGHT,
-    startParams: startFrom(T_TWILIGHT, { filterCutoff: 3500, ampAttack: 0.2, ampRelease: 0.8, lfoDepth: 0.08, lfoRate: 3 }),
+    startParams: startFrom(T_TWILIGHT, { filterCutoff: 6000, ampAttack: 0.1, ampRelease: 0.5, lfoDepth: 0, lfoRate: 3 }),
   },
 ];
 
@@ -638,7 +639,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     id: 'sd-1',
     ticketNumber: 101,
     title: 'Unending Bass Drone',
-    clientComplaint: "The bass note won't stop playing when I let go of the keys! It just drones on forever in my recording.",
+    clientComplaint: "The bass note won't stop playing when I let go of the keys! It just drones on and on in my recording.",
     sectionClue: "Listen to what happens after you let go of a key. Which section shapes the sound over time?",
     diagnosticClue: "Check the Amp Envelope. What parameter tells the amplifier how long sound lingers after key release?",
     brokenParams: {
@@ -647,7 +648,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
       ampAttack: 0.01,
       ampDecay: 0.3,
       ampSustain: 0.8,
-      ampRelease: 5.5, // The bug: extreme release
+      ampRelease: 4, // The bug: extreme release (the knob's maximum)
     },
     paramKey: 'ampRelease',
     targetMax: 0.6,
@@ -671,6 +672,8 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     },
     paramKey: 'filterCutoff',
     targetMin: 2500,
+    isFixed: (p) => heldCutoff(p) >= 2500,
+    altExplanation: "That works! You used the Filter Envelope to open the filter on every note, so the bright harmonics get through. Turning up Cutoff does it too.",
     fixExplanation: "Spot on! Opening the Filter Cutoff restored all the bright harmonics from the sawtooth oscillator.",
     recommendedTheme: 'hardware-bench',
     phrase: at(['E4', 0, 0.3], ['G4', 0.35, 0.3], ['A4', 0.7, 0.6], ['G4', 1.35, 0.3], ['E4', 1.7, 0.8]),
@@ -690,6 +693,8 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     },
     paramKey: 'lfoDepth',
     targetMax: 0.12,
+    isFixed: (p) => p.lfoDepth <= 0.12 || p.lfoDestination !== 'pitch',
+    altExplanation: "That works! The LFO is still moving, but not the pitch any more, so the melody stays in tune. Turning down LFO Depth does it too.",
     fixExplanation: "Excellent diagnosis! Reducing or zeroing out the LFO Pitch Depth locked the oscillators back in tune.",
     recommendedTheme: 'studio-retro',
     phrase: at(['C4', 0, 0.9], ['E4', 1.0, 0.9], ['G4', 2.0, 1.2]),
@@ -720,7 +725,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     title: 'Ear-Piercing Feedback Shriek',
     clientComplaint: "Whenever I play higher notes, the synth lets out an excruciating high-pitched screaming squeal!",
     sectionClue: "There is a whistling peak riding on top of the sound. It is coming from the filter.",
-    diagnosticClue: "Examine the Filter Resonance (Q). Self-oscillating high resonance creates an intense harmonic spike.",
+    diagnosticClue: "Examine the Filter Resonance (Q). Very high resonance boosts a narrow band right at the cutoff, and that band whistles.",
     brokenParams: {
       ...DEFAULT_SYNTH_PARAMS,
       filterCutoff: 3200,
@@ -728,7 +733,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     },
     paramKey: 'filterResonance',
     targetMax: 6,
-    fixExplanation: "Well done! Taming the filter resonance eliminated the harsh self-oscillation howl.",
+    fixExplanation: "Well done! Taming the filter resonance got rid of the harsh whistle at the cutoff.",
     recommendedTheme: 'studio-retro',
     phrase: seq(['C4', 'G4', 'C5', 'G5'], 0.45, 0.4),
   },
@@ -757,7 +762,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     title: 'Silent Second Oscillator',
     clientComplaint: "I'm making changes to VCO 2, but they don't seem to be doing anything!",
     sectionClue: "Only one of the two oscillators is reaching your ears.",
-    diagnosticClue: "Look at the Mixer / Oscillator Balance or VCO 2 Level. Is VCO 2 turned down or balance panned all the way left?",
+    diagnosticClue: "Look at VCO 2's Level. A detuned oscillator can't be heard if it's turned all the way down.",
     brokenParams: {
       ...DEFAULT_SYNTH_PARAMS,
       vco1Level: 0.9,
@@ -766,6 +771,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     },
     paramKey: 'vco2Level',
     targetMin: 0.4,
+    isFixed: (p) => oscLevels(p).vco2 >= 0.4,
     fixExplanation: "Problem solved! Turning up VCO 2 Level unlocked the rich, thick beating sound of two detuned oscillators.",
     recommendedTheme: 'studio-retro',
     phrase: at(['A2', 0, 2.2]),
@@ -785,6 +791,8 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     },
     paramKey: 'vco1Waveform',
     targetValues: ['triangle', 'sine'],
+    isFixed: isSmooth,
+    altExplanation: "That works! The harsh harmonics are gone, so the tone is smooth. The most direct fix is at the source: a Sine or Triangle wave has few harmonics to begin with.",
     fixExplanation: "Brilliant! Switching to a Sine or Triangle wave removed the harsh harmonic buzz, creating a pure flute tone.",
     recommendedTheme: 'hardware-bench',
     phrase: at(['G5', 0, 0.45], ['A5', 0.5, 0.45], ['B5', 1.0, 0.45], ['D6', 1.5, 1.0]),
@@ -792,7 +800,7 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
   {
     id: 'sd-9',
     ticketNumber: 109,
-    title: 'Insect Buzz Bass (Missing Low-End)',
+    title: 'Insect Buzz Bass',
     clientComplaint: "Our bass track sounds like an annoying insect buzzing in the high treble register! There is zero low-end bass punch vibrating through the studio monitors.",
     sectionClue: "Every note is in the wrong register: way too high for a bass.",
     diagnosticClue: "Check the VCO 1 Octave switch. A bassline needs to be pitched down into the low register (-1 or -2 octaves).",
@@ -805,7 +813,9 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     },
     paramKey: 'vco1Octave',
     targetMax: -1,
-    fixExplanation: "Excellent diagnosis! Lowering the VCO Octave down to -1 or -2 dropped the pitch into true, room-shaking sub-bass territory.",
+    isFixed: isLow,
+    altExplanation: "That works! Something is now sounding down in the bass register, where a bassline belongs. VCO 1's Octave switch is the quickest way there.",
+    fixExplanation: "Excellent diagnosis! Lowering the VCO Octave down to -1 or -2 dropped the notes into a real bass register. -1 is a classic bass; -2 gets down into sub-bass.",
     recommendedTheme: 'hardware-bench',
     phrase: at(['C3', 0, 0.35], ['C3', 0.4, 0.2], ['D#3', 0.75, 0.3], ['F3', 1.1, 0.3], ['G3', 1.5, 0.6]),
   },

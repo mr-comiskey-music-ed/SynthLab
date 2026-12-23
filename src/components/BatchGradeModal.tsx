@@ -22,7 +22,7 @@ import {
   formatDate,
   STRUGGLE_THRESHOLD,
 } from '../utils/batchGrading';
-import { ALL_TASKS, TASK_CATEGORIES, gradedDoneCount } from '../utils/taskCatalog';
+import { ALL_TASKS, PATCH_GRADE_NOTE, TASK_CATEGORIES, gradedDoneCount } from '../utils/taskCatalog';
 import { SynthParams, PhraseId } from '../types';
 import { QuestBoxes } from './QuestBoxes';
 
@@ -215,7 +215,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                 </span>
               ))}
               {effortAverage !== null && (
-                <span className={`px-3 py-1.5 rounded-lg border font-bold ${gradeColor(effortAverage)}`} title="50% for trying each patch, 50% from match scores (85%+ = full points)">
+                <span className={`px-3 py-1.5 rounded-lg border font-bold ${gradeColor(effortAverage)}`} title={`${PATCH_GRADE_NOTE}. Codes made before the new rule keep their old grade.`}>
                   Patch Master avg {effortAverage}%
                 </span>
               )}
@@ -366,7 +366,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                     <span className="text-center text-emerald-300/80" title="Quest 2: Synth Doctor">Doctor</span>
                     <span className="text-center text-violet-300/80" title="Quest 3: My Presets turned in (graded by ear)">Presets</span>
                     <span className="text-center text-fuchsia-300/80" title="Quest 4: Sound Design briefs turned in (graded by ear)">Design</span>
-                    <span className="text-center text-amber-300/80" title="Quest 5: Patch Master: 50% for trying, 50% from match scores">Patch</span>
+                    <span className="text-center text-amber-300/80" title={`Quest 5: Patch Master: ${PATCH_GRADE_NOTE}`}>Patch</span>
                     <span />
                   </div>
                   {visible.map((e, pos) => {
@@ -451,6 +451,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                               briefs={s.briefs}
                               learn={s.learn}
                               learnAssigned={s.learnAssigned}
+                              gradeRule={s.gradeRule ?? 1}
                               soundtrap={s.soundtrap}
                               retro={s.retro}
                               onPlay={onPlayBrief}

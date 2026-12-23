@@ -14,7 +14,9 @@ export const TicketNav: React.FC<{
   /** Tooltip for one item in the picker. */
   itemTitle?: (i: number) => string;
   doneLabel?: string;
-}> = ({ noun, count, index, onPick, isDone, itemTitle, doneLabel = 'done' }) => {
+  /** Not part of the teacher's assignment: dimmed, and marked "extra". */
+  isExtra?: (i: number) => boolean;
+}> = ({ noun, count, index, onPick, isDone, itemTitle, doneLabel = 'done', isExtra }) => {
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -59,7 +61,7 @@ export const TicketNav: React.FC<{
             <button
               key={i}
               type="button"
-              title={itemTitle?.(i)}
+              title={`${itemTitle?.(i) ?? ''}${isExtra?.(i) ? ' (extra, not graded)' : ''}`}
               aria-current={i === index ? 'true' : undefined}
               onClick={() => {
                 onPick(i);
@@ -71,12 +73,15 @@ export const TicketNav: React.FC<{
                   : isDone(i)
                   ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/40'
                   : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-              }`}
+              } ${isExtra?.(i) && i !== index ? 'opacity-45' : ''}`}
             >
               {i + 1}
               {isDone(i) && <Check className="w-3 h-3" aria-label={doneLabel} />}
             </button>
           ))}
+          {isExtra && Array.from({ length: count }, (_, i) => i).some(isExtra) && (
+            <p className="col-span-5 text-[11px] text-slate-400 text-center pt-0.5">Faded = extra, not graded</p>
+          )}
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 import { SynthParams, StudentSubmission, BriefWork } from '../types';
 import { DEFAULT_SYNTH_PARAMS } from './presets';
+import { cleanHelp } from './helpUsed';
 import { taskTitle, gradesFor, headlineScore, cleanTaskList } from './taskCatalog';
 
 /**
@@ -119,12 +120,13 @@ function unpackBriefs(raw: unknown): Record<string, BriefWork> | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Learn progress packs as [steps done, total steps]; codes from before it was tracked have none. */
+/** Learn progress packs as [steps done, total steps, which steps (bits)]; codes from before it was tracked have none. */
 function unpackLearn(raw: unknown): StudentSubmission['learn'] {
   if (!Array.isArray(raw)) return undefined;
   const total = Math.max(0, Math.round(Number(raw[1]) || 0));
   const done = Math.max(0, Math.min(total, Math.round(Number(raw[0]) || 0)));
-  return total ? { done, total } : undefined;
+  const steps = Math.max(0, Math.round(Number(raw[2]) || 0));
+  return total ? { done, total, ...(steps ? { steps } : {}) } : undefined;
 }
 
 // ---------- Compression (deflate + URL-safe base64) ----------
@@ -170,6 +172,43 @@ function checksum(text: string): string {
   return h.toString(36);
 }
 
+/** From a code that was cut off: whatever still unpacks from its beginning. */
+async function decompressStart(code: string): Promise<string> {
+  let out = '';
+  try {
+    const bytes = fromBase64Url(code.slice(0, code.length - (code.length % 4)));
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    // A small piece at a time, so everything before the cut comes out before the error does.
+    (async () => {
+      for (let i = 0; i < bytes.length; i += 16) await writer.write(bytes.slice(i, i + 16) as BufferSource);
+      await writer.close();
+    })().catch(() => {});
+    const reader = ds.readable.getReader();
+    const dec = new TextDecoder();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      out += dec.decode(value, { stream: true });
+    }
+  } catch {
+    /* the cut-off end */
+  }
+  return out;
+}
+
+/** For a code that can't be read: whether it really is a SynthLab code, and the student's name if that part survived. */
+export async function peekBrokenCode(code: string): Promise<{ name: string } | null> {
+  const start = await decompressStart(code.split('.')[0]);
+  if (!/^\{"v":\d/.test(start)) return null;
+  const m = start.match(/"n":"((?:[^"\\]|\\.)*)"/);
+  try {
+    return { name: m ? String(JSON.parse(`"${m[1]}"`)) : '' };
+  } catch {
+    return { name: '' };
+  }
+}
+
 // ---------- Submission codes ----------
 export interface DecodedSubmission {
   submission: StudentSubmission;
@@ -193,7 +232,15 @@ export async function encodeSubmission(submission: StudentSubmission, params?: S
     packed.p = Object.keys(p).length ? p : 0; // 0 = default patch
   }
   if (submission.briefs && Object.keys(submission.briefs).length) packed.b = packBriefs(submission.briefs);
-  if (submission.learn) packed.l = [submission.learn.done, submission.learn.total];
+  if (submission.gradeRule) packed.g = submission.gradeRule;
+  if (submission.learn) packed.l = [submission.learn.done, submission.learn.total, ...(submission.learn.steps ? [submission.learn.steps] : [])];
+  if (submission.help) {
+    // Clues only matter until the ticket is fixed (its score is locked then).
+    const done = new Set(submission.completedTasks.map((t) => t.taskId));
+    const clues = Object.fromEntries(Object.entries(submission.help.clues).filter(([id]) => !done.has(id)));
+    if (Object.keys(clues).length) packed.c = clues;
+    if (submission.help.revealed.length) packed.q = submission.help.revealed;
+  }
   if (submission.soundtrap) packed.s = [submission.soundtrap.done, submission.soundtrap.total];
   if (submission.retro) packed.r = [submission.retro.done, submission.retro.total];
   if (submission.restoredFrom) packed.o = submission.restoredFrom.trim();
@@ -234,17 +281,20 @@ function parseSubmissionJson(json: string, check: string): DecodedSubmission | n
       return { taskId, taskTitle: taskTitle(taskId), score: Number(score) || 0, ...(tries ? { tries: Number(tries) } : {}) };
     });
     const assignedTasks = typeof d.x === 'string' ? cleanTaskList(d.x.split(',')) : [];
+    const gradeRule = Math.max(1, Math.round(Number(d.g) || 1));
     return {
       submission: {
         studentName: d.n,
         assignmentCode: d.a || DEFAULT_ASSIGNMENT,
         assignedTasks,
         timestamp: (Number(d.t) || 0) * 1000,
-        totalScore: headlineScore(gradesFor(completedTasks, assignedTasks)),
+        totalScore: headlineScore(gradesFor(completedTasks, assignedTasks, gradeRule)),
         completedTasks,
         encodedVerification: check,
         patchUrl: '',
         briefs: unpackBriefs(d.b),
+        gradeRule,
+        help: cleanHelp(d.c, d.q),
         learn: unpackLearn(d.l),
         soundtrap: unpackLearn(d.s),
         retro: unpackLearn(d.r),
@@ -288,7 +338,7 @@ function decodeLegacySubmission(raw: string): DecodedSubmission | null {
         studentName: d.n,
         assignmentCode: d.a || DEFAULT_ASSIGNMENT,
         timestamp: d.t || 0,
-        totalScore: headlineScore(gradesFor(completedTasks)),
+        totalScore: headlineScore(gradesFor(completedTasks, undefined, 1)),
         completedTasks,
         encodedVerification: d.sig,
         patchUrl: '',

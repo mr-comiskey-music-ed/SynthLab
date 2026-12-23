@@ -1,5 +1,5 @@
 import { StudentSubmission, SynthParams } from '../types';
-import { decodeSubmissionForGrading } from './submissionCodec';
+import { DecodedSubmission, decodeSubmissionForGrading, peekBrokenCode } from './submissionCodec';
 import { ALL_TASKS, TASK_CATEGORIES, TaskCategory, letterGrade, taskInfo, gradedTaskIds, gradedDoneCount, gradesFor, Grades, isDesignBrief, isMyPreset, isByEar } from './taskCatalog';
 
 /** A Patch Matcher score under this counts as "lost points" in class patterns. */
@@ -31,10 +31,6 @@ export interface BatchParseResult {
   duplicatesRemoved: number;
 }
 
-// New codes are <compressed>.<checksum>; older codes are one long base64 run.
-const LOOKS_LIKE_CODE = /^[A-Za-z0-9_-]{20,}\.[a-z0-9]{1,8}$/;
-const LONG_TOKEN = 30;
-
 /** Category counts, out of the tasks this student was assigned. */
 function summarize(sub: StudentSubmission): Record<TaskCategory, CategorySummary> {
   const out = {} as Record<TaskCategory, CategorySummary>;
@@ -53,66 +49,142 @@ function summarize(sub: StudentSubmission): Record<TaskCategory, CategorySummary
   return out;
 }
 
+// New codes are <compressed>.<checksum>; older codes are one long base64 run.
+const CODE = /[A-Za-z0-9_-]{20,}\.[a-z0-9]{1,8}(?![A-Za-z0-9])/;
+const LONG_RUN = 30;
+/** A code pasted from email can be wrapped over this many lines. */
+const MAX_PIECES = 60;
+
+/** Lines Classroom puts around a code. Never a student's name. */
+const NOT_A_NAME = /^(turned in|handed in|graded|returned|missing|assigned|resubmitted|done late|no attachments|(add )?private comment|class comment|pdf|code)\b/i;
+
+interface Piece {
+  text: string;
+  line: number;
+}
+
+/** Ways to read one run of characters: as it is, or without list numbers, bullets, _italics_ or "code=" stuck to it. */
+const readings = (t: string): string[] => {
+  const longest = t.split('=').sort((a, b) => b.length - a.length)[0];
+  return [...new Set([t.match(CODE)?.[0], t, longest.match(CODE)?.[0], t.replace(/^[-_]+|[-_]+$/g, '').match(CODE)?.[0]].filter((x): x is string => !!x))];
+};
+
 /**
- * Pull every submission code out of pasted text (a column from Classroom or a
- * spreadsheet, one per line, comma-separated, mixed with names...), then
- * decode each one.
+ * Pull every submission code out of pasted text and decode it. The text can be a column from Classroom or a
+ * spreadsheet, one code per line, or a whole page with names, links and file names mixed in. Codes still
+ * read when they're in brackets, quotes or **bold**, followed by a period, wrapped over several lines, or inside a
+ * ?report= link. Links and file names are not reported as broken codes.
  */
 export async function parseBatch(text: string): Promise<BatchParseResult> {
-  const seen = new Set<string>();
-  const jobs: { token: string; label: string }[] = [];
-  // How many times each exact code was pasted: two students turning in one code looks just like this.
-  const pasted = new Map<string, number>();
-  const pastedBy = new Map<string, Set<string>>();
+  const lines = text
+    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '')
+    .split(/\r?\n/)
+    // Keep the code out of a report link; drop every other link.
+    .map((l) => l.replace(/\S*[?&]report=([^&#\s)\]}>"'”’*]+)\S*/g, ' $1 ').replace(/(?:https?:\/\/|www\.)\S+/g, ' '));
+
+  const pieces: Piece[] = [];
+  lines.forEach((l, line) => {
+    for (const m of l.matchAll(/[A-Za-z0-9_\-.+/=%]+/g)) {
+      const t = m[0].replace(/\.+$/, '');
+      if (t) pieces.push({ text: t, line });
+    }
+  });
+
+  type Found = { code: string; decoded: DecodedSubmission; edited: boolean; times: number; by: Set<string> };
+  const found = new Map<string, Found>();
+  const unreadable: string[] = [];
+  const brokenSeen = new Set<string>();
   let duplicatesRemoved = 0;
 
-  for (const line of text.split(/\r?\n/)) {
-    const tokens = line.split(/[\s,;"'|]+/).filter(Boolean);
-    const candidates = tokens.filter((t) => LOOKS_LIKE_CODE.test(t) || t.length >= LONG_TOKEN);
-    // The rest of the line (usually the student's name) labels a code that can't be read.
-    const label = tokens.filter((t) => !candidates.includes(t)).join(' ').slice(0, 40);
-    for (const token of candidates) {
-      pasted.set(token, (pasted.get(token) || 0) + 1);
-      if (label) pastedBy.set(token, (pastedBy.get(token) || new Set()).add(label));
-      if (seen.has(token)) {
-        duplicatesRemoved++;
-        continue;
-      }
-      seen.add(token);
-      jobs.push({ token, label });
+  /** A code that passes its check wins; one that reads but fails it (changed by hand) is second best. */
+  const read = async (t: string) => {
+    let edited: { code: string; decoded: DecodedSubmission; edited: boolean } | null = null;
+    for (const code of readings(t)) {
+      const d = await decodeSubmissionForGrading(code);
+      if (d && !d.edited) return { code, ...d };
+      if (d) edited ??= { code, ...d };
     }
+    return edited;
+  };
+
+  /** The words around a code that can't be read: its own line, or the line above (Classroom puts the name there). */
+  const labelFor = (line: number) => {
+    for (let l = line; l >= Math.max(0, line - 2); l--) {
+      const words = lines[l]
+        .split(/[\s,;|]+/)
+        .filter((w) => /\p{L}/u.test(w) && w.length < LONG_RUN)
+        .join(' ')
+        .trim();
+      if (words && !NOT_A_NAME.test(words)) return words.slice(0, 40);
+    }
+    return '';
+  };
+
+  for (let i = 0; i < pieces.length; i++) {
+    const first = pieces[i];
+    if (first.text.length < 20) continue;
+    let hit = await read(first.text);
+    let used = 1;
+    if ((!hit || hit.edited) && first.text.length >= LONG_RUN) {
+      // Maybe it was wrapped: add the pieces after it until it makes a whole code.
+      let joined = first.text;
+      for (let k = 1; k < MAX_PIECES && i + k < pieces.length; k++) {
+        if (pieces[i + k].line - pieces[i + k - 1].line > 1) break;
+        joined += pieces[i + k].text;
+        if (!/\.[a-z0-9]{1,8}$/.test(joined)) continue;
+        const d = await decodeSubmissionForGrading(joined);
+        if (d && !d.edited) {
+          hit = { code: joined, ...d };
+          used = k + 1;
+          break;
+        }
+      }
+    }
+    if (hit) {
+      i += used - 1;
+      const label = labelFor(first.line);
+      const old = found.get(hit.code);
+      if (old) {
+        old.times++;
+        duplicatesRemoved++;
+        if (label) old.by.add(label);
+      } else found.set(hit.code, { ...hit, times: 1, by: new Set(label ? [label] : []) });
+      continue;
+    }
+    if (first.text.length < LONG_RUN || brokenSeen.has(first.text)) continue;
+    const peek = await peekBrokenCode(readings(first.text)[0]);
+    // Not one of ours from the start? Only speak up if it's a long random-looking run (a file name or an ID isn't).
+    const looksLikeCode = /^[A-Za-z0-9_\-+/=]{60,}(\.[a-z0-9]{1,8})?$/.test(first.text) && /[a-z]/.test(first.text) && /[A-Z]/.test(first.text) && /\d/.test(first.text);
+    if (!peek && !looksLikeCode) continue;
+    brokenSeen.add(first.text);
+    unreadable.push(peek?.name || labelFor(first.line) || `code starting ${first.text.slice(0, 10)}… ending …${first.text.slice(-6)}`);
+    // Skip the rest of a broken code that was wrapped over more lines.
+    while (i + 1 < pieces.length && pieces[i + 1].line === pieces[i].line + 1 && pieces[i + 1].text.length >= LONG_RUN && !(await read(pieces[i + 1].text)) && !(await peekBrokenCode(pieces[i + 1].text))) i++;
   }
 
-  const decoded = await Promise.all(jobs.map((j) => decodeSubmissionForGrading(j.token)));
-  const unreadable: string[] = [];
   const entries: BatchEntry[] = [];
-  decoded.forEach((d, i) => {
-    const { token, label } = jobs[i];
-    if (!d) {
-      unreadable.push(label || `code starting ${token.slice(0, 10)}… ending …${token.slice(-6)}`);
-      return;
-    }
-    const { submission, patchParams } = d.decoded;
+  for (const { decoded, edited, times, by } of found.values()) {
+    const { submission, patchParams } = decoded;
     const flags: string[] = [];
-    if (d.edited) flags.push('Edited or damaged: this code fails its check, so it may have been changed by hand');
-    const times = pasted.get(token) || 1;
-    const by = [...(pastedBy.get(token) || [])];
+    if (edited) flags.push('Edited or damaged: this code fails its check, so it may have been changed by hand');
     if (times > 1)
       flags.push(
-        `This exact code was pasted ${times} times${by.length > 1 ? ` (next to ${by.join(' and ')})` : ''}: two students may have turned in the same code`
+        by.size === 1
+          ? `This exact code was pasted ${times} times, each time by the name ${[...by][0]}`
+          : `This exact code was pasted ${times} times${by.size > 1 ? ` (next to ${[...by].join(' and ')})` : ''}: two students may have turned in the same code`
       );
     if (submission.restoredFrom) flags.push(`Brought in from ${submission.restoredFrom}'s code`);
     entries.push({
       id: entries.length,
       submission,
       patchParams,
-      grades: gradesFor(submission.completedTasks, submission.assignedTasks),
+      grades: gradesFor(submission.completedTasks, submission.assignedTasks, submission.gradeRule ?? 1),
       letter: '',
       categories: summarize(submission),
       hasMultipleSubmissions: false,
       flags,
     });
-  });
+  }
 
   for (const e of entries) e.letter = e.grades.main ? letterGrade(e.grades.main.score) : '';
 
@@ -198,14 +270,16 @@ export function formatDate(ms: number): string {
   return new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-/** Gradebook CSV, downloaded straight to the teacher's computer. */
+/** Gradebook CSV, downloaded straight to the teacher's computer. Counts are "4 of 5": Sheets and Excel turn "4/5" into a date. */
 export function downloadBatchCsv(entries: BatchEntry[]) {
   const esc = (v: unknown) => {
-    const s = String(v ?? '');
+    let s = String(v ?? '');
+    if (/^[=+@\t\r-]/.test(s)) s = `'${s}`; // so a name can never run as a spreadsheet formula
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const header = [
     'Student', 'Assignment', 'Submitted',
+    'Ear Training Grade %', 'Synth Doctor Grade %',
     'Ear + Doctor Grade', 'Ear + Doctor Letter',
     'Patch Master Grade %', 'Patch Master Tried', 'Patch Master Avg Best Match', 'Patch Master Total Tries',
     'Sound Design Turned In', 'Sound Design Grade (by ear)',
@@ -224,22 +298,24 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
       s.studentName,
       s.assignmentCode,
       s.timestamp ? new Date(s.timestamp).toISOString().slice(0, 16).replace('T', ' ') : '',
+      e.grades.ear?.score ?? 'N/A',
+      e.grades.doctor?.score ?? 'N/A',
       e.grades.main?.score ?? 'N/A',
       e.letter || 'N/A',
       e.grades.patchMaster?.score ?? 'N/A',
-      e.grades.patchMaster ? `${e.grades.patchMaster.tried}/${e.grades.patchMaster.total}` : 'N/A',
+      e.grades.patchMaster ? `${e.grades.patchMaster.tried} of ${e.grades.patchMaster.total}` : 'N/A',
       e.grades.patchMaster?.avgBestMatch ?? '',
       e.grades.patchMaster?.totalTries ?? '',
-      e.grades.design ? `${e.grades.design.submitted}/${e.grades.design.total}` : 'N/A',
+      e.grades.design ? `${e.grades.design.submitted} of ${e.grades.design.total}` : 'N/A',
       '', // left blank for the teacher
-      e.grades.myPresets ? `${e.grades.myPresets.submitted}/${e.grades.myPresets.total}` : 'N/A',
+      e.grades.myPresets ? `${e.grades.myPresets.submitted} of ${e.grades.myPresets.total}` : 'N/A',
       '',
-      doneLabel(s),
-      (s.learn ? `${s.learn.done}/${s.learn.total}` : 'not recorded') + (s.learnAssigned ? ' (assigned)' : ''),
-      s.soundtrap ? `${s.soundtrap.done}/${s.soundtrap.total}` : '',
-      s.retro ? `${s.retro.done}/${s.retro.total}` : '',
+      doneLabel(s).replace('/', ' of '),
+      (s.learn ? `${s.learn.done} of ${s.learn.total}` : 'not recorded') + (s.learnAssigned ? ' (assigned)' : ''),
+      s.soundtrap ? `${s.soundtrap.done} of ${s.soundtrap.total}` : '',
+      s.retro ? `${s.retro.done} of ${s.retro.total}` : '',
       ...TASK_CATEGORIES.flatMap((c) => [
-        `${e.categories[c].done}/${e.categories[c].total}`,
+        `${e.categories[c].done} of ${e.categories[c].total}`,
         e.categories[c].done ? e.categories[c].average : '',
       ]),
       // blank = not done; "–" = not part of this student's assignment
@@ -253,7 +329,7 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
       e.flags.join('; '),
     ].map(esc).join(',');
   });
-  const blob = new Blob([[header.map(esc).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob(['\uFEFF' + [header.map(esc).join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

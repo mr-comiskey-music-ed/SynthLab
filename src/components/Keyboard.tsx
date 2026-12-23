@@ -196,10 +196,29 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     [octave]
   );
 
+  // Which note each held computer key started. Letting go stops that same note, even if the octave has
+  // changed since.
+  const heldKeysRef = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    // Letting go of a key while another window has the focus is never reported, so stop everything then.
+    const releaseAll = () => {
+      isMouseDownRef.current = false;
+      const notes = new Set(heldKeysRef.current.values());
+      heldKeysRef.current.clear();
+      notes.forEach((n) => engine.noteOff(n));
+    };
+    window.addEventListener('blur', releaseAll);
+    return () => {
+      window.removeEventListener('blur', releaseAll);
+      releaseAll();
+    };
+  }, [engine]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept if typing in an input
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
+      // Don't intercept if typing in an input, or for shortcuts like Ctrl+S
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (e.key.toLowerCase() === 'z') {
         handleOctaveShift(-1);
@@ -212,17 +231,17 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 
       if (e.repeat) return;
       const note = keyToNoteMap(e.key);
-      if (note && !activeNotes.has(note)) {
-        engine.noteOn(note);
+      if (note && !heldKeysRef.current.has(e.code)) {
+        heldKeysRef.current.set(e.code, note);
+        if (!activeNotes.has(note)) engine.noteOn(note);
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
-      const note = keyToNoteMap(e.key);
-      if (note) {
-        engine.noteOff(note);
-      }
+      const note = heldKeysRef.current.get(e.code);
+      if (!note) return;
+      heldKeysRef.current.delete(e.code);
+      if (![...heldKeysRef.current.values()].includes(note)) engine.noteOff(note);
     };
 
     window.addEventListener('keydown', handleKeyDown);

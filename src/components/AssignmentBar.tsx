@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, ArrowRight } from 'lucide-react';
 import { BriefWork, StudentSubmission } from '../types';
-import { ALL_TASKS, gradedTaskIds } from '../utils/taskCatalog';
+import { ALL_TASKS, gradedTaskIds, questNeed } from '../utils/taskCatalog';
 import { learnSummary } from '../utils/learnProgress';
 import { Category, QUEST_ORDER, assignedQuests } from './ModeChallenges';
 
@@ -38,7 +38,8 @@ export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTas
       const q = QUEST_ORDER.find((x) => x.id === id)!;
       const tasks = ALL_TASKS.filter((t) => t.category === q.category && graded.has(t.id));
       const n = tasks.filter((t) => done.has(t.id)).length;
-      return { id, label: q.short, done: n >= tasks.length, count: `${n}/${tasks.length}` };
+      const need = questNeed(q.category, tasks.length);
+      return { id, label: q.short, done: n >= need, count: `${Math.min(n, need)}/${need}` };
     }),
   ];
   const open = (id: Category | 'learn') => (id === 'learn' ? onOpenLearn?.() : onOpenQuest(id));

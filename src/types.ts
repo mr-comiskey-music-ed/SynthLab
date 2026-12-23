@@ -150,7 +150,11 @@ export interface SynthDoctorTicket {
   targetValue?: any;
   /** Any of these values fixes it (e.g. sine or triangle). */
   targetValues?: any[];
+  /** Judges the whole patch: true when the client's problem is really gone, whichever control did it. */
+  isFixed?: (p: SynthParams) => boolean;
   fixExplanation: string;
+  /** Shown instead when the student fixed it another way than the expected control. */
+  altExplanation?: string;
   recommendedTheme: ThemeMode;
   /** A test phrase that makes this ticket's problem easy to hear. */
   phrase: PhraseNote[];
@@ -233,11 +237,15 @@ export interface StudentSubmission {
   /** Sound Design Brief patches, by brief id. */
   briefs?: Record<string, BriefWork>;
   /** Learn walkthrough steps finished when the code was made. Missing on codes made before this was tracked. */
-  learn?: { done: number; total: number };
+  learn?: { done: number; total: number; /** Which steps are done, one bit per step. */ steps?: number };
   /** Optional Soundtrap Synth Guide steps finished (ungraded). Missing when the student never opened it. */
   soundtrap?: { done: number; total: number };
   /** Optional Retro Synth Guide steps finished (ungraded). Missing when the student never opened it. */
   retro?: { done: number; total: number };
+  /** Synth Doctor clues opened and Patch Master answers revealed, so restoring a code doesn't wipe them. */
+  help?: { clues: Record<string, number>; revealed: string[] };
+  /** Which Patch Master grading rule the code was made under (missing = the first one). See patchMasterPoints. */
+  gradeRule?: number;
   /** Name on the code this one was restored from, when it differs from the student's name now. */
   restoredFrom?: string;
   /** The assignment link made Learn a required step (`&learn=1`, code key `xl`, Dec 2026). */

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   SynthParams,
   ThemeMode,
@@ -12,13 +12,14 @@ import { SubtractiveEngine } from './audio/synthEngine';
 import { DEFAULT_SYNTH_PARAMS, INITIAL_PRESETS } from './utils/presets';
 import { decodeSubmission, decodePatch, DecodedSubmission } from './utils/submissionCodec';
 import { restoreLearnSteps, restoreLearnDone, learnDoneSnapshot } from './utils/learnProgress';
-import { type WorkSnapshot, hasWork, loadSaved, writeSaved } from './utils/autosave';
+import { type WorkSnapshot, hasWork, loadSaved, mergeTasks, writeSaved } from './utils/autosave';
 import { SaveIndicator, RestorePrompt, UndoFreshBar, type SaveStatus } from './components/AutosaveUI';
 import { hasProgress, progressSignature } from './utils/progressGuard';
 import { parseBatch, BatchParseResult } from './utils/batchGrading';
 import { cleanTaskList, isPatchMaster, taskTitle } from './utils/taskCatalog';
 import { briefInfo } from './utils/briefs';
-import { PHRASES, playPhrase } from './utils/playback';
+import { helpUsed, restoreHelp } from './utils/helpUsed';
+import { PHRASES, playPhrase, setHomePatch, stopPhrase } from './utils/playback';
 import { BatchGradeModal } from './components/BatchGradeModal';
 import { BatchReviewBar } from './components/BatchReviewBar';
 import { StudioRetroView } from './components/StudioRetroView';
@@ -133,6 +134,21 @@ export default function App() {
   const [assignedTasks, setAssignedTasks] = useState<string[]>([]);
   // The assignment link made Learn a required first step (`&learn=1`).
   const [learnAssigned, setLearnAssigned] = useState(false);
+  // The page was opened with an assignment link, which wins over one remembered from last time.
+  const fromLinkRef = useRef(false);
+  const hasAssignment = assignedTasks.length > 0 || learnAssigned;
+  /** Bring back the assignment that saved work (or a code) was made for, unless a link has already set one. */
+  const restoreAssignment = (a: WorkSnapshot['assignment']) => {
+    if (!a || fromLinkRef.current || hasAssignment || (!a.tasks.length && !a.learn)) return;
+    setAssignmentCode(a.name);
+    setAssignedTasks(a.tasks);
+    setLearnAssigned(!!a.learn);
+  };
+  const handleClearAssignment = () => {
+    setAssignmentCode('SYNTH_LAB_01');
+    setAssignedTasks([]);
+    setLearnAssigned(false);
+  };
 
   // Engine ref singleton
   const engineRef = useRef<SubtractiveEngine | null>(null);
@@ -143,6 +159,14 @@ export default function App() {
   // The current patch, for putting it back after a preview plays a different one.
   const paramsRef = useRef(params);
   paramsRef.current = params;
+  // Counts whole-patch loads, to tell whether a screen has just put its own patch on the synth.
+  const patchLoadsRef = useRef(0);
+  const loadsAtGuideRef = useRef(0);
+  // Changing tabs stops whatever phrase is playing (before the new screen starts anything of its own).
+  useLayoutEffect(() => {
+    setHomePatch(() => paramsRef.current);
+    stopPhrase();
+  }, [activeMode]);
 
   // A guide panel's extra hardware (HPF, Sub-Osc, Chorus, two LFOs...) is only on while that guide is open.
   const stPatchRef = useRef(stPatch);
@@ -153,7 +177,10 @@ export default function App() {
   const beforeGuideRef = useRef<SynthParams | null>(null);
   useEffect(() => {
     if (activeMode === 'soundtrap' || activeMode === 'retro') {
-      if (!beforeGuideRef.current) beforeGuideRef.current = paramsRef.current;
+      if (!beforeGuideRef.current) {
+        beforeGuideRef.current = paramsRef.current;
+        loadsAtGuideRef.current = patchLoadsRef.current;
+      }
       if (activeMode === 'soundtrap') {
         loadGuideParams(stToParams(stPatchRef.current));
         engine.setExtras(stToExtras(stPatchRef.current));
@@ -164,7 +191,9 @@ export default function App() {
     } else {
       engine.setExtras({});
       if (beforeGuideRef.current) {
-        loadParams(beforeGuideRef.current);
+        // A challenge that just opened with its own patch (a ticket, a brief...) keeps it.
+        const challengeLoaded = activeMode === 'challenges' && patchLoadsRef.current !== loadsAtGuideRef.current;
+        if (!challengeLoaded) loadParams(beforeGuideRef.current);
         beforeGuideRef.current = null;
       }
     }
@@ -181,6 +210,7 @@ export default function App() {
     };
 
     const handleAssignmentParam = (assignParam: string, tasksParam?: string, learn?: boolean) => {
+      fromLinkRef.current = true;
       if (assignParam) setAssignmentCode(assignParam);
       if (tasksParam) {
         setAssignedTasks(cleanTaskList(tasksParam.split(',')));
@@ -249,6 +279,7 @@ export default function App() {
   };
 
   const loadParams = (next: SynthParams) => {
+    patchLoadsRef.current++;
     const fixed = mainVolume(next);
     setParams(fixed);
     engine.applyParams(fixed);
@@ -330,8 +361,9 @@ export default function App() {
   };
 
   // Latest progress (read by autosave and, if saving ever fails, the leave warning).
-  const progressRef = useRef({ completedTasks, briefWork });
-  progressRef.current = { completedTasks, briefWork };
+  const assignment = hasAssignment ? { name: assignmentCode, tasks: assignedTasks, ...(learnAssigned ? { learn: true } : {}) } : undefined;
+  const progressRef = useRef({ completedTasks, briefWork, assignment });
+  progressRef.current = { completedTasks, briefWork, assignment };
 
   /** Called when the student makes a code: what's on screen is now safely in it. */
   const handleCodeSaved = () => {
@@ -349,10 +381,12 @@ export default function App() {
   const autosaveOn = restoreOffer === null;
 
   const saveNow = () => {
-    const { completedTasks: t, briefWork: b } = progressRef.current;
+    const { completedTasks: t, briefWork: b, assignment } = progressRef.current;
     const snap: WorkSnapshot = { tasks: t, briefs: b, learnDone: learnDoneSnapshot(),
       soundtrapDone: soundtrapDoneSnapshot(),
       retroDone: retroDoneSnapshot(),
+      help: helpUsed(),
+      assignment,
     };
     if (!hasWork(snap)) return; // never overwrite a good save with an empty session
     const json = JSON.stringify(snap);
@@ -403,20 +437,13 @@ export default function App() {
   const handleRestoreSaved = () => {
     if (!restoreOffer) return;
     const saved = restoreOffer.snapshot;
-    const byId = new Map<string, StudentSubmission['completedTasks'][number]>(completedTasks.map((t) => [t.taskId, t]));
-    for (const t of saved.tasks) {
-      const old = byId.get(t.taskId);
-      byId.set(t.taskId, {
-        ...t,
-        score: Math.max(t.score, old?.score ?? 0),
-        ...(t.tries || old?.tries ? { tries: Math.max(t.tries ?? 0, old?.tries ?? 0) } : {}),
-      });
-    }
-    setCompletedTasks([...byId.values()]);
+    setCompletedTasks(mergeTasks(completedTasks, saved.tasks));
     setBriefWork({ ...saved.briefs, ...briefWork });
     restoreLearnDone(saved.learnDone);
     restoreSoundtrapDone(saved.soundtrapDone);
     restoreRetroDone(saved.retroDone);
+    restoreHelp(saved.help);
+    restoreAssignment(saved.assignment);
     setSavedAt(restoreOffer.savedAt);
     setSaveStatus('saved');
     setRestoreOffer(null);
@@ -443,22 +470,15 @@ export default function App() {
   /** Bring a student's earlier work back from their code, keeping anything newer they've already done here. */
   const handleRestore = (d: DecodedSubmission): string => {
     const s = d.submission;
-    const byId = new Map<string, StudentSubmission['completedTasks'][number]>(completedTasks.map((t) => [t.taskId, t]));
-    for (const t of s.completedTasks) {
-      const old = byId.get(t.taskId);
-      byId.set(t.taskId, {
-        ...t,
-        score: Math.max(t.score, old?.score ?? 0),
-        ...(t.tries || old?.tries ? { tries: Math.max(t.tries ?? 0, old?.tries ?? 0) } : {}),
-      });
-    }
-    const tasks = [...byId.values()];
+    const tasks = mergeTasks(completedTasks, s.completedTasks);
     const briefs = { ...(s.briefs ?? {}), ...briefWork };
     setCompletedTasks(tasks);
     setBriefWork(briefs);
-    if (s.learn) restoreLearnSteps(s.learn.done);
+    if (s.learn) restoreLearnSteps(s.learn.done, s.learn.steps);
     if (s.soundtrap) restoreSoundtrapSteps(s.soundtrap.done);
     if (s.retro) restoreRetroSteps(s.retro.done);
+    restoreHelp(s.help);
+    restoreAssignment({ name: s.assignmentCode, tasks: s.assignedTasks ?? [], learn: s.learnAssigned });
     if (d.patchParams) loadParams(d.patchParams);
     setRestoredName(s.studentName);
     // If nothing was added on top of the code, there is nothing unsaved.
@@ -485,7 +505,7 @@ export default function App() {
       } text-slate-100 flex flex-col justify-between`}
     >
       {restoreOffer && (
-        <RestorePrompt saved={restoreOffer} onRestore={handleRestoreSaved} onStartFresh={handleStartFresh} />
+        <RestorePrompt saved={restoreOffer} assignment={fromLinkRef.current ? undefined : restoreOffer.snapshot.assignment?.name} onRestore={handleRestoreSaved} onStartFresh={handleStartFresh} />
       )}
       {setAside && !restoreOffer && (
         <UndoFreshBar onUndo={handleUndoFresh} onDismiss={() => setSetAside(null)} />
@@ -710,6 +730,7 @@ export default function App() {
             assignmentCodeFromUrl={assignmentCode}
             assignedTasks={assignedTasks}
             learnAssigned={learnAssigned}
+            onClearAssignment={handleClearAssignment}
             sharedReport={sharedReport}
             onLoadParams={loadParams}
             restoredName={restoredName}

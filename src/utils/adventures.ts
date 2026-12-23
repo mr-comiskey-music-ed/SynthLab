@@ -1,4 +1,5 @@
 import { SynthParams, PhraseId } from '../types';
+import { LEARN_BASE } from './learnSteps';
 
 /**
  * Choose-your-own-adventure sound builds. Each one starts from a plain patch
@@ -21,6 +22,11 @@ export interface Adventure {
   name: string;
   blurb: string;
   phrase: PhraseId;
+  /**
+   * Settings that differ from the blank patch at the start, so that no step is already done when students
+   * reach it (they have to make each move themselves).
+   */
+  start?: Partial<SynthParams>;
   steps: AdventureStep[];
 }
 
@@ -34,6 +40,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Bass',
     blurb: 'The low end that holds a track together.',
     phrase: 'bassRiff',
+    start: { vco1Waveform: 'triangle', ampRelease: 0.8 },
     steps: [
       {
         title: 'Pick the raw sound',
@@ -67,7 +74,7 @@ export const ADVENTURES: Adventure[] = [
       },
       {
         title: 'Tighten up',
-        text: 'Keep Amp Release under 0.3 s so notes don’t smear into each other.',
+        text: 'Bring Amp Release under 0.3 s so notes don’t smear into each other.',
         taste: 'Try Voices: Mono with a little Glide if you want notes to slide.',
         check: (p) => p.ampRelease <= 0.3,
       },
@@ -116,6 +123,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Lead',
     blurb: 'The melody voice that sings on top.',
     phrase: 'leadLine',
+    start: { vco1Waveform: 'sine', ampAttack: 0.2, ampSustain: 0.4 },
     steps: [
       {
         title: 'Bright source',
@@ -220,6 +228,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Keys',
     blurb: 'A keyboard sound for chords, like an electric piano or organ.',
     phrase: 'padChords',
+    start: { ampRelease: 0.1 },
     steps: [
       {
         title: 'Choose the tone',
@@ -252,6 +261,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Pluck',
     blurb: 'Short, bouncy notes for arpeggios and riffs.',
     phrase: 'pluckArp',
+    start: { vco1Waveform: 'triangle' },
     steps: [
       {
         title: 'Pick a source',
@@ -284,6 +294,7 @@ export const ADVENTURES: Adventure[] = [
     name: 'Percussion',
     blurb: 'A drum: snare, hi-hat, tom or something new.',
     phrase: 'drumBeat',
+    start: { filterCutoff: 3500 },
     steps: [
       {
         title: 'Mostly noise',
@@ -314,3 +325,6 @@ export const ADVENTURES: Adventure[] = [
 ];
 
 export const adventureInfo = (id: string) => ADVENTURES.find((a) => a.id === id);
+
+/** The patch an adventure opens with. */
+export const adventureStart = (a: Adventure): SynthParams => ({ ...LEARN_BASE, ...a.start });

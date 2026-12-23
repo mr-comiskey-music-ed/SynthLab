@@ -793,12 +793,19 @@ export class SubtractiveEngine {
 
   // --- Arpeggiator Logic ---
   public setArpConfig(config: Partial<ArpConfig>) {
+    const wasOn = this.arpConfig.enabled;
     this.arpConfig = { ...this.arpConfig, ...config };
     if (this.arpConfig.enabled && this.heldNotesList.length > 0) {
       this.stopArpTimer();
       this.ensureArpRunning();
     } else if (!this.arpConfig.enabled) {
       this.stopArpTimer();
+      if (wasOn) {
+        // Keys held while it was running don't carry on as notes (or come back when it's switched on again).
+        this.heldNotesList = [];
+        for (const v of this.voices) v.release();
+        this.notifyEnvelope(false);
+      }
     }
   }
 

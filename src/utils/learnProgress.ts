@@ -18,6 +18,8 @@ export interface LearnSummary {
   /** Steps with every mission finished. */
   done: number;
   total: number;
+  /** Which steps are done, one bit per step (so a restored code marks the right ones when some were skipped). */
+  steps?: number;
 }
 
 /** How many Learn steps are fully finished right now. */
@@ -25,14 +27,19 @@ export function learnSummary(): LearnSummary {
   return {
     done: LEARN_STEPS.filter((s, i) => (learnProgress.done[i] ?? 0) >= s.missions.length).length,
     total: LEARN_STEPS.length,
+    steps: LEARN_STEPS.reduce((bits, s, i) => bits | ((learnProgress.done[i] ?? 0) >= s.missions.length ? 1 << i : 0), 0),
   };
 }
 
 /**
- * Put the walkthrough back to "the first `steps` steps are finished" (steps are done in order, and a code only
- * records how many were done). Never takes progress away.
+ * Put finished steps back from a code. `bits` says which ones; codes made before that was recorded only say how
+ * many, so those count from the start. Never takes progress away.
  */
-export function restoreLearnSteps(steps: number): void {
+export function restoreLearnSteps(steps: number, bits?: number): void {
+  if (bits) {
+    restoreLearnDone(LEARN_STEPS.map((s, i) => (bits & (1 << i) ? s.missions.length : 0)));
+    return;
+  }
   const n = Math.max(0, Math.min(LEARN_STEPS.length, Math.round(steps)));
   if (!n) return;
   LEARN_STEPS.forEach((s, i) => {

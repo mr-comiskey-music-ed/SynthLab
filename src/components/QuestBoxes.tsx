@@ -7,6 +7,7 @@ import {
   gradedTaskIds,
   gradesFor,
   isByEar,
+  PATCH_GRADE_NOTE,
 } from '../utils/taskCatalog';
 import { BriefReviewList } from './BriefReviewList';
 import { Check, Circle, BookOpen, AlertTriangle } from 'lucide-react';
@@ -47,6 +48,8 @@ interface QuestBoxesProps {
   learn?: StudentSubmission['learn'];
   /** The assignment link made Learn required. */
   learnAssigned?: boolean;
+  /** Patch Master grading rule the code was made under (missing = today's). */
+  gradeRule?: number;
   /** Optional Soundtrap Synth Guide progress; shown only once the student has finished a step. */
   soundtrap?: StudentSubmission['soundtrap'];
   /** Optional Retro Synth Guide progress; shown only once the student has finished a step. */
@@ -92,10 +95,10 @@ const Row: React.FC<{ title: string; value: React.ReactNode; done: boolean; mute
  * The grade report, one box per part of the app in the order students meet them:
  * Learn, then the five challenges. Used for a student's own report and for a teacher checking a code.
  */
-export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assignedTasks, briefs, learn, learnAssigned, soundtrap, retro, onPlay, onLoad }) => {
+export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assignedTasks, briefs, learn, learnAssigned, gradeRule, soundtrap, retro, onPlay, onLoad }) => {
   const graded = new Set(gradedTaskIds(assignedTasks));
   const byId = new Map<string, StudentSubmission['completedTasks'][number]>(completedTasks.map((t) => [t.taskId, t]));
-  const grades = gradesFor(completedTasks, assignedTasks);
+  const grades = gradesFor(completedTasks, assignedTasks, gradeRule);
 
   // ---- Learn ----
   const learnTone = TONES.indigo;
@@ -190,7 +193,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
                   <span className="font-bold text-white">
                     {g ? `${g.submitted}/${g.total}` : turnedIn}
                   </span>{' '}
-                  turned in{!isPresets ? ` · ${DESIGN_REQUIRED} needed` : ''} · graded by ear
+                  turned in · graded by ear
                 </>
               }
             >
@@ -208,8 +211,8 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
 
         // Scored challenges: every assigned task, done or not (plus any extras that were done)
         const rows = [...assigned, ...tasks.filter((t) => !graded.has(t.id) && byId.has(t.id))];
-        const scores = doneAssigned.map((t) => byId.get(t.id)!.score);
-        const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+        // The real grade: a task that isn't done counts as 0.
+        const grade = q.category === 'Blind Ear Test' ? grades.ear : grades.doctor;
         const isPatch = q.category === 'Patch Matcher';
         const pmGrade = isPatch ? grades.patchMaster : null;
 
@@ -232,9 +235,9 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
               ) : (
                 <>
                   <b className="text-white">{doneAssigned.length}/{assigned.length}</b> done
-                  {avg !== null && (
+                  {grade && doneAssigned.length > 0 && (
                     <>
-                      {' '}· avg <b className="text-white">{avg}%</b>
+                      {' '}· grade <b className="text-white">{grade.score}%</b>
                     </>
                   )}
                 </>
@@ -259,7 +262,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
             </div>
             {isPatch && pmGrade && pmGrade.avgBestMatch !== null && (
               <p className="mt-1.5 text-[11px] text-slate-500">
-                avg best match {pmGrade.avgBestMatch}% · {pmGrade.totalTries} tries in all · 50% for trying + 50% from match score (85%+ = full)
+                avg best match {pmGrade.avgBestMatch}% · {pmGrade.totalTries} tries in all · {gradeRule === 1 ? 'older code: 50% for trying + 50% from match score (85%+ = full)' : PATCH_GRADE_NOTE}
               </p>
             )}
           </Shell>

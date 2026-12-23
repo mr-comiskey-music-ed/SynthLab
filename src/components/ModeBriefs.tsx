@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
+import { ExtraTag } from './ExtraTag';
+import { useKeepDraft } from '../utils/questSession';
 import { SynthParams, BriefWork, SoundBrief } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
-import { SOUND_BRIEFS, changedSettingsCount, MIN_CHANGES_TO_SAVE, BRIEF_NOTE_MAX, BRIEFS_TO_FINISH, briefTips } from '../utils/briefs';
+import { SOUND_BRIEFS, changedSettingsCount, MIN_CHANGES_TO_SAVE, BRIEF_NOTE_MAX, briefTips } from '../utils/briefs';
 import { QuestComplete } from './QuestComplete';
 import { DEFAULT_SYNTH_PARAMS } from '../utils/presets';
 import { stopPhrase } from '../utils/playback';
@@ -18,6 +20,10 @@ interface ModeBriefsProps {
   onGoToPlayground?: () => void;
   onGoToReport?: () => void;
   nextQuest?: { label: string; onGo: () => void };
+  /** True for a brief the assignment link didn't pick. */
+  isExtra: (id: string) => boolean;
+  /** Briefs to save to finish the quest. */
+  needed: number;
 }
 
 // Kept for this visit only (nothing is stored): hints opened and notes typed, per brief.
@@ -26,20 +32,19 @@ const draftNotes: Record<string, string> = {};
 // Each brief starts from a blank patch. The patch a student was building is kept per brief (this visit
 // only), so going back to a brief picks up where they left off instead of losing their work.
 const briefDrafts: Record<string, SynthParams> = {};
-let currentBriefId: string = SOUND_BRIEFS[0].id;
+let currentBriefId: string | null = null;
 const startPatchFor = (id: string): SynthParams => ({ ...(briefDrafts[id] ?? DEFAULT_SYNTH_PARAMS) });
-/** Call when leaving the Sound Design tab, so the patch being built is kept for next time. */
-export const rememberBriefDraft = (p: SynthParams) => {
-  briefDrafts[currentBriefId] = { ...p };
-};
 
 /**
  * Quest 4: Sound Design Briefs. Open-ended requests with no single right answer.
  * Students build a patch, test it in a musical context, and save it into their
  * submission code. The teacher listens and grades by ear.
  */
-export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWork, onSaveBrief, onLoadParams, onGoToPlayground, onGoToReport, nextQuest }) => {
-  const [activeId, setActiveId] = useState(currentBriefId);
+export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWork, onSaveBrief, onLoadParams, onGoToPlayground, onGoToReport, nextQuest, isExtra, needed }) => {
+  const [activeId, setActiveId] = useState(() => currentBriefId ?? (SOUND_BRIEFS.find((b) => !isExtra(b.id)) ?? SOUND_BRIEFS[0]).id);
+  // With an assignment, only the picked briefs finish the quest. (None picked: any brief does.)
+  const counted = SOUND_BRIEFS.some((b) => !isExtra(b.id)) ? SOUND_BRIEFS.filter((b) => !isExtra(b.id)) : SOUND_BRIEFS;
+  const someExtra = SOUND_BRIEFS.some((b) => isExtra(b.id));
   const [, rerender] = useState(0);
   const [justSaved, setJustSaved] = useState<string | null>(null);
   // Tips from the last save of each brief (this visit only).
@@ -50,11 +55,15 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
   const saved = briefWork[brief.id];
   const changes = changedSettingsCount(params);
   const canSave = changes >= MIN_CHANGES_TO_SAVE;
-  const savedCount = SOUND_BRIEFS.filter((b) => briefWork[b.id]).length;
+  const savedCount = counted.filter((b) => briefWork[b.id]).length;
+  // The patch being built is kept for each brief as knobs turn, so leaving this screen never loses it.
+  useKeepDraft(activeId, params, (id, p) => {
+    briefDrafts[id] = p;
+  });
   const brieTips = tips[brief.id] ?? [];
 
   // Opening the quest, or moving to another brief, starts that brief from a blank patch.
-  useEffect(() => {
+  useLayoutEffect(() => {
     onLoadParams(startPatchFor(activeId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -62,7 +71,6 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
   const selectBrief = (id: string) => {
     if (id === activeId) return;
     stopPhrase();
-    briefDrafts[activeId] = { ...params };
     currentBriefId = id;
     setActiveId(id);
     onLoadParams(startPatchFor(id));
@@ -116,7 +124,9 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
                         : 'bg-slate-800/80 text-slate-200 border-white/5 hover:bg-slate-700'
                     }`}
                   >
-                    <span className="truncate">{b.title}</span>
+                    <span className={`truncate ${isExtra(b.id) && b.id !== activeId ? 'opacity-50' : ''}`} title={isExtra(b.id) ? 'Extra, not graded' : undefined}>
+                      {b.title}
+                    </span>
                     {briefWork[b.id] && <CheckCircle className={`w-3.5 h-3.5 shrink-0 ${b.id === activeId ? 'text-slate-950' : 'text-emerald-400'}`} />}
                   </button>
                 ))}
@@ -124,7 +134,8 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
             </div>
           ))}
           <p className="text-[11px] text-slate-400 font-mono">
-            {savedCount} of {BRIEFS_TO_FINISH} needed to finish ({savedCount}/{SOUND_BRIEFS.length} saved). Pick any {BRIEFS_TO_FINISH}.
+            {savedCount} of {needed} needed to finish{counted.length > needed ? ` (${savedCount}/${counted.length} saved). Pick any ${needed}.` : '.'}
+            {someExtra && ' Faded = extra, not graded.'}
           </p>
         </div>
 
@@ -134,6 +145,7 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200">{brief.kind}</span>
               <h3 className="text-sm font-bold text-white">{brief.title}</h3>
+              {isExtra(brief.id) && <ExtraTag />}
             </div>
             <p className="text-sm text-slate-100 italic">“{brief.ask}”</p>
             <p className="text-xs text-slate-400 mt-1.5">
@@ -242,11 +254,11 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
           </div>
         </div>
       </div>
-      {savedCount >= BRIEFS_TO_FINISH && (
+      {savedCount >= needed && (
         <QuestComplete
           quest="Sound Design"
           tone="fuchsia"
-          summary={`${savedCount} sounds saved. Extra briefs are welcome: they show your teacher more of your style.`}
+          summary={`${savedCount} sound${savedCount === 1 ? '' : 's'} saved. Extra briefs are welcome: they show your teacher more of your style.`}
           onGoToPlayground={onGoToPlayground}
           onGoToReport={onGoToReport}
           nextQuest={nextQuest}
