@@ -18,7 +18,8 @@ themselves with sound.
   cookies, no other storage. The submission code is still what students
   hand in. On load, a "Restore your last session?" dialog says what was
   saved (tasks, Learn steps, saved sound names) and offers Restore (the
-  default, focused) or Start Fresh; autosave stays off until they answer.
+  default, focused) or Start Fresh (work saved from an assignment gets
+  three choices, see Structure); autosave stays off until they answer.
   Start Fresh keeps the old save until new work replaces it, with an
   Undo bar until then.
 - Must run well on Chromebooks and stay lightweight.
@@ -41,7 +42,7 @@ themselves with sound.
 Learn, then five challenges in this order: 1. A/B Ear Training,
 2. Synth Doctor, 3. My Presets, 4. Sound Design, 5. Patch Master.
 (In code, Patch Master is still called "Patch Matcher".)
-- By default every task counts. The Teacher tab's optional
+- By default every task counts. Teacher Tools' optional
   "Assignment Link" builder (`AssignmentLinkBuilder.tsx`) makes a link
   with `?assignment=<name>&tasks=<ids>` so students are graded only on
   the picked tasks. The link carries the task list; nothing is stored.
@@ -85,8 +86,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   small grid, `TicketNav.tsx`) show checks, and Ear Training answers are
   rebuilt from the saved score (100 = picked the right tone). Ear
   Training's header reads "Score n · Question n of 10".
-- The synth and keyboard are tucked away on Ear Training and the Grade
-  Report (they don't use them), behind a "Show synth" button.
+- The synth and keyboard are tucked away on Ear Training and Turn In
+  (they don't use them), behind a "Show synth" button.
 - Synth Doctor's "Not fixed yet" / "So close!" clears as soon as a
   setting changes or a clue opens.
 - Learn has 9 steps with labeled step buttons. Once finished, it is
@@ -115,7 +116,7 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   on a playable copy of the synth's panel (same step-sized card, mission
   strip and mission-row hints as Learn), then 5 "Settings to try"
   shown as small read-only panels. The Challenges stay the clear next
-  step. Progress shows in the Grade Report (once a step is done), batch
+  step. Progress shows on Turn In (once a step is done), batch
   grading and CSV, and travels in the code (`s`, `r`). The panels' extra
   hardware is `EngineExtras` in `synthEngine.ts`, off outside the
   guides; leaving a guide restores the student's previous patch.
@@ -147,13 +148,15 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   row under the header: a chip per assigned quest (n/m, ticked when done), then Turn In; "Next" goes to the
   next unfinished assigned quest (pulses once the current one is done), then Turn In. A link opens on its
   first assigned quest; unassigned quest tabs are faded. Coming back to Challenges reopens the last quest.
+- When earlier work is restored (browser save or code), each task keeps its best score, Ear Training included
+  (Miles' call, Dec 2026; `mergeTasks` in `autosave.ts`).
 - Batch paste (`batchGrading.ts`) reads codes inside links, brackets, quotes, bold, or wrapped over lines, and
   names the student next to a code that was cut off.
 - Batch flags (teacher only, ⚑ in the class list, the review bar and a CSV "Flags" column): the same exact code
   pasted more than once (names it was next to), edited or damaged (decodes but fails its check;
   `decodeSubmissionForGrading`, strict `decodeSubmission` unchanged), brought in from another name's code
   (`o`), more than one code with one name, and the same saved sounds + scores under two names.
-- Student Grade Report (now the Turn In tab): opens with "What you made" (saved sounds as
+- The student's Turn In page opens with "What you made" (saved sounds as
   play buttons, tasks finished), then one row of boxes (Learn, Ear
   Training, Synth Doctor, My Presets, Sound Design) with Patch Master
   set apart as "Separate grade · effort". No overall "n/43" count. The
@@ -162,7 +165,7 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - Teacher side is batch only: one paste box for a whole class (can be
   a pasted Classroom page). It and the Assignment Link builder (shown
   inline, no pop-up) sit behind a closed "Teacher Tools" button at the
-  bottom of the Grade Report tab (opens by itself if codes are already
+  bottom of the Turn In tab (opens by itself if codes are already
   pasted or a shared code fails). One compact line per student, with the
   same per-quest boxes as the student report. Ear Training and Synth
   Doctor are shown separately, not as a "Main Grade". No
@@ -218,12 +221,12 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   off-white (`bg-slate-100 hover:bg-white text-slate-950`), panels
   `bg-[#0f141c] border-white/15`, no glow shadows. Headings, small
   kicker labels and accent icons keep color (quest kickers in their
-  quest's color, Learn captions and mission markers amber, Grade Report
+  quest's color, Learn captions and mission markers amber, Turn In
   and Teacher Tools labels amber). Learn's flow strip
   lights each part in its section's color (amp in silver). Status colors
   stay: green done/success, red error, amber "So close!"/warnings, yellow
   hints. My Presets keeps violet and Sound Design fuchsia accents inside
-  their quests. Grade Report and batch boxes are neutral, with only the
+  their quests. Turn In and batch boxes are neutral, with only the
   small label in the quest's color. The guide flow strips light parts in
   section colors like Learn's.
 - The Filter response display's dot drags on both looks, like the
@@ -250,6 +253,11 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   rest when it's quiet. No blurred canvas shadows. Knobs and piano keys are memoized so only the one that
   changes redraws. React and Tone are separate files, so an update re-downloads only SynthLab's own code.
   Don't unplug the shared noise source from idle voices to save work: it silenced the Hi-Hat.
+- After any change to `synthEngine.ts`, compare the sound before and after: render every preset, ticket and
+  target through both versions and compare the samples. Looking at the code isn't enough.
+- Computer keys play notes (`Keyboard.tsx`): letting go stops the note that key started, even if the octave has
+  changed; losing window focus stops held notes; Ctrl/Cmd/Alt shortcuts never play. The arpeggiator turns off
+  when students leave the Playground, since its switch is only there.
 - Touch screens must clearly separate swipe-to-scroll from
   touch-and-drag on knobs. A touch that starts on a knob dial or slider
   track turns it and never scrolls (`touch-none` on just those parts);
