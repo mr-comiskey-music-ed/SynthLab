@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ThemeMode, SynthParams } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
-import { AdsrVisualizer } from './AdsrVisualizer';
+import { useMissionStrip, measureHeader } from './useMissionStrip';
 import { WaveformIcon } from './WaveformIcons';
 import { LEARN_STEPS, LEARN_BASE, FlowPart, fillKnobNames } from '../utils/learnSteps';
 import { playPhrase } from '../utils/playback';
@@ -185,34 +185,14 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
 
   // --- Keeping the lesson and the synth together on short screens (Chromebooks) ---
   // The lesson card sits above the synth, so turning a knob means scrolling the "Try it" box away.
-  // Once it's gone, a slim strip pins under the header with the current mission and Listen.
+  // As it reaches the header it pops out into a slim pinned strip with the current mission and Listen.
   const cardRef = useRef<HTMLDivElement>(null);
   const missionsRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const [stripShown, setStripShown] = useState(false);
-  const [headerBottom, setHeaderBottom] = useState(0);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const { shown: stripShown, headerBottom } = useMissionStrip(missionsRef, stripRef, shellRef, [stepIdx, finished]);
   const smooth = (): ScrollBehavior =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  // The header is sticky only on wider screens; on phones it scrolls away, so never go above 0.
-  const measureHeader = () => Math.max(0, Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0));
-
-  useEffect(() => {
-    const box = missionsRef.current;
-    if (!box) return;
-    const update = () => {
-      const hb = measureHeader();
-      setHeaderBottom(hb);
-      // Shown only when the "Try it" box has scrolled up behind the header, not when it's below the fold.
-      setStripShown(box.getBoundingClientRect().bottom < hb + 8);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [stepIdx, finished]);
 
   /** Scroll the page so an element's top sits just under the sticky header. */
   const scrollUnderHeader = (el: Element | null, gap = 12) => {
@@ -347,16 +327,18 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   };
   // A later mission's setting is right but this one isn't: say so, so it doesn't look like a silent fail.
   const aheadIdx = current && !right ? step.missions.findIndex((m, k) => k > missionsDone && m.check(params)) : -1;
-  const statusText = stepComplete
-    ? 'Step done!'
-    : right
-    ? 'Settings look right. Now listen to it!'
-    : 'Change the setting, then listen (or play the keys).';
+  // Every message this step can show. They share one spot by the Listen button that is always as tall as the
+  // tallest one, so the card (and the synth below it) never moves when a setting comes right.
+  const statuses = [
+    { on: stepComplete, tone: 'text-emerald-300', text: 'Step done!' },
+    { on: !stepComplete && right, tone: 'text-emerald-300', text: '✓ Set. Now press Listen or play a key.' },
+    { on: aheadIdx > -1, tone: 'text-amber-200', text: `That's the setting for mission ${Math.max(aheadIdx, 0) + 1}. Do this one first.` },
+    { on: !stepComplete && !right && aheadIdx === -1, tone: 'text-slate-400', text: 'Change the setting, then listen (or play the keys).' },
+  ];
 
   const renderStep = (i: number) => {
     const st = LEARN_STEPS[i];
     const md = done[i];
-    const active = true;
     const complete = md >= st.missions.length;
     return (
       <div key={i} className="min-w-0">
@@ -409,26 +391,14 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
               </dl>
             </div>
           )}
-          {(st.extra === 'ampEnv' || st.extra === 'filterEnv') && (
-            <div className="p-2 rounded-lg bg-black/50 border border-white/10 max-w-md">
-              <span className="text-[11px] font-mono text-amber-300 font-bold block mb-1 uppercase tracking-wide">
-                {st.extra === 'ampEnv' ? 'Your Amp EG' : 'Your Filter EG'}
-              </span>
-              <AdsrVisualizer
-                attack={st.extra === 'ampEnv' ? params.ampAttack : params.modAttack}
-                decay={st.extra === 'ampEnv' ? params.ampDecay : params.modDecay}
-                sustain={st.extra === 'ampEnv' ? params.ampSustain : params.modSustain}
-                release={st.extra === 'ampEnv' ? params.ampRelease : params.modRelease}
-                height={84}
-                theme="diagram"
-                engine={engine}
-              />
-            </div>
-          )}
         </div>
 
         {/* Missions */}
-        <div ref={missionsRef} className="p-3 rounded-lg bg-black/40 border border-white/10 flex flex-col gap-2.5">
+        <div ref={missionsRef} className={`p-3 rounded-lg border flex flex-col gap-2.5 transition-[opacity,background-color,border-color] duration-300 motion-reduce:transition-none ${
+            // Popped out into the strip: the box stays put (and usable), just quieter.
+            stripShown ? 'bg-transparent border-dashed border-white/25 opacity-75' : 'bg-black/40 border-white/10'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider font-mono">Try it</span>
             <button
@@ -450,16 +420,7 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
                   ) : (
                     <Circle className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-amber-400' : 'text-slate-600'}`} />
                   )}
-                  <span>
-                    {fillKnobNames(m.text, theme)}
-                    {isCurrent && (right || aheadIdx > -1) && (
-                      <span className={`block mt-0.5 text-[11px] font-mono ${right ? 'text-emerald-300' : 'text-amber-200'}`}>
-                        {right
-                          ? '✓ Set. Now press Listen or play a key.'
-                          : `That's the setting for mission ${aheadIdx + 1}. Do this one first.`}
-                      </span>
-                    )}
-                  </span>
+                  <span>{fillKnobNames(m.text, theme)}</span>
                 </li>
               );
             })}
@@ -468,25 +429,35 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
           <div className="flex flex-wrap items-center gap-2 mt-auto">
             <button
               type="button"
-              onClick={active ? listen : undefined}
+              onClick={listen}
               className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all ${
                 right ? 'bg-slate-100 hover:bg-white text-slate-950 animate-pulse' : 'bg-slate-100 hover:bg-white text-slate-950'
               }`}
             >
               <Volume2 className="w-4 h-4" />
-              {active && isPlaying ? 'Playing…' : 'Listen'}
+              <span className="grid text-left">
+                <span className={`[grid-area:1/1] ${isPlaying ? '' : 'invisible'}`}>Playing…</span>
+                <span className={`[grid-area:1/1] ${isPlaying ? 'invisible' : ''}`}>Listen</span>
+              </span>
             </button>
-            <span className="text-[11px] font-mono text-slate-400">{statusText}</span>
-            {!complete && !allDone && (
-              <button
-                type="button"
-                onClick={skipStep}
-                title="Move on without finishing. This step stays not done, and you can come back to it."
-                className="ml-auto text-[11px] font-mono text-slate-400 hover:text-slate-200 underline underline-offset-2 decoration-white/20"
-              >
-                Skip this step
-              </button>
-            )}
+            <span className="flex-1 min-w-[9rem] grid items-center text-[11px] font-mono" data-testid="learn-status">
+              {statuses.map((m, k) => (
+                <span key={k} className={`[grid-area:1/1] ${m.tone} ${m.on ? '' : 'invisible'}`}>
+                  {m.text}
+                </span>
+              ))}
+            </span>
+            {/* Hidden, not removed, once the step is done, so the row keeps its height */}
+            <button
+              type="button"
+              onClick={skipStep}
+              title="Move on without finishing. This step stays not done, and you can come back to it."
+              className={`ml-auto text-[11px] font-mono text-slate-400 hover:text-slate-200 underline underline-offset-2 decoration-white/20 ${
+                complete || allDone ? 'invisible' : ''
+              }`}
+            >
+              Skip this step
+            </button>
           </div>
         </div>
       </div>
@@ -498,17 +469,23 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
     <div ref={cardRef} id="mode-learn-overlay" className="rounded-xl bg-[#0f141c] p-4 border border-white/15 shadow-2xl text-slate-100">
       {renderStep(stepIdx)}
 
+      {/* The outline that flies between the "Try it" box and the strip (see useMissionStrip) */}
+      <div ref={shellRef} aria-hidden="true" className="fixed z-40 opacity-0 pointer-events-none rounded-lg border-2 border-amber-400 bg-slate-950/90" />
+
       {/* Mission strip: pinned under the header while the student is down at the synth */}
       <div
-        className={`fixed inset-x-0 z-40 px-3 sm:px-4 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
-          stripShown ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0 pointer-events-none'
-        }`}
+        className="fixed inset-x-0 z-40 px-3 sm:px-4 pointer-events-none"
         style={{ top: headerBottom }}
         aria-hidden={!stripShown}
         inert={!stripShown}
         data-testid="learn-mission-strip"
       >
-        <div ref={stripRef} className="max-w-7xl mx-auto mt-1.5 rounded-lg border border-white/20 bg-slate-950/95 backdrop-blur-md shadow-[0_6px_18px_rgba(0,0,0,0.5)] px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div
+          ref={stripRef}
+          className={`max-w-7xl mx-auto mt-1.5 rounded-lg border border-white/20 bg-slate-950/95 backdrop-blur-md shadow-[0_6px_18px_rgba(0,0,0,0.5)] px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 ${
+            stripShown ? 'pointer-events-auto' : 'opacity-0'
+          }`}
+        >
           <button
             type="button"
             onClick={() => scrollUnderHeader(cardRef.current)}

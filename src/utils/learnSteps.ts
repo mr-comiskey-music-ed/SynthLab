@@ -24,7 +24,7 @@ export interface LearnStep {
   start: Partial<SynthParams>;
   phrase: PhraseNote[];
   missions: Mission[];
-  extra?: 'waves' | 'ampEnv' | 'filterEnv';
+  extra?: 'waves';
   /** A nudge to watch the oscilloscope while trying this step. */
   scope?: string;
 }
@@ -191,7 +191,6 @@ export const LEARN_STEPS: LearnStep[] = [
         check: (p) => p.ampAttack >= 0.5 && p.ampSustain >= 0.5 && p.ampRelease >= 1.5,
       },
     ],
-    extra: 'ampEnv',
   },
   {
     title: 'Filter envelope',
@@ -199,18 +198,17 @@ export const LEARN_STEPS: LearnStep[] = [
     knob: 'envAmt',
     flow: ['filter', 'filterEnv'],
     what:
-      'The Filter Envelope (Filter EG) moves the Cutoff for you every time you press a key. The {envAmt} knob in the Filter section sets how far it moves. Its timing (Attack, Decay, Sustain, Release) is in the Envelope section: click the Filter EG tab. This is the classic “bwow” of synth bass and brass.',
+      'The Filter Envelope (Filter EG) moves the Cutoff for you every time you press a key. The {envAmt} knob in the Filter section sets how far it moves. Its timing (Attack, Decay, Sustain, Release) is in the Envelope section, on the Filter EG tab. This is the classic “bwow” of synth bass and brass.',
     listen: 'Each note opening up bright, then closing back down.',
     start: { filterCutoff: 300, filterResonance: 3, modDecay: 0.6, modSustain: 0.3 },
     phrase: run(['D2', 'F2', 'A2', 'D3'], 0.5, 0.42),
     missions: [
       { text: 'In the Filter section, turn {envAmt} up to 50% or more.', check: (p) => p.filterEnvAmount >= 50 },
       {
-        text: 'Make it snappy. In the Envelope section, click the Filter EG tab, then set Decay to 0.25 s or shorter and Sustain to 0.',
+        text: 'Make it snappy. In the Envelope section, set the Filter EG’s Decay to 0.25 s or shorter and Sustain to 0.',
         check: (p) => p.filterEnvAmount >= 50 && p.modDecay <= 0.25 && p.modSustain <= 0.05,
       },
     ],
-    extra: 'filterEnv',
   },
   {
     title: 'The LFO',

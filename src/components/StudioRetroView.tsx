@@ -1,6 +1,6 @@
 import { SectionHelp } from './SectionHelp';
 import { ENVELOPE_CENTER_SECONDS } from '../utils/taper';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SynthParams, WaveformType, LfoDestination, FilterRolloff, VoiceMode } from '../types';
 import { Knob } from './Knob';
 import { balanceText } from '../utils/balanceText';
@@ -30,6 +30,10 @@ export const StudioRetroView: React.FC<StudioRetroViewProps> = ({
   // A Learn step can name a panel ('envelope') and also one knob in another panel ('envelope+envAmt').
   const isHighlighted = (k: string) => highlightKey === k || highlightKey?.split('+')[0] === k;
   const envAmtRing: 'link' | 'hot' = highlightKey?.includes('+envAmt') ? 'hot' : 'link';
+  // Learn's envelope steps open the tab they're about (Filter EG for the Filter envelope step, else Amp EG).
+  useEffect(() => {
+    if (highlightKey?.split('+')[0] === 'envelope') setActiveEgTab(highlightKey.includes('+envAmt') ? 'filter' : 'amp');
+  }, [highlightKey]);
 
   return (
     <div

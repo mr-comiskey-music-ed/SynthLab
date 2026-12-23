@@ -92,15 +92,20 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   setting changes or a clue opens.
 - Learn has 9 steps with labeled step buttons. Once finished, it is
   freely navigable and ends with "Review steps" and "Go to Challenges".
-  The card shows only the current step (fits its height). Once the
-  "Try it" box scrolls up behind the header, a mission strip pins under
-  it (current mission, n of m, Listen, Next Step when done, "Lesson" to
-  scroll back). "Find it on the synth" scrolls to the glowing section;
+  The card shows only the current step (fits its height) and never
+  changes height within a step, so the synth below doesn't move: all
+  status messages share one reserved spot beside Listen. As the "Try it"
+  box scrolls up to the header, it pops out (an amber outline flies
+  across, `useMissionStrip.ts`) into a mission strip pinned under the
+  header (current mission, n of m, Listen, Next Step when done, "Lesson"
+  to scroll back); the box stays in place, dimmed and dashed. "Find it on the synth" scrolls to the glowing section;
   changing steps scrolls the lesson's top back into view. Locked step
   chips show a lock (not faded). A quiet "Skip this step" moves on but
   leaves the step not done (the finish screen lists skipped steps). The
-  current mission row says "✓ Set. Now press Listen" when the settings
-  are right, or that a later mission's setting is on instead. Step 1's
+  message beside Listen says "✓ Set. Now press Listen" when the settings
+  are right, or that a later mission's setting is on instead. The
+  envelope steps open the synth's matching tab (Amp EG or Filter EG) by
+  themselves, and use the synth's own envelope graph (no copy in the card). Step 1's
   wave chart is a plain legend, not buttons.
 - Learn and guide missions tick only when a note starts with the right
   settings (not when a slider reaches them), in order. A mission whose
@@ -113,8 +118,9 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   later" line on Learn's finish screen (and step-bar chips once Learn is
   done), or a `?guide=soundtrap` / `?guide=retro` link (copyable in the
   Assignment Link builder). Each has 7 steps with Learn-style missions
-  on a playable copy of the synth's panel (same step-sized card, mission
-  strip and mission-row hints as Learn), then 5 "Settings to try"
+  on a playable copy of the synth's panel (step-sized card, mission
+  strip and hints like Learn's, but still the older version: the hint
+  sits in the mission row and the strip has no pop-out), then 5 "Settings to try"
   shown as small read-only panels. The Challenges stay the clear next
   step. Progress shows on Turn In (once a step is done), batch
   grading and CSV, and travels in the code (`s`, `r`). The panels' extra
