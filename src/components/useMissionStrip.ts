@@ -5,14 +5,15 @@ export const measureHeader = () =>
   Math.max(0, Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0));
 
 const FLIGHT_MS = 520;
-/** The strip's top margin (mt-1.5), so it sits just clear of the header. */
-const STRIP_GAP = 6;
 /** Scroll this much further back before the strip returns to the box, so it can't flicker at the edge. */
-const RETURN_SLACK = 24;
+const RETURN_SLACK = 12;
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
 /**
- * The "Try it" box pops out into a slim strip pinned under the header. It happens as soon as the box
- * scrolls up to where the strip sits, so the student sees it leave the box, and it goes back the same way.
+ * The "Try it" box pops out into a slim strip pinned under the header. It happens when the header reaches
+ * the top edge of the box, so the student sees it leave the box, and it goes back the same way.
  * `shellRef` is an empty outline that flies between the two; the page itself never changes height.
  */
 export function useMissionStrip(
@@ -30,9 +31,8 @@ export function useMissionStrip(
       if (!box) return;
       const hb = measureHeader();
       setHeaderBottom(hb);
-      const line = hb + STRIP_GAP + (stripRef.current?.offsetHeight ?? 52);
       const top = box.getBoundingClientRect().top;
-      setShown((was) => top < line + (was ? RETURN_SLACK : 0));
+      setShown((was) => top < hb + (was ? RETURN_SLACK : 0));
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
@@ -45,36 +45,55 @@ export function useMissionStrip(
   }, deps);
 
   const wasShown = useRef(shown);
-  const flight = useRef<Animation[]>([]);
+  /** Where the outline is: 0 = on the box, 1 = on the strip. */
+  const progress = useRef(0);
+  const frame = useRef(0);
   useLayoutEffect(() => {
     if (wasShown.current === shown) return;
     wasShown.current = shown;
-    const box = boxRef.current;
-    const strip = stripRef.current;
-    const shell = shellRef.current;
-    if (!box || !strip || !shell || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const rect = (el: HTMLElement) => {
-      const r = el.getBoundingClientRect();
-      return { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` };
+    cancelAnimationFrame(frame.current);
+    const goal = shown ? 1 : 0;
+    const settle = () => {
+      progress.current = goal;
+      shellRef.current?.style.removeProperty('opacity');
+      stripRef.current?.style.removeProperty('opacity');
     };
-    // Turned around mid-flight: carry on from wherever the outline is now.
-    const midFlight = flight.current.some((a) => a.playState === 'running');
-    const from = rect(midFlight ? shell : shown ? box : strip);
-    const to = rect(shown ? strip : box);
-    flight.current.forEach((a) => a.cancel());
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return settle();
 
-    const timing = { duration: FLIGHT_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' };
-    flight.current = [
-      shell.animate([{ ...from, opacity: 1 }, { ...to, opacity: 1, offset: 0.7 }, { ...to, opacity: 0 }], timing),
-      strip.animate(
-        shown ? [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0 }],
-        timing
-      ),
-    ];
+    // Both ends are measured on every frame: the page is usually still scrolling, so the box is moving.
+    // Turning around mid-flight just heads the other way from the current spot.
+    let last = performance.now();
+    const draw = () => {
+      const box = boxRef.current;
+      const strip = stripRef.current;
+      const shell = shellRef.current;
+      if (!box || !strip || !shell) return settle();
+      const t = progress.current;
+      const e = easeInOut(t);
+      const a = box.getBoundingClientRect();
+      const b = strip.getBoundingClientRect();
+      const mix = (from: number, to: number) => `${from + (to - from) * e}px`;
+      shell.style.left = mix(a.left, b.left);
+      shell.style.top = mix(a.top, b.top);
+      shell.style.width = mix(a.width, b.width);
+      shell.style.height = mix(a.height, b.height);
+      // The outline fades at both ends; the strip's own text appears over the second half.
+      shell.style.opacity = String(Math.min(clamp01(t / 0.15), clamp01((1 - t) / 0.2)));
+      strip.style.opacity = String(clamp01((t - 0.45) / 0.4));
+    };
+    const tick = (now: number) => {
+      const dt = Math.max(0, now - last) / FLIGHT_MS;
+      last = now;
+      progress.current = clamp01(progress.current + (shown ? dt : -dt));
+      if (progress.current === goal) return settle();
+      draw();
+      frame.current = requestAnimationFrame(tick);
+    };
+    draw();
+    frame.current = requestAnimationFrame(tick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
-  useEffect(() => () => flight.current.forEach((a) => a.cancel()), []);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   return { shown, headerBottom };
 }

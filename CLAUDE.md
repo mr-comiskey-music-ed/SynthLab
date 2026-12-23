@@ -94,8 +94,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   freely navigable and ends with "Review steps" and "Go to Challenges".
   The card shows only the current step (fits its height) and never
   changes height within a step, so the synth below doesn't move: all
-  status messages share one reserved spot beside Listen. As the "Try it"
-  box scrolls up to the header, it pops out (an amber outline flies
+  status messages share one reserved spot beside Listen. When the
+  header reaches the top of the "Try it" box, it pops out (an amber outline flies
   across, `useMissionStrip.ts`) into a mission strip pinned under the
   header (current mission, n of m, Listen, Next Step when done, "Lesson"
   to scroll back); the box stays in place, dimmed and dashed. "Find it on the synth" scrolls to the glowing section;
