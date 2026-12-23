@@ -118,9 +118,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   later" line on Learn's finish screen (and step-bar chips once Learn is
   done), or a `?guide=soundtrap` / `?guide=retro` link (copyable in the
   Assignment Link builder). Each has 7 steps with Learn-style missions
-  on a playable copy of the synth's panel (step-sized card, mission
-  strip and hints like Learn's, but still the older version: the hint
-  sits in the mission row and the strip has no pop-out), then 5 "Settings to try"
+  on a playable copy of the synth's panel (same steady-height card,
+  message spot and pop-out mission strip as Learn), then 5 "Settings to try"
   shown as small read-only panels. The Challenges stay the clear next
   step. Progress shows on Turn In (once a step is done), batch
   grading and CSV, and travels in the code (`s`, `r`). The panels' extra
