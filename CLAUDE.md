@@ -56,7 +56,9 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   graded by the old rule (50 + 50 x best/85), so work already turned in keeps its grade.
 - On an assignment link, tasks that weren't picked are faded or tagged "extra, not graded" (`ExtraTag.tsx`),
   and a quest counts as finished when its assigned tasks are done. The assignment (name and task list) is part
-  of the autosave, so reopening without the link still grades the right tasks; Turn In has a "Not doing that
+  of the autosave, so reopening without the link still grades the right tasks. Then the restore dialog asks: Continue "<name>"
+  (default), Use the whole site (keeps the work, drops the assignment), or Start Fresh. A new link always wins
+  over the remembered one, and gets the plain Restore / Start Fresh dialog. Turn In also has a "Not doing that
   assignment? Count every task" button.
 - Clues opened and answers revealed are remembered across tabs, reloads and codes (`helpUsed.ts`; codec keys
   `c` and `q`). A revealed Patch Master patch can't raise its score.

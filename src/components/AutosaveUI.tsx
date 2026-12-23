@@ -66,18 +66,23 @@ export const RestorePrompt: React.FC<{
   /** The assignment that comes back with it, if any. */
   assignment?: string;
   onRestore: () => void;
+  /** Bring the work back without the assignment, so every task counts. */
+  onRestoreWholeSite: () => void;
   onStartFresh: () => void;
-}> = ({ saved, assignment, onRestore, onStartFresh }) => {
+}> = ({ saved, assignment, onRestore, onRestoreWholeSite, onStartFresh }) => {
   const when = new Date(saved.savedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const restoreRef = useRef<HTMLButtonElement>(null);
-  const freshRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const named = assignment && assignment !== 'SYNTH_LAB_01';
   useEffect(() => { restoreRef.current?.focus(); }, []);
-  // Keep Tab inside the two buttons; Escape takes the safe choice (Restore).
+  // Keep Tab inside the buttons; Escape takes the safe choice (Restore).
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); onRestore(); return; }
     if (e.key !== 'Tab') return;
     e.preventDefault();
-    (document.activeElement === restoreRef.current ? freshRef : restoreRef).current?.focus();
+    const buttons = [...(boxRef.current?.querySelectorAll('button') ?? [])];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
   };
   return (
     <div
@@ -88,23 +93,31 @@ export const RestorePrompt: React.FC<{
       aria-describedby="restore-desc"
       onKeyDown={onKeyDown}
     >
-      <div className="w-full max-w-sm rounded-xl border border-white/15 bg-slate-900 p-5 shadow-xl">
+      <div ref={boxRef} className="w-full max-w-sm rounded-xl border border-white/15 bg-slate-900 p-5 shadow-xl">
         <h2 id="restore-title" className="font-mono text-base font-bold text-white">Restore your last session?</h2>
         <p id="restore-desc" className="mt-2 text-sm text-slate-300">
           This browser saved {describeWork(saved.snapshot)} on {when}
           {!assignment ? '' : assignment === 'SYNTH_LAB_01' ? ', for the assignment in your teacher’s link' : `, for the assignment “${assignment}”`}.
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className={`mt-4 flex gap-2 ${assignment ? 'flex-col' : ''}`}>
           <button
             ref={restoreRef}
             type="button"
             onClick={onRestore}
             className="flex-1 rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm font-bold text-slate-950 hover:bg-white"
           >
-            Restore
+            {assignment ? <span className="break-words">{named ? `Continue “${assignment}”` : 'Continue the assignment'}</span> : 'Restore'}
           </button>
+          {assignment && (
+            <button
+              type="button"
+              onClick={onRestoreWholeSite}
+              className="flex-1 rounded-lg border border-white/20 bg-slate-800 px-3 py-2 font-mono text-sm text-slate-200 hover:bg-slate-700"
+            >
+              Use the whole site
+            </button>
+          )}
           <button
-            ref={freshRef}
             type="button"
             onClick={onStartFresh}
             className="flex-1 rounded-lg border border-white/20 bg-slate-800 px-3 py-2 font-mono text-sm text-slate-200 hover:bg-slate-700"
@@ -112,7 +125,9 @@ export const RestorePrompt: React.FC<{
             Start Fresh
           </button>
         </div>
-        <p className="mt-3 text-xs text-slate-400">Not yours? Start fresh.</p>
+        <p className="mt-3 text-xs text-slate-400">
+          {assignment ? 'The first two keep your work. With the whole site, every task counts. ' : ''}Not yours? Start fresh.
+        </p>
       </div>
     </div>
   );

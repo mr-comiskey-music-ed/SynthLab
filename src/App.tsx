@@ -434,7 +434,7 @@ export default function App() {
   }, [saveStatus]);
 
   /** Bring back the work saved in this browser, keeping anything newer already done in this visit. */
-  const handleRestoreSaved = () => {
+  const handleRestoreSaved = (wholeSite = false) => {
     if (!restoreOffer) return;
     const saved = restoreOffer.snapshot;
     setCompletedTasks(mergeTasks(completedTasks, saved.tasks));
@@ -443,7 +443,7 @@ export default function App() {
     restoreSoundtrapDone(saved.soundtrapDone);
     restoreRetroDone(saved.retroDone);
     restoreHelp(saved.help);
-    restoreAssignment(saved.assignment);
+    if (!wholeSite) restoreAssignment(saved.assignment);
     setSavedAt(restoreOffer.savedAt);
     setSaveStatus('saved');
     setRestoreOffer(null);
@@ -505,7 +505,7 @@ export default function App() {
       } text-slate-100 flex flex-col justify-between`}
     >
       {restoreOffer && (
-        <RestorePrompt saved={restoreOffer} assignment={fromLinkRef.current ? undefined : restoreOffer.snapshot.assignment?.name} onRestore={handleRestoreSaved} onStartFresh={handleStartFresh} />
+        <RestorePrompt saved={restoreOffer} assignment={fromLinkRef.current ? undefined : restoreOffer.snapshot.assignment?.name} onRestore={() => handleRestoreSaved()} onRestoreWholeSite={() => handleRestoreSaved(true)} onStartFresh={handleStartFresh} />
       )}
       {setAside && !restoreOffer && (
         <UndoFreshBar onUndo={handleUndoFresh} onDismiss={() => setSetAside(null)} />
