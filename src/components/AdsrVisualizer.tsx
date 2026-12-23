@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
 import { SubtractiveEngine } from '../audio/synthEngine';
+import { FRAME_MS } from './vizUtils';
 import { Maximize2, Minimize2 } from 'lucide-react';
 
 interface AdsrVisualizerProps {
@@ -14,6 +15,210 @@ interface AdsrVisualizerProps {
   theme?: 'studio-retro' | 'hardware-bench' | 'diagram';
   engine?: SubtractiveEngine;
 }
+
+const SVG_WIDTH = 400;
+
+interface EnvelopeDotProps {
+  engine: SubtractiveEngine;
+  theme: AdsrVisualizerProps['theme'];
+  x0: number; xA: number; xD: number; xS: number; xR: number;
+  yPeak: number; yZero: number; ySustain: number;
+  rawA: number; rawD: number; rawS: number; rawR: number;
+}
+
+/** The dot that rides the envelope while a note plays. On its own, so the graph under it isn't redrawn. */
+const EnvelopeDot: React.FC<EnvelopeDotProps> = ({ engine, theme, x0, xA, xD, xS, xR, yPeak, yZero, ySustain, rawA, rawD, rawS, rawR }) => {
+  // Real-time animation dot state tracking the envelope motion when played
+  const [dot, setDot] = useState<{
+    active: boolean;
+    x: number;
+    y: number;
+    level: number;
+    stage: 'idle' | 'attack' | 'decay' | 'sustain' | 'release';
+  }>({
+    active: false,
+    x: x0,
+    y: yZero,
+    level: 0,
+    stage: 'idle',
+  });
+
+  const isHeldRef = useRef(false);
+  const pressTimeRef = useRef<number | null>(null);
+  const releaseTimeRef = useRef<number | null>(null);
+  const releaseLevelRef = useRef(0);
+  const currentLevelRef = useRef(0);
+  const animIdRef = useRef<number | null>(null);
+
+  // Helper to start the animation loop
+  const runAnimLoop = () => {
+    if (animIdRef.current !== null) return;
+
+    let lastFrame = 0;
+    const tick = () => {
+      const now = performance.now();
+      if (now - lastFrame < FRAME_MS) {
+        animIdRef.current = requestAnimationFrame(tick);
+        return;
+      }
+      lastFrame = now;
+      const isHeld = isHeldRef.current;
+      const pressTime = pressTimeRef.current;
+      const releaseTime = releaseTimeRef.current;
+
+      const aSec = Math.max(0.005, rawA);
+      const dSec = Math.max(0.01, rawD);
+      const sLvl = rawS;
+      const rSec = Math.max(0.01, rawR);
+
+      let currentX = x0;
+      let currentY = yZero;
+      let currentLevel = 0;
+      let stage: 'idle' | 'attack' | 'decay' | 'sustain' | 'release' = 'idle';
+      let keepGoing = false;
+
+      if (isHeld && pressTime !== null) {
+        const elapsedSec = (now - pressTime) / 1000;
+        keepGoing = true;
+
+        if (elapsedSec < aSec) {
+          const p = Math.min(1.0, elapsedSec / aSec);
+          currentX = x0 + p * (xA - x0);
+          currentY = yZero - p * (yZero - yPeak);
+          currentLevel = p;
+          stage = 'attack';
+        } else if (elapsedSec < aSec + dSec) {
+          const p = Math.min(1.0, (elapsedSec - aSec) / dSec);
+          currentX = xA + p * (xD - xA);
+          currentY = yPeak + p * (ySustain - yPeak);
+          currentLevel = 1.0 - p * (1.0 - sLvl);
+          stage = 'decay';
+        } else {
+          currentX = xD + Math.min(1.0, (elapsedSec - aSec - dSec) / 0.5) * (xS - xD);
+          currentY = ySustain;
+          currentLevel = sLvl;
+          stage = 'sustain';
+        }
+      } else if (!isHeld && releaseTime !== null) {
+        const releaseElapsed = (now - releaseTime) / 1000;
+        keepGoing = true;
+
+        if (releaseElapsed < rSec) {
+          const p = Math.min(1.0, releaseElapsed / rSec);
+          currentX = xS + p * (xR - xS);
+          currentY = ySustain + p * (yZero - ySustain);
+          currentLevel = releaseLevelRef.current * (1.0 - p);
+          stage = 'release';
+        } else {
+          currentX = xR;
+          currentY = yZero;
+          currentLevel = 0;
+          stage = 'idle';
+          keepGoing = false;
+          animIdRef.current = null;
+        }
+      }
+
+      currentLevelRef.current = currentLevel;
+      // Resting at the sustain level: nothing to redraw.
+      setDot((prev) =>
+        prev.stage === stage && prev.x === currentX && prev.y === currentY && prev.level === currentLevel
+          ? prev
+          : { active: stage !== 'idle', x: currentX, y: currentY, level: currentLevel, stage },
+      );
+
+      if (keepGoing) {
+        animIdRef.current = requestAnimationFrame(tick);
+      } else {
+        animIdRef.current = null;
+      }
+    };
+
+    animIdRef.current = requestAnimationFrame(tick);
+  };
+
+  useEffect(() => {
+    const unsubscribe = engine.subscribeEnvelope((isHeld: boolean) => {
+      const now = performance.now();
+      if (isHeld) {
+        isHeldRef.current = true;
+        pressTimeRef.current = now;
+        releaseTimeRef.current = null;
+        runAnimLoop();
+      } else {
+        isHeldRef.current = false;
+        releaseTimeRef.current = now;
+        releaseLevelRef.current = currentLevelRef.current;
+        runAnimLoop();
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      if (animIdRef.current !== null) {
+        cancelAnimationFrame(animIdRef.current);
+        animIdRef.current = null;
+      }
+    };
+  }, [engine, rawA, rawD, rawS, rawR]);
+
+  if (!dot.active) return null;
+  const isPeak = dot.level >= 0.85;
+  return (
+  <g>
+    <circle
+      cx={dot.x}
+      cy={dot.y}
+      r={isPeak ? 13 : 9}
+      fill="none"
+      stroke={isPeak ? '#ef4444' : theme === 'diagram' ? '#0284c7' : '#f59e0b'}
+      strokeWidth="2.5"
+      className="animate-ping opacity-75"
+      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+    />
+    <circle
+      cx={dot.x}
+      cy={dot.y}
+      r={isPeak ? 9 : 7}
+      fill={isPeak ? '#ef4444' : theme === 'diagram' ? '#0284c7' : '#f59e0b'}
+      opacity="0.45"
+    />
+    <circle
+      cx={dot.x}
+      cy={dot.y}
+      r={isPeak ? 6.5 : 5.5}
+      fill={isPeak ? '#dc2626' : theme === 'diagram' ? '#0284c7' : '#fbbf24'}
+      stroke="#ffffff"
+      strokeWidth="2"
+    />
+
+    <g transform={`translate(${Math.min(SVG_WIDTH - 70, Math.max(x0, dot.x - 30))}, ${Math.max(12, dot.y - 17)})`}>
+      <rect
+        x="0"
+        y="0"
+        width="60"
+        height="15"
+        rx="3.5"
+        fill={isPeak ? '#991b1b' : '#0f172a'}
+        opacity="0.92"
+        stroke={isPeak ? '#f87171' : '#38bdf8'}
+        strokeWidth="1"
+      />
+      <text
+        x="30"
+        y="11"
+        textAnchor="middle"
+        fontSize="8"
+        fontWeight="bold"
+        fontFamily="'Barlow Semi Condensed', system-ui, sans-serif"
+        fill="#ffffff"
+      >
+        {dot.stage.toUpperCase()} {Math.round(dot.level * 100)}%
+      </text>
+    </g>
+  </g>
+  );
+};
 
 export const AdsrVisualizer: React.FC<AdsrVisualizerProps> = ({
   attack,
@@ -41,7 +246,7 @@ export const AdsrVisualizer: React.FC<AdsrVisualizerProps> = ({
     : { a: '#065f46', aSub: '#047857', d: '#9a3412', dSub: '#c2410c', r: '#831843', rSub: '#9d174d' };
 
   // SVG Dimensions & Margins
-  const svgWidth = 400;
+  const svgWidth = SVG_WIDTH;
   const svgHeight = 200;
 
   const paddingLeft = 36;
@@ -103,137 +308,6 @@ export const AdsrVisualizer: React.FC<AdsrVisualizerProps> = ({
     Z
   `;
 
-  // Real-time animation dot state tracking the envelope motion when played
-  const [dot, setDot] = useState<{
-    active: boolean;
-    x: number;
-    y: number;
-    level: number;
-    stage: 'idle' | 'attack' | 'decay' | 'sustain' | 'release';
-  }>({
-    active: false,
-    x: x0,
-    y: yZero,
-    level: 0,
-    stage: 'idle',
-  });
-
-  const isHeldRef = useRef(false);
-  const pressTimeRef = useRef<number | null>(null);
-  const releaseTimeRef = useRef<number | null>(null);
-  const releaseLevelRef = useRef(0);
-  const currentLevelRef = useRef(0);
-  const animIdRef = useRef<number | null>(null);
-
-  // Helper to start the animation loop
-  const runAnimLoop = () => {
-    if (animIdRef.current !== null) return;
-
-    const tick = () => {
-      const now = performance.now();
-      const isHeld = isHeldRef.current;
-      const pressTime = pressTimeRef.current;
-      const releaseTime = releaseTimeRef.current;
-
-      const aSec = Math.max(0.005, rawA);
-      const dSec = Math.max(0.01, rawD);
-      const sLvl = rawS;
-      const rSec = Math.max(0.01, rawR);
-
-      let currentX = x0;
-      let currentY = yZero;
-      let currentLevel = 0;
-      let stage: 'idle' | 'attack' | 'decay' | 'sustain' | 'release' = 'idle';
-      let keepGoing = false;
-
-      if (isHeld && pressTime !== null) {
-        const elapsedSec = (now - pressTime) / 1000;
-        keepGoing = true;
-
-        if (elapsedSec < aSec) {
-          const p = Math.min(1.0, elapsedSec / aSec);
-          currentX = x0 + p * (xA - x0);
-          currentY = yZero - p * (yZero - yPeak);
-          currentLevel = p;
-          stage = 'attack';
-        } else if (elapsedSec < aSec + dSec) {
-          const p = Math.min(1.0, (elapsedSec - aSec) / dSec);
-          currentX = xA + p * (xD - xA);
-          currentY = yPeak + p * (ySustain - yPeak);
-          currentLevel = 1.0 - p * (1.0 - sLvl);
-          stage = 'decay';
-        } else {
-          currentX = xD + Math.min(1.0, (elapsedSec - aSec - dSec) / 0.5) * (xS - xD);
-          currentY = ySustain;
-          currentLevel = sLvl;
-          stage = 'sustain';
-        }
-      } else if (!isHeld && releaseTime !== null) {
-        const releaseElapsed = (now - releaseTime) / 1000;
-        keepGoing = true;
-
-        if (releaseElapsed < rSec) {
-          const p = Math.min(1.0, releaseElapsed / rSec);
-          currentX = xS + p * (xR - xS);
-          currentY = ySustain + p * (yZero - ySustain);
-          currentLevel = releaseLevelRef.current * (1.0 - p);
-          stage = 'release';
-        } else {
-          currentX = xR;
-          currentY = yZero;
-          currentLevel = 0;
-          stage = 'idle';
-          keepGoing = false;
-          animIdRef.current = null;
-        }
-      }
-
-      currentLevelRef.current = currentLevel;
-      setDot({
-        active: stage !== 'idle',
-        x: currentX,
-        y: currentY,
-        level: currentLevel,
-        stage,
-      });
-
-      if (keepGoing) {
-        animIdRef.current = requestAnimationFrame(tick);
-      } else {
-        animIdRef.current = null;
-      }
-    };
-
-    animIdRef.current = requestAnimationFrame(tick);
-  };
-
-  useEffect(() => {
-    if (!engine) return;
-
-    const unsubscribe = engine.subscribeEnvelope((isHeld: boolean) => {
-      const now = performance.now();
-      if (isHeld) {
-        isHeldRef.current = true;
-        pressTimeRef.current = now;
-        releaseTimeRef.current = null;
-        runAnimLoop();
-      } else {
-        isHeldRef.current = false;
-        releaseTimeRef.current = now;
-        releaseLevelRef.current = currentLevelRef.current;
-        runAnimLoop();
-      }
-    });
-
-    return () => {
-      unsubscribe();
-      if (animIdRef.current !== null) {
-        cancelAnimationFrame(animIdRef.current);
-        animIdRef.current = null;
-      }
-    };
-  }, [engine, rawA, rawD, rawS, rawR]);
-
   // Handle clicking on the diagram to test / audition the envelope
   const handleAuditionClick = () => {
     if (engine) {
@@ -243,8 +317,6 @@ export const AdsrVisualizer: React.FC<AdsrVisualizerProps> = ({
       }, 750);
     }
   };
-
-  const isPeak = dot.level >= 0.85;
 
   const containerClasses = isFullScreen
     ? "fixed inset-4 md:inset-12 z-50 flex flex-col p-6 bg-slate-950 border-2 border-amber-500 shadow-2xl rounded-2xl"
@@ -462,62 +534,8 @@ export const AdsrVisualizer: React.FC<AdsrVisualizerProps> = ({
           )}
 
           {/* 7. ANIMATED ENVELOPE TRACKING DOT */}
-          {dot.active && (
-            <g>
-              <circle
-                cx={dot.x}
-                cy={dot.y}
-                r={isPeak ? 13 : 9}
-                fill="none"
-                stroke={isPeak ? '#ef4444' : theme === 'diagram' ? '#0284c7' : '#f59e0b'}
-                strokeWidth="2.5"
-                className="animate-ping opacity-75"
-                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-              />
-              <circle
-                cx={dot.x}
-                cy={dot.y}
-                r={isPeak ? 9 : 7}
-                fill={isPeak ? '#ef4444' : theme === 'diagram' ? '#0284c7' : '#f59e0b'}
-                opacity="0.45"
-              />
-              <circle
-                cx={dot.x}
-                cy={dot.y}
-                r={isPeak ? 6.5 : 5.5}
-                fill={isPeak ? '#dc2626' : theme === 'diagram' ? '#0284c7' : '#fbbf24'}
-                stroke="#ffffff"
-                strokeWidth="2"
-                style={{
-                  filter: isPeak ? 'drop-shadow(0 0 8px #ef4444)' : 'drop-shadow(0 0 5px #0284c7)',
-                }}
-              />
-
-              <g transform={`translate(${Math.min(svgWidth - 70, Math.max(x0, dot.x - 30))}, ${Math.max(12, dot.y - 17)})`}>
-                <rect
-                  x="0"
-                  y="0"
-                  width="60"
-                  height="15"
-                  rx="3.5"
-                  fill={isPeak ? '#991b1b' : '#0f172a'}
-                  opacity="0.92"
-                  stroke={isPeak ? '#f87171' : '#38bdf8'}
-                  strokeWidth="1"
-                />
-                <text
-                  x="30"
-                  y="11"
-                  textAnchor="middle"
-                  fontSize="8"
-                  fontWeight="bold"
-                  fontFamily="'Barlow Semi Condensed', system-ui, sans-serif"
-                  fill="#ffffff"
-                >
-                  {dot.stage.toUpperCase()} {Math.round(dot.level * 100)}%
-                </text>
-              </g>
-            </g>
+          {engine && (
+            <EnvelopeDot engine={engine} theme={theme} {...{ x0, xA, xD, xS, xR, yPeak, yZero, ySustain, rawA, rawD, rawS, rawR }} />
           )}
         </svg>
 

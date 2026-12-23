@@ -18,6 +18,9 @@ export interface VizPalette {
   card: string;
 }
 
+/** Moving displays redraw about 30 times a second: smooth to look at, half the work of every frame. */
+export const FRAME_MS = 28;
+
 /**
  * One palette per synth look, shared by the scope, spectrogram and filter displays
  * so they always match each other:

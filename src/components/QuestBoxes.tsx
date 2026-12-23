@@ -3,7 +3,6 @@ import { StudentSubmission, SynthParams, PhraseId, BriefWork } from '../types';
 import {
   ALL_TASKS,
   TaskCategory,
-  DESIGN_REQUIRED,
   gradedTaskIds,
   gradesFor,
   isByEar,

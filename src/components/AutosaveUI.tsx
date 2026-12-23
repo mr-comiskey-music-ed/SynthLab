@@ -92,7 +92,7 @@ export const RestorePrompt: React.FC<{
         <h2 id="restore-title" className="font-mono text-base font-bold text-white">Restore your last session?</h2>
         <p id="restore-desc" className="mt-2 text-sm text-slate-300">
           This browser saved {describeWork(saved.snapshot)} on {when}
-          {assignment ? `, for the assignment “${assignment === 'SYNTH_LAB_01' ? 'from your teacher’s link' : assignment}”` : ''}.
+          {!assignment ? '' : assignment === 'SYNTH_LAB_01' ? ', for the assignment in your teacher’s link' : `, for the assignment “${assignment}”`}.
         </p>
         <div className="mt-4 flex gap-2">
           <button

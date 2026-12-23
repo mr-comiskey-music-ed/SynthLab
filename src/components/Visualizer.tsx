@@ -3,7 +3,7 @@ import { SubtractiveEngine } from '../audio/synthEngine';
 import { ThemeMode } from '../types';
 import * as Tone from 'tone';
 import { Maximize2, Minimize2 } from 'lucide-react';
-import { VIZ_FONT, fitCanvas, vizPalette } from './vizUtils';
+import { FRAME_MS, VIZ_FONT, fitCanvas, vizPalette } from './vizUtils';
 
 interface VisualizerProps {
   engine: SubtractiveEngine;
@@ -31,12 +31,26 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
   }, [fill, isFullScreen]);
   const cssHeight = isFullScreen ? 480 : fill ? Math.max(height, fillH) : height;
   const pal = vizPalette(theme);
+  // The Vintage look's soft glow is a wide, faint line under the trace (a blurred shadow is far slower).
+  const strokeTrace = (ctx: CanvasRenderingContext2D) => {
+    if (pal.glow) {
+      const w = ctx.lineWidth;
+      for (const [extra, alpha] of [[pal.glow, 0.12], [pal.glow / 2, 0.2]]) {
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = w + extra;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = w;
+    }
+    ctx.stroke();
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const render = () => {
+    const draw = () => {
       const fit = fitCanvas(canvas, cssHeight);
       if (!fit) return;
       const { ctx, width, height: h } = fit;
@@ -137,10 +151,7 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
         ys.forEach((y, x) => (x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
         ctx.strokeStyle = pal.trace;
         ctx.lineWidth = 1.75;
-        ctx.shadowColor = pal.trace;
-        ctx.shadowBlur = pal.glow;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
+        strokeTrace(ctx);
       }
 
       // ---------------- Oscilloscope (no text, just a clean graticule) ----------------
@@ -191,21 +202,43 @@ export const Visualizer: React.FC<VisualizerProps> = ({ engine, theme, height = 
         }
         ctx.strokeStyle = pal.trace;
         ctx.lineWidth = 2;
-        ctx.shadowColor = pal.trace;
-        ctx.shadowBlur = pal.glow;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
+        strokeTrace(ctx);
       }
 
-      animFrameId.current = requestAnimationFrame(render);
     };
 
-    render();
+    // Runs while something is sounding (plus a moment for the trace to settle flat), then rests.
+    let lastFrame = 0;
+    let quietSince = 0;
+    const loop = (now: number) => {
+      animFrameId.current = requestAnimationFrame(loop);
+      if (now - lastFrame < FRAME_MS) return;
+      lastFrame = now;
+      draw();
+      if (engine.busyVoiceCount() > 0) quietSince = 0;
+      else if (!quietSince) quietSince = now;
+      else if (now - quietSince > 1200) {
+        cancelAnimationFrame(animFrameId.current);
+        animFrameId.current = null;
+      }
+    };
+    const wake = () => {
+      quietSince = 0;
+      if (animFrameId.current === null) animFrameId.current = requestAnimationFrame(loop);
+    };
+
+    draw();
+    wake();
+    const unsubscribe = engine.subscribeNoteStart(wake);
+    document.fonts?.ready.then(wake);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(wake);
+    ro?.observe(canvas);
 
     return () => {
-      if (animFrameId.current) {
-        cancelAnimationFrame(animFrameId.current);
-      }
+      unsubscribe();
+      ro?.disconnect();
+      if (animFrameId.current !== null) cancelAnimationFrame(animFrameId.current);
+      animFrameId.current = null;
     };
   }, [engine, theme, viewMode, cssHeight]);
 

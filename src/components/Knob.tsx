@@ -1,7 +1,8 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useCallback, useRef, useState, useEffect } from 'react';
 import { ThemeMode } from '../types';
 import { taperPosition, taperValue } from '../utils/taper';
 import { sliderKeys } from './dragUtils';
+import { FRAME_MS } from './vizUtils';
 
 interface KnobProps {
   id: string;
@@ -33,7 +34,7 @@ interface KnobProps {
   onChange: (val: number) => void;
 }
 
-export const Knob: React.FC<KnobProps> = ({
+const KnobBody: React.FC<KnobProps> = ({
   id,
   label,
   value,
@@ -97,7 +98,11 @@ export const Knob: React.FC<KnobProps> = ({
     const hi = swingHiNorm;
     let raf = 0;
     const t0 = performance.now();
+    let last = 0;
     const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < FRAME_MS) return;
+      last = now;
       const ph = (((now - t0) / 1000) * Math.max(0.1, rate)) % 1;
       const w =
         waveform === 'sine' ? Math.sin(ph * 2 * Math.PI)
@@ -112,7 +117,6 @@ export const Knob: React.FC<KnobProps> = ({
         dot.setAttribute('cx', String(50 + 44 * Math.sin(a)));
         dot.setAttribute('cy', String(50 - 44 * Math.cos(a)));
       }
-      raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -332,4 +336,27 @@ export const Knob: React.FC<KnobProps> = ({
       </span>
     </div>
   );
+};
+
+const sameKnob = (a: KnobProps, b: KnobProps) => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof KnobProps>;
+  for (const k of keys) {
+    if (k === 'format') {
+      if (a.format?.(a.value) !== b.format?.(b.value)) return false;
+    } else if (k === 'lfoSwing') {
+      const x = a.lfoSwing;
+      const y = b.lfoSwing;
+      if (x?.amount !== y?.amount || x?.rate !== y?.rate || x?.waveform !== y?.waveform) return false;
+    } else if (a[k] !== b[k]) return false;
+  }
+  return true;
+};
+const MemoKnob = React.memo(KnobBody, sameKnob);
+
+/** Turning one knob redraws that knob only, not all of them. */
+export const Knob: React.FC<KnobProps> = (props) => {
+  const latest = useRef(props.onChange);
+  latest.current = props.onChange;
+  const onChange = useCallback((v: number) => latest.current(v), []);
+  return <MemoKnob {...props} onChange={onChange} />;
 };

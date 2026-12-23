@@ -311,8 +311,18 @@ export const FilterVisualizer: React.FC<FilterVisualizerProps> = ({ params, them
 
     };
 
-    drawRef.current = render;
-    render();
+    // At most once per screen refresh, however fast the knob events come in.
+    let frame: number | null = null;
+    drawRef.current = () => {
+      frame ??= requestAnimationFrame(() => {
+        frame = null;
+        render();
+      });
+    };
+    drawRef.current();
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
   }, [cutoff, Q, rolloff, theme, cssHeight, isFullScreen, draggable]);
 
   // Redraw when the canvas changes width, and once the label font has loaded.

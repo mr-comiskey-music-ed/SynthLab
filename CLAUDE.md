@@ -13,7 +13,7 @@ themselves with sound.
   (`src/utils/submissionCodec.ts`).
 - The only thing kept in the browser is an autosave of the student's
   own work (localStorage key `synthlab:v1:autosave`,
-  `src/utils/autosave.ts`): finished tasks, saved sounds, and Learn and
+  `src/utils/autosave.ts`): finished tasks, saved sounds, clues and reveals used, the assignment link's task list, and Learn and
   synth-guide progress, never the student's name. It is never sent anywhere. No
   cookies, no other storage. The submission code is still what students
   hand in. On load, a "Restore your last session?" dialog says what was
@@ -49,7 +49,22 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   the step bar starts with a Learn chip (n/9), Turn In shows "Not finished yet!" until all Learn
   steps are done, and the code carries `xl: 1` (shown as "Learn · assigned" in batch and the CSV).
   A link with tasks but no name still assigns its tasks (it used to be ignored).
-- Patch Master gets its own separate grade, graded on effort.
+- Patch Master gets its own separate grade, graded on effort (rule 2, Dec 2026; `patchMasterPoints` in
+  `taskCatalog.ts`): 50 points for a real try, plus up to 50 for how far the student got from that patch's
+  starting score to an 80% match (`PATCH_MASTER_FULL_MATCH`, the one number to tune). A test only counts as a
+  try once 2 settings have really changed (`PATCH_MIN_CHANGES`). Codes carry `g: 2`; codes without it are
+  graded by the old rule (50 + 50 x best/85), so work already turned in keeps its grade.
+- On an assignment link, tasks that weren't picked are faded or tagged "extra, not graded" (`ExtraTag.tsx`),
+  and a quest counts as finished when its assigned tasks are done. The assignment (name and task list) is part
+  of the autosave, so reopening without the link still grades the right tasks; Turn In has a "Not doing that
+  assignment? Count every task" button.
+- Clues opened and answers revealed are remembered across tabs, reloads and codes (`helpUsed.ts`; codec keys
+  `c` and `q`). A revealed Patch Master patch can't raise its score.
+- Synth Doctor (`doctorCheck.ts`) accepts any setting change that truly fixes the complaint, not just the
+  listed one, and says so ("That works!"). A patch that makes no sound is never a fix.
+- Adventure steps set their own starting sound (`start` in `adventures.ts`), so no step is already done.
+- Unfinished work stays put: each My Presets slot, brief and patch keeps its own draft when students change
+  tabs (`questSession.ts`, memory only). Two open tabs merge their saves instead of overwriting each other.
 - Synth Doctor clues cost 5 points each (`DOCTOR_CLUE_COST`).
 - Test-phrase buttons everywhere: a "Test phrase" tag, then
   "Play: <phrase name>" with a Loop toggle beside it
@@ -130,6 +145,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   row under the header: a chip per assigned quest (n/m, ticked when done), then Turn In; "Next" goes to the
   next unfinished assigned quest (pulses once the current one is done), then Turn In. A link opens on its
   first assigned quest; unassigned quest tabs are faded. Coming back to Challenges reopens the last quest.
+- Batch paste (`batchGrading.ts`) reads codes inside links, brackets, quotes, bold, or wrapped over lines, and
+  names the student next to a code that was cut off.
 - Batch flags (teacher only, ⚑ in the class list, the review bar and a CSV "Flags" column): the same exact code
   pasted more than once (names it was next to), edited or damaged (decodes but fails its check;
   `decodeSubmissionForGrading`, strict `decodeSubmission` unchanged), brought in from another name's code
@@ -183,6 +200,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   is labeled "EG Amount" on both; it has a subtle green ring always and
   a strong pulsing ring on the Learn Filter envelope step.
 - LFO rate stays in Hz.
+- The Filter response display draws the student's own knobs, never the engine's current sound: while a
+  target or an Ear Training tone plays, that would give away the answer.
 - No master volume knob on the main synth (it made the panel much
   taller for no teaching reason; the limiter and the Chromebook's own
   keys cover volume). The section is "LFO & Voices". The main synth's
@@ -225,6 +244,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
 - The app opens on the Modern Synth. If a student switches to Vintage
   with the header button, it stays that way across Learn, Playground
   and Challenges.
+- Speed (Dec 2026): displays only run while something sounds, at about 30 frames a second (`FRAME_MS`), and
+  rest when it's quiet. No blurred canvas shadows. Knobs and piano keys are memoized so only the one that
+  changes redraws. React and Tone are separate files, so an update re-downloads only SynthLab's own code.
+  Don't unplug the shared noise source from idle voices to save work: it silenced the Hi-Hat.
 - Touch screens must clearly separate swipe-to-scroll from
   touch-and-drag on knobs. A touch that starts on a knob dial or slider
   track turns it and never scrolls (`touch-none` on just those parts);

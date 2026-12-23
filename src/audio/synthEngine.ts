@@ -481,6 +481,15 @@ export class SubtractiveEngine {
     };
   }
 
+  /** Called whenever a note starts sounding (keys, phrases, arpeggiator, MIDI), so displays can wake up. */
+  public subscribeNoteStart(listener: () => void): () => void {
+    this.noteStartListeners.add(listener);
+    return () => {
+      this.noteStartListeners.delete(listener);
+    };
+  }
+  private noteStartListeners = new Set<() => void>();
+
   private notifyEnvelope(isHeld: boolean) {
     this.envelopeListeners.forEach((fn) => {
       try {
@@ -694,6 +703,7 @@ export class SubtractiveEngine {
   }
 
   private startVoice(note: string, velocity: number) {
+    this.noteStartListeners.forEach((fn) => fn());
     const freq = Tone.Frequency(note).toFrequency();
     if (this.isMono) {
       const v = this.voices[0];

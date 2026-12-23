@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { ThemeMode, SynthParams } from '../types';
+import { FRAME_MS } from './vizUtils';
 
 interface KeyboardProps {
   engine: SubtractiveEngine;
@@ -23,6 +24,189 @@ interface NoteEnvelopeState {
   releaseLevel: number;
   currentLevel: number;
 }
+
+interface PianoKeyProps extends KeyDef {
+  isActive: boolean;
+  /** 0-1, how far up its volume envelope this note is. */
+  envLevel: number;
+  /** Black keys: where the key sits, in percent. */
+  left: number;
+  isMouseDownRef: React.MutableRefObject<boolean>;
+  onPress: (note: string) => void;
+  onRelease: (note: string) => void;
+}
+
+/** One key. Memoized, so while a note moves through its envelope only that key redraws. */
+const PianoKey = React.memo<PianoKeyProps>(
+  ({ note, isBlack, pcKey, label, isActive, envLevel, left, isMouseDownRef, onPress, onRelease }) => {
+    const isTop15 = envLevel >= 0.85;
+    const redMix = Math.max(0, Math.min(1, (envLevel - 0.85) / 0.15));
+
+    if (!isBlack) {
+      return (
+        <div
+          data-note={note}
+          onMouseDown={() => {
+            isMouseDownRef.current = true;
+            onPress(note);
+          }}
+          onMouseUp={() => onRelease(note)}
+          onMouseEnter={() => {
+            if (isMouseDownRef.current) onPress(note);
+          }}
+          onMouseLeave={() => {
+            if (isMouseDownRef.current) onRelease(note);
+          }}
+          onTouchStart={(e) => {
+            e.preventDefault();
+            onPress(note);
+          }}
+          onTouchEnd={(e) => {
+            e.preventDefault();
+            onRelease(note);
+          }}
+          className={`relative flex-1 flex flex-col justify-end items-center pb-2 cursor-pointer rounded-b transition-all border-r border-slate-400/40 select-none overflow-hidden ${
+            isActive
+              ? isTop15
+                ? 'bg-red-200 text-black'
+                : 'bg-amber-100 text-black'
+              : 'bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9] to-[#e2e8f0] text-slate-800 hover:bg-[#e2e8f0]'
+          }`}
+        >
+          {/* Real-time Amp Envelope Highlight Overlay with Red Fade at top 15% */}
+          <div
+            className="absolute inset-0 pointer-events-none rounded-b"
+            style={{
+              opacity: envLevel > 0.005 ? 1 : 0,
+              background:
+                redMix > 0
+                  ? `linear-gradient(to top, rgba(239, 68, 68, ${0.85 + redMix * 0.15}), rgba(248, 113, 113, ${0.72 + redMix * 0.2}) 45%, rgba(254, 202, 202, ${0.5 + redMix * 0.3}) 100%)`
+                  : `linear-gradient(to top, rgba(245, 158, 11, ${envLevel * 0.95}), rgba(251, 191, 36, ${envLevel * 0.8}) 50%, rgba(254, 243, 199, ${envLevel * 0.55}) 100%)`,
+              boxShadow:
+                envLevel > 0.05
+                  ? redMix > 0
+                    ? `inset 0 -${Math.round(envLevel * 75)}px 24px rgba(239, 68, 68, ${0.7 + redMix * 0.3}), 0 0 ${Math.round(redMix * 18)}px rgba(239, 68, 68, 0.75)`
+                    : `inset 0 -${Math.round(envLevel * 55)}px 20px rgba(245, 158, 11, ${envLevel * 0.9})`
+                  : 'none',
+            }}
+          />
+
+          {/* Live Key Tip Level Indicator - Red at top 15%, Amber otherwise */}
+          {envLevel > 0.01 && (
+            <div
+              className="absolute bottom-0 left-0 right-0 h-2 rounded-b pointer-events-none"
+              style={{
+                opacity: Math.min(1, envLevel * 1.2),
+                backgroundColor: redMix > 0 ? '#ef4444' : '#f59e0b',
+                boxShadow: redMix > 0 ? '0 0 14px #ef4444' : '0 0 8px #f59e0b',
+              }}
+            />
+          )}
+
+          {pcKey && (
+            <span
+              className={`relative z-10 text-[11px] font-mono font-bold px-1 py-0.5 rounded mb-1 transition-colors ${
+                redMix > 0
+                  ? 'bg-red-950/60 text-white font-extrabold'
+                  : envLevel > 0.4
+                  ? 'bg-black/20 text-black'
+                  : 'bg-black/10 text-slate-700'
+              }`}
+            >
+              {pcKey}
+            </span>
+          )}
+          <span
+            className={`relative z-10 text-[11px] font-mono font-semibold transition-colors ${
+              redMix > 0
+                ? 'text-red-950 font-extrabold'
+                : envLevel > 0.4
+                ? 'text-black font-bold'
+                : 'text-slate-600'
+            }`}
+          >
+            {label}
+          </span>
+        </div>
+      );
+    } else {
+      // Black Key
+      return (
+        <div
+          data-note={note}
+          onMouseDown={(e) => {
+            e.stopPropagation();
+            isMouseDownRef.current = true;
+            onPress(note);
+          }}
+          onMouseUp={(e) => {
+            e.stopPropagation();
+            onRelease(note);
+          }}
+          onMouseEnter={() => {
+            if (isMouseDownRef.current) onPress(note);
+          }}
+          onMouseLeave={() => {
+            if (isMouseDownRef.current) onRelease(note);
+          }}
+          onTouchStart={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onPress(note);
+          }}
+          onTouchEnd={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onRelease(note);
+          }}
+          className={`absolute z-20 h-24 sm:h-28 w-5 sm:w-7 -ml-2.5 sm:-ml-3.5 rounded-b flex flex-col justify-end items-center pb-1 cursor-pointer transition-all shadow-lg border border-black/80 select-none overflow-hidden ${
+            isActive
+              ? isTop15
+                ? 'bg-red-600 text-white shadow-[0_0_16px_#ef4444]'
+                : 'bg-amber-500 text-black shadow-[0_0_14px_#fbbf24]'
+              : 'bg-gradient-to-b from-[#2b3038] via-[#1a1d22] to-[#0c0e11] text-amber-200 hover:brightness-125'
+          }`}
+          style={{
+            // Position over boundary of adjacent white keys
+            left: `${left}%`,
+          }}
+        >
+          {/* Real-time Amp Envelope Highlight Overlay for Black Keys */}
+          <div
+            className="absolute inset-0 pointer-events-none rounded-b"
+            style={{
+              opacity: envLevel > 0.005 ? 1 : 0,
+              background:
+                redMix > 0
+                  ? `linear-gradient(to top, rgba(239, 68, 68, ${0.92 + redMix * 0.08}), rgba(220, 38, 38, ${0.85 + redMix * 0.15}))`
+                  : `linear-gradient(to top, rgba(245, 158, 11, ${envLevel * 0.95}), rgba(217, 119, 6, ${envLevel * 0.85}))`,
+              boxShadow:
+                envLevel > 0.05
+                  ? redMix > 0
+                    ? `0 0 ${Math.round(20 + redMix * 16)}px rgba(239, 68, 68, ${0.85 + redMix * 0.15})`
+                    : `0 0 ${Math.round(envLevel * 20)}px rgba(245, 158, 11, ${envLevel})`
+                  : 'none',
+            }}
+          />
+
+          {pcKey && (
+            <span
+              className={`relative z-10 text-[11px] font-mono font-bold mb-0.5 transition-colors ${
+                redMix > 0
+                  ? 'text-white font-extrabold'
+                  : envLevel > 0.4
+                  ? 'text-black font-extrabold'
+                  : 'text-amber-300/90'
+              }`}
+            >
+              {pcKey}
+            </span>
+          )}
+        </div>
+      );
+    }
+  },
+);
 
 export const Keyboard: React.FC<KeyboardProps> = ({
   engine,
@@ -83,10 +267,16 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   // Real-time animation loop computing the Amp Envelope amplitude curve for all active keys
   useEffect(() => {
     let isCancelled = false;
+    let lastFrame = 0;
 
     const tick = () => {
       if (isCancelled) return;
       const now = performance.now();
+      if (now - lastFrame < FRAME_MS) {
+        animFrameIdRef.current = requestAnimationFrame(tick);
+        return;
+      }
+      lastFrame = now;
       const envMap = envelopeMapRef.current;
 
       const attack = Math.max(0.005, params?.ampAttack ?? 0.01);
@@ -129,7 +319,13 @@ export const Keyboard: React.FC<KeyboardProps> = ({
         }
       });
 
-      setKeyLevels(nextLevels);
+      // Rounded to steps too small to see, and skipped when nothing moved (a held note at its sustain
+      // level), so the keys are only redrawn when they change.
+      for (const n in nextLevels) nextLevels[n] = Math.round(nextLevels[n] * 50) / 50;
+      setKeyLevels((prev) => {
+        const names = Object.keys(nextLevels);
+        return names.length === Object.keys(prev).length && names.every((n) => prev[n] === nextLevels[n]) ? prev : nextLevels;
+      });
 
       // Continue loop if keys are active or held
       if (hasRunningNotes || activeNotes.size > 0) {
@@ -296,15 +492,13 @@ export const Keyboard: React.FC<KeyboardProps> = ({
     });
   };
 
-  const keys = generateKeys();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const keys = useMemo(generateKeys, [octave]);
+  const whiteCount = keys.filter((k) => !k.isBlack).length;
 
-  const handleKeyTrigger = (note: string) => {
-    engine.noteOn(note);
-  };
+  const handleKeyTrigger = useCallback((note: string) => engine.noteOn(note), [engine]);
 
-  const handleKeyRelease = (note: string) => {
-    engine.noteOff(note);
-  };
+  const handleKeyRelease = useCallback((note: string) => engine.noteOff(note), [engine]);
 
   return (
     <div
@@ -361,178 +555,21 @@ export const Keyboard: React.FC<KeyboardProps> = ({
       {/* Main Piano Roll Container */}
       <div className="relative flex items-stretch h-36 sm:h-44 w-full bg-black/60 rounded-lg p-1 border border-black/80 overflow-hidden shadow-inner">
         {/* White and Black Keys rendered in order */}
-        {keys.map((k) => {
-          const isActive = activeNotes.has(k.note);
-          const envLevel = keyLevels[k.note] !== undefined ? keyLevels[k.note] : (isActive ? 1 : 0);
-          const isTop15 = envLevel >= 0.85;
-          const redMix = Math.max(0, Math.min(1, (envLevel - 0.85) / 0.15));
-
-          if (!k.isBlack) {
-            return (
-              <div
-                key={k.note}
-                data-note={k.note}
-                onMouseDown={() => {
-                  isMouseDownRef.current = true;
-                  handleKeyTrigger(k.note);
-                }}
-                onMouseUp={() => handleKeyRelease(k.note)}
-                onMouseEnter={() => {
-                  if (isMouseDownRef.current) handleKeyTrigger(k.note);
-                }}
-                onMouseLeave={() => {
-                  if (isMouseDownRef.current) handleKeyRelease(k.note);
-                }}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  handleKeyTrigger(k.note);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  handleKeyRelease(k.note);
-                }}
-                className={`relative flex-1 flex flex-col justify-end items-center pb-2 cursor-pointer rounded-b transition-all border-r border-slate-400/40 select-none overflow-hidden ${
-                  isActive
-                    ? isTop15
-                      ? 'bg-red-200 text-black'
-                      : 'bg-amber-100 text-black'
-                    : 'bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9] to-[#e2e8f0] text-slate-800 hover:bg-[#e2e8f0]'
-                }`}
-              >
-                {/* Real-time Amp Envelope Highlight Overlay with Red Fade at top 15% */}
-                <div
-                  className="absolute inset-0 pointer-events-none rounded-b transition-all duration-75"
-                  style={{
-                    opacity: envLevel > 0.005 ? 1 : 0,
-                    background:
-                      redMix > 0
-                        ? `linear-gradient(to top, rgba(239, 68, 68, ${0.85 + redMix * 0.15}), rgba(248, 113, 113, ${0.72 + redMix * 0.2}) 45%, rgba(254, 202, 202, ${0.5 + redMix * 0.3}) 100%)`
-                        : `linear-gradient(to top, rgba(245, 158, 11, ${envLevel * 0.95}), rgba(251, 191, 36, ${envLevel * 0.8}) 50%, rgba(254, 243, 199, ${envLevel * 0.55}) 100%)`,
-                    boxShadow:
-                      envLevel > 0.05
-                        ? redMix > 0
-                          ? `inset 0 -${Math.round(envLevel * 75)}px 24px rgba(239, 68, 68, ${0.7 + redMix * 0.3}), 0 0 ${Math.round(redMix * 18)}px rgba(239, 68, 68, 0.75)`
-                          : `inset 0 -${Math.round(envLevel * 55)}px 20px rgba(245, 158, 11, ${envLevel * 0.9})`
-                        : 'none',
-                  }}
-                />
-
-                {/* Live Key Tip Level Indicator - Red at top 15%, Amber otherwise */}
-                {envLevel > 0.01 && (
-                  <div
-                    className="absolute bottom-0 left-0 right-0 h-2 rounded-b pointer-events-none transition-colors"
-                    style={{
-                      opacity: Math.min(1, envLevel * 1.2),
-                      backgroundColor: redMix > 0 ? '#ef4444' : '#f59e0b',
-                      boxShadow: redMix > 0 ? '0 0 14px #ef4444' : '0 0 8px #f59e0b',
-                    }}
-                  />
-                )}
-
-                {k.pcKey && (
-                  <span
-                    className={`relative z-10 text-[11px] font-mono font-bold px-1 py-0.5 rounded mb-1 transition-colors ${
-                      redMix > 0
-                        ? 'bg-red-950/60 text-white font-extrabold'
-                        : envLevel > 0.4
-                        ? 'bg-black/20 text-black'
-                        : 'bg-black/10 text-slate-700'
-                    }`}
-                  >
-                    {k.pcKey}
-                  </span>
-                )}
-                <span
-                  className={`relative z-10 text-[11px] font-mono font-semibold transition-colors ${
-                    redMix > 0
-                      ? 'text-red-950 font-extrabold'
-                      : envLevel > 0.4
-                      ? 'text-black font-bold'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  {k.label}
-                </span>
-              </div>
-            );
-          } else {
-            // Black Key
-            return (
-              <div
-                key={k.note}
-                data-note={k.note}
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  isMouseDownRef.current = true;
-                  handleKeyTrigger(k.note);
-                }}
-                onMouseUp={(e) => {
-                  e.stopPropagation();
-                  handleKeyRelease(k.note);
-                }}
-                onMouseEnter={() => {
-                  if (isMouseDownRef.current) handleKeyTrigger(k.note);
-                }}
-                onMouseLeave={() => {
-                  if (isMouseDownRef.current) handleKeyRelease(k.note);
-                }}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleKeyTrigger(k.note);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleKeyRelease(k.note);
-                }}
-                className={`absolute z-20 h-24 sm:h-28 w-5 sm:w-7 -ml-2.5 sm:-ml-3.5 rounded-b flex flex-col justify-end items-center pb-1 cursor-pointer transition-all shadow-lg border border-black/80 select-none overflow-hidden ${
-                  isActive
-                    ? isTop15
-                      ? 'bg-red-600 text-white shadow-[0_0_16px_#ef4444]'
-                      : 'bg-amber-500 text-black shadow-[0_0_14px_#fbbf24]'
-                    : 'bg-gradient-to-b from-[#2b3038] via-[#1a1d22] to-[#0c0e11] text-amber-200 hover:brightness-125'
-                }`}
-                style={{
-                  // Position over boundary of adjacent white keys
-                  left: `${(keys.filter((item, i) => !item.isBlack && keys.indexOf(k) > i).length / keys.filter(item => !item.isBlack).length) * 100}%`,
-                }}
-              >
-                {/* Real-time Amp Envelope Highlight Overlay for Black Keys */}
-                <div
-                  className="absolute inset-0 pointer-events-none rounded-b transition-all duration-75"
-                  style={{
-                    opacity: envLevel > 0.005 ? 1 : 0,
-                    background:
-                      redMix > 0
-                        ? `linear-gradient(to top, rgba(239, 68, 68, ${0.92 + redMix * 0.08}), rgba(220, 38, 38, ${0.85 + redMix * 0.15}))`
-                        : `linear-gradient(to top, rgba(245, 158, 11, ${envLevel * 0.95}), rgba(217, 119, 6, ${envLevel * 0.85}))`,
-                    boxShadow:
-                      envLevel > 0.05
-                        ? redMix > 0
-                          ? `0 0 ${Math.round(20 + redMix * 16)}px rgba(239, 68, 68, ${0.85 + redMix * 0.15})`
-                          : `0 0 ${Math.round(envLevel * 20)}px rgba(245, 158, 11, ${envLevel})`
-                        : 'none',
-                  }}
-                />
-
-                {k.pcKey && (
-                  <span
-                    className={`relative z-10 text-[11px] font-mono font-bold mb-0.5 transition-colors ${
-                      redMix > 0
-                        ? 'text-white font-extrabold'
-                        : envLevel > 0.4
-                        ? 'text-black font-extrabold'
-                        : 'text-amber-300/90'
-                    }`}
-                  >
-                    {k.pcKey}
-                  </span>
-                )}
-              </div>
-            );
-          }
-        })}
+        {keys.map((k, i) => (
+          <PianoKey
+            key={k.note}
+            note={k.note}
+            isBlack={k.isBlack}
+            pcKey={k.pcKey}
+            label={k.label}
+            isActive={activeNotes.has(k.note)}
+            envLevel={keyLevels[k.note] ?? (activeNotes.has(k.note) ? 1 : 0)}
+            left={k.isBlack ? (keys.slice(0, i).filter((x) => !x.isBlack).length / whiteCount) * 100 : 0}
+            isMouseDownRef={isMouseDownRef}
+            onPress={handleKeyTrigger}
+            onRelease={handleKeyRelease}
+          />
+        ))}
       </div>
     </div>
   );
