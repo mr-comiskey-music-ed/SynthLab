@@ -35,7 +35,8 @@ import {
   Library,
 } from 'lucide-react';
 
-export const HINTS_PER_PATCH = 4;
+/** Yellow Hint clues per patch. Each one is about the setting costing the most points right now (`nextPatchHint`). */
+export const HINTS_PER_PATCH = 2;
 /** Points a Synth Doctor fix loses for each clue opened. */
 export const DOCTOR_CLUE_COST = 5;
 

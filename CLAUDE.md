@@ -70,6 +70,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   check. A patch counts as done when it's locked; one that only has its check still counts in the grade, and Turn
   In says "not final yet". The check's tips are in the autosave (`tips`), never in codes. Codes store `[final match, 2, match at the check]`. Work from before this rule keeps
   its best score, and 2+ old tries count as locked.
+- Patch Master's yellow Hint button gives 2 clues per patch (`HINTS_PER_PATCH`; Miles' call, Dec 2026, it was 4),
+  each about the setting costing the most points at that moment.
 - On an assignment link, tasks that weren't picked are faded or tagged "extra, not graded" (`ExtraTag.tsx`),
   and a quest counts as finished when its assigned tasks are done. The assignment (name and task list) is part
   of the autosave, so reopening without the link still grades the right tasks. Then the restore dialog asks: Continue "<name>"
