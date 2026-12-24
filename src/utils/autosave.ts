@@ -4,7 +4,8 @@ import { LEARN_STEPS } from './learnSteps';
 import { ST_STEPS } from './soundtrap';
 import { RS_STEPS } from './retroSynth';
 import { PHRASES } from './playback';
-import { taskTitle, cleanTaskList } from './taskCatalog';
+import { FIRST_CHECK_TIPS, tipText } from './patchScore';
+import { taskTitle, cleanTaskList, isPatchMaster, patchLocked, patchTaskPoints } from './taskCatalog';
 import { HelpUsed, cleanHelp, mergeHelp } from './helpUsed';
 
 /**
@@ -72,6 +73,8 @@ function cleanSnapshot(raw: unknown): WorkSnapshot | null {
         taskTitle: text(t.taskTitle, 200) ?? taskTitle(t.taskId),
         score: clampNum(t.score, 0, 1000, 0),
         ...(tries ? { tries: Math.round(tries) } : {}),
+        ...(typeof t.first === 'number' && Number.isFinite(t.first) ? { first: clampNum(t.first, 0, 100, 0) } : {}),
+        ...(Array.isArray(t.tips) ? { tips: t.tips.filter((x: unknown): x is string => typeof x === 'string' && !!tipText(x)).slice(0, FIRST_CHECK_TIPS) } : {}),
       });
     }
   }
@@ -125,12 +128,25 @@ export const hasWork = (s: WorkSnapshot): boolean =>
   (s.retroDone ?? []).some((n) => n > 0);
 
 type Task = WorkSnapshot['tasks'][number];
+/**
+ * The same patch from two places. A final submission beats a first check (it can't be taken back), and of two
+ * final ones the better grade counts. The two numbers of one submission always stay together.
+ */
+const betterPatch = (a: Task, b: Task): Task => {
+  if (patchLocked(a) !== patchLocked(b)) return patchLocked(a) ? a : b;
+  return patchTaskPoints(a) >= patchTaskPoints(b) ? a : b;
+};
 /** The same task done twice: the best score counts, and the higher number of tries. */
 export function mergeTasks(base: Task[], add: Task[]): Task[] {
   const byId = new Map<string, Task>(base.map((t) => [t.taskId, t]));
   for (const t of add) {
     const old = byId.get(t.taskId);
+    if (old && isPatchMaster(t.taskId) && (old.first !== undefined || t.first !== undefined)) {
+      byId.set(t.taskId, betterPatch(old, t));
+      continue;
+    }
     byId.set(t.taskId, {
+      ...(old?.tips ? { tips: old.tips } : {}),
       ...t,
       score: Math.max(t.score, old?.score ?? 0),
       ...(t.tries || old?.tries ? { tries: Math.max(t.tries ?? 0, old?.tries ?? 0) } : {}),

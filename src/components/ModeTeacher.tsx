@@ -120,7 +120,7 @@ const GradeBoxes: React.FC<{
   );
   if (grades.ear)
     main.push(
-      <div key="ear" className={box} title="Quest 1: A/B Ear Training. 50% for answering, 50% more for hearing it right.">
+      <div key="ear" className={box} title="Quest 1: A/B Ear Training. 25% for answering, 75% more for hearing it right.">
         <span className={`${label} text-cyan-300`}>Ear Training</span>
         <span className={`${big} font-bold text-white`}>{grades.ear.done}/{grades.ear.total}{doneMark(grades.ear.done >= grades.ear.total)}</span>
         <span className={sub}>answered{onThose(grades.ear.score)}</span>
@@ -166,11 +166,12 @@ const GradeBoxes: React.FC<{
     <div className={box} title={`Each patch: ${PATCH_GRADE_NOTE}`}>
       <span className={`${label} text-amber-300`}>Patch Master</span>
       <span className={`${big} font-bold text-white`}>
-        {grades.patchMaster.tried}/{grades.patchMaster.total}{doneMark(grades.patchMaster.tried >= grades.patchMaster.total)}
+        {grades.patchMaster.tried}/{grades.patchMaster.total}{doneMark(grades.patchMaster.tried >= grades.patchMaster.total && !grades.patchMaster.open)}
       </span>
       <span className={sub}>
         tried{onThose(grades.patchMaster.score)}
-        {!compact && grades.patchMaster.avgBestMatch !== null ? ` · avg best ${grades.patchMaster.avgBestMatch}%` : ''}
+        {!compact && grades.patchMaster.open > 0 ? ` · ${grades.patchMaster.open} not final yet` : ''}
+        {!compact && grades.patchMaster.avgBestMatch !== null ? ` · avg match ${grades.patchMaster.avgBestMatch}%` : ''}
       </span>
     </div>
   );

@@ -320,10 +320,10 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
             </button>
           </div>
 
-          {/* Beat Division: 16th, 8th, 1/4 */}
+          {/* Beat Division: 1/32, 1/16, 1/8, 1/4 */}
           <div className="flex items-center gap-1.5 bg-black/40 px-3 py-1 rounded-lg border border-white/10">
             <span className="text-xs font-mono text-slate-300 mr-1">DIVISION:</span>
-            {(['16n', '8n', '4n'] as ArpDivision[]).map((div) => (
+            {(['32n', '16n', '8n', '4n'] as ArpDivision[]).map((div) => (
               <button
                 key={div}
                 type="button"
@@ -334,7 +334,7 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
                     : 'bg-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {div === '16n' ? '1/16' : div === '8n' ? '1/8' : '1/4'}
+                {div === '32n' ? '1/32' : div === '16n' ? '1/16' : div === '8n' ? '1/8' : '1/4'}
               </button>
             ))}
           </div>

@@ -2,6 +2,7 @@ import { PATCH_MATCHER_CHALLENGES, SYNTH_DOCTOR_TICKETS, BLIND_TEST_CHALLENGES }
 import { SOUND_BRIEFS } from './briefs';
 import { MY_PRESET_SLOTS } from './myPresets';
 import { scorePatch } from './patchScore';
+import { MATCH_SCORE } from './nearMiss';
 
 /**
  * Every gradeable task in the lab, in one place. Submission codes only carry
@@ -84,8 +85,12 @@ export function gradedTaskIds(assigned?: string[]): string[] {
 export interface DoneTask {
   taskId: string;
   score: number;
-  /** Patch Master only: how many times the student pressed Test Match. */
+  /** Patch Master only: submissions made (2 = final). */
   tries?: number;
+  /** Patch Master only: match % at the first check, once the final submission is in. */
+  first?: number;
+  /** Patch Master only: which parts the check said to listen for (so a reload doesn't lose them). */
+  tips?: string[];
 }
 
 export interface MainGrade {
@@ -103,12 +108,14 @@ export interface MainGrade {
  */
 export const PATCH_GRADE_RULE = 2;
 /** Best match % that earns all the points for a patch: the same score the quest calls a match. */
-export const PATCH_MASTER_FULL_MATCH = 80;
+export const PATCH_MASTER_FULL_MATCH = MATCH_SCORE;
 const OLD_FULL_MATCH = 85;
 /** Settings a student has to really change before a Patch Master try counts. */
 export const PATCH_MIN_CHANGES = 2;
 /** One line about the grade, used wherever it's explained. */
-export const PATCH_GRADE_NOTE = `50% for really trying, 50% for how close you get (a ${PATCH_MASTER_FULL_MATCH}% match or better = full points)`;
+export const PATCH_GRADE_NOTE = `50% for really trying, 50% for how close you get (a ${PATCH_MASTER_FULL_MATCH}% match or better = full points). Changes after the first check count for ¾`;
+/** After the first check, changes count at this share: ¾ of the points gained (or lost). Same rule as 3D Mix Lab. */
+export const KEEP_WORKING_SHARE = 0.75;
 
 /** The match score each patch has before anything is touched. */
 const PATCH_START = new Map(PATCH_MATCHER_CHALLENGES.map((c) => [c.id, scorePatch(c.startParams, c).score]));
@@ -121,17 +128,42 @@ export function patchMasterPoints(id: string, best: number | undefined, rule: nu
   return 50 + 50 * Math.min(1, Math.max(0, best - start) / (PATCH_MASTER_FULL_MATCH - start));
 }
 
+/** Points for a student's Patch Master work: the first check, plus ¾ of what the final submission gained or lost. */
+export function patchTaskPoints(t: DoneTask, rule: number = PATCH_GRADE_RULE): number {
+  const now = patchMasterPoints(t.taskId, t.score, rule);
+  if (t.first === undefined) return now;
+  const first = patchMasterPoints(t.taskId, t.first, rule);
+  return first + KEEP_WORKING_SHARE * (now - first);
+}
+
+/** A patch is locked after the final submission, or right away when the first check is already a match (full points). */
+export const patchLocked = (t: { score: number; tries?: number } | undefined): boolean =>
+  !!t && ((t.tries ?? 1) >= 2 || t.score >= PATCH_MASTER_FULL_MATCH);
+
+/** Whether a task needs nothing more from the student: a patch that has only had its first check is still open. */
+export const isTaskFinished = (t: { taskId: string; score: number; tries?: number }): boolean => !isPatchMaster(t.taskId) || patchLocked(t);
+
+/** What a Patch Master submission does to the student's record: the first one, then the final one, then nothing. */
+export function submitPatch<T extends DoneTask>(old: T | undefined, now: T): T {
+  if (!old) return { ...now, tries: 1 };
+  return patchLocked(old) ? old : { ...now, tries: 2, first: old.score };
+}
+
+/** Points for answering an Ear Training question, right or wrong (Miles' call, Dec 2026; it was 50 for a day). */
+export const EAR_FLOOR = 25;
 /**
- * Points for one Ear Training question: 50 for answering, 50 more for hearing it right. The code keeps the
+ * Points for one Ear Training question: 25 for answering, 75 more for hearing it right. The code keeps the
  * plain right (100) or wrong (0), so older codes get the same points.
  */
-export const earPoints = (raw: number): number => 50 + Math.min(100, Math.max(0, raw)) / 2;
+export const earPoints = (raw: number): number => EAR_FLOOR + ((100 - EAR_FLOOR) * Math.min(100, Math.max(0, raw))) / 100;
 
 export interface PatchMasterGrade {
   /** Average of patchMasterPoints over the patches tried, or null when none are. */
   score: number | null;
   tried: number;
   total: number;
+  /** Checked once, still waiting for the final submission. */
+  open: number;
   avgBestMatch: number | null; // average best match % of the patches tried
   totalTries: number;
 }
@@ -171,9 +203,9 @@ export const isByEar = (id: string) => isDesignBrief(id) || isMyPreset(id);
 /**
  * Grades on the assigned tasks (or all tasks when nothing was assigned). Every % is the average of the
  * tasks done; how much is done is shown beside it ("3/10"), so unfinished work never counts as 0.
- *  - Ear + Doctor grade: Ear Training answers are 50 for answering plus 50 for hearing it right; a fixed
+ *  - Ear + Doctor grade: Ear Training answers are 25 for answering plus 75 for hearing it right; a fixed
  *    Synth Doctor ticket is 100 minus its clues.
- *  - Patch Master grade: average of patchMasterPoints over the patches tried.
+ *  - Patch Master grade: average of patchTaskPoints over the patches tried.
  *  - Sound Design: briefs turned in, out of the 4 required (the teacher grades them by ear).
  * Tasks done outside the assignment are shown but don't change any grade.
  */
@@ -203,8 +235,9 @@ export function gradesFor(tasks: DoneTask[], assigned?: string[], patchRule: num
   if (pmIds.length) {
     const tried = pmIds.filter((id) => byId.has(id)).map((id) => byId.get(id)!);
     patchMaster = {
-      score: tried.length ? Math.round(tried.reduce((s, t) => s + patchMasterPoints(t.taskId, t.score, patchRule), 0) / tried.length) : null,
+      score: tried.length ? Math.round(tried.reduce((s, t) => s + patchTaskPoints(t, patchRule), 0) / tried.length) : null,
       tried: tried.length,
+      open: tried.filter((t) => !patchLocked(t)).length,
       total: pmIds.length,
       avgBestMatch: tried.length ? Math.round(tried.reduce((s, t) => s + t.score, 0) / tried.length) : null,
       totalTries: tried.reduce((s, t) => s + (t.tries || 1), 0),

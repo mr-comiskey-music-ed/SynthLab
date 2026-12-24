@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, ArrowRight } from 'lucide-react';
 import { BriefWork, StudentSubmission } from '../types';
-import { ALL_TASKS, gradedTaskIds, questNeed } from '../utils/taskCatalog';
+import { ALL_TASKS, gradedTaskIds, isTaskFinished, questNeed } from '../utils/taskCatalog';
 import { learnSummary } from '../utils/learnProgress';
 import { Category, QUEST_ORDER, assignedQuests } from './ModeChallenges';
 
@@ -30,7 +30,7 @@ export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTas
   if (!assignedTasks.length || quests.length + (learnAssigned ? 1 : 0) < 2) return null;
 
   const graded = new Set(gradedTaskIds(assignedTasks));
-  const done = new Set([...completedTasks.map((t) => t.taskId), ...Object.keys(briefWork)]);
+  const done = new Set([...completedTasks.filter(isTaskFinished).map((t) => t.taskId), ...Object.keys(briefWork)]);
   const learn = learnSummary();
   const steps: { id: Category | 'learn'; label: string; done: boolean; count: string }[] = [
     ...(learnAssigned ? [{ id: 'learn' as const, label: 'Learn', done: learn.total > 0 && learn.done >= learn.total, count: `${learn.done}/${learn.total}` }] : []),
@@ -45,9 +45,10 @@ export const AssignmentBar: React.FC<AssignmentBarProps> = ({ title, assignedTas
   const open = (id: Category | 'learn') => (id === 'learn' ? onOpenLearn?.() : onOpenQuest(id));
 
   const hereIdx = here === 'turnin' ? steps.length : steps.findIndex((s) => s.id === here);
-  // Next = the first unfinished quest after this one, else Turn In. Off the path (Learn, Playground): the first
+  // Next = the first unfinished quest after this one, else an earlier one that was skipped, else Turn In. Off the path (Learn, Playground): the first
   // unfinished quest. On Turn In: back to an unfinished quest, if any.
-  const after = here === 'turnin' || hereIdx < 0 ? steps.find((s) => !s.done) : steps.slice(hereIdx + 1).find((s) => !s.done);
+  const other = steps.find((s, i) => !s.done && i !== hereIdx);
+  const after = here === 'turnin' || hereIdx < 0 ? other : steps.slice(hereIdx + 1).find((s) => !s.done) ?? other;
   const next = after ?? (here === 'turnin' ? null : 'turnin');
   // Bright when the quest on screen is finished (pulses) or the student is somewhere off the path (Learn, Playground).
   const pulse = hereIdx >= 0 && hereIdx < steps.length && steps[hereIdx].done;

@@ -16,7 +16,7 @@ import { type WorkSnapshot, hasWork, loadSaved, mergeTasks, writeSaved } from '.
 import { SaveIndicator, RestorePrompt, UndoFreshBar, type SaveStatus } from './components/AutosaveUI';
 import { hasProgress, progressSignature } from './utils/progressGuard';
 import { parseBatch, BatchParseResult } from './utils/batchGrading';
-import { cleanTaskList, isPatchMaster, taskTitle } from './utils/taskCatalog';
+import { cleanTaskList, isPatchMaster, submitPatch, taskTitle } from './utils/taskCatalog';
 import { briefInfo } from './utils/briefs';
 import { helpUsed, restoreHelp } from './utils/helpUsed';
 import { PHRASES, playPhrase, setHomePatch, stopPhrase } from './utils/playback';
@@ -345,16 +345,13 @@ export default function App() {
     playPhrase(engine, PHRASES[id].notes, { params: mainVolume(savedParams), restore: () => paramsRef.current });
   };
 
-  const handleRecordTaskScore = (taskId: string, taskTitle: string, score: number) => {
+  const handleRecordTaskScore = (taskId: string, taskTitle: string, score: number, tips?: string[]) => {
     setCompletedTasks((prev) => {
       const old = prev.find((t) => t.taskId === taskId);
       const filtered = prev.filter((t) => t.taskId !== taskId);
       if (isPatchMaster(taskId)) {
-        // Patch Master: keep the best match (it sets half the grade) and count every try.
-        return [
-          ...filtered,
-          { taskId, taskTitle, score: Math.max(score, old?.score ?? 0), tries: (old?.tries ?? 0) + 1 },
-        ];
+        // Patch Master: one check, then a final submission that locks it.
+        return [...filtered, submitPatch(old, { taskId, taskTitle, score, ...(tips ? { tips } : {}) })];
       }
       return [...filtered, { taskId, taskTitle, score }];
     });

@@ -220,9 +220,9 @@ export async function encodeSubmission(submission: StudentSubmission, params?: S
     v: FORMAT_VERSION,
     n: submission.studentName.trim(),
     t: Math.floor(submission.timestamp / 1000),
-    // score, or [score, tries] for Patch Master
+    // score, or [score, tries] for Patch Master, or [final match, 2, match at the first check]
     k: Object.fromEntries(
-      submission.completedTasks.map((t) => [t.taskId, t.tries ? [Math.round(t.score), t.tries] : Math.round(t.score)])
+      submission.completedTasks.map((t) => [t.taskId, t.tries ? [Math.round(t.score), t.tries, ...(t.first !== undefined ? [Math.round(t.first)] : [])] : Math.round(t.score)])
     ),
   };
   if (submission.assignmentCode && submission.assignmentCode !== DEFAULT_ASSIGNMENT) packed.a = submission.assignmentCode;
@@ -276,9 +276,9 @@ function parseSubmissionJson(json: string, check: string): DecodedSubmission | n
   try {
     const d = JSON.parse(json);
     if (!d || typeof d.n !== 'string' || typeof d.k !== 'object') return null;
-    const completedTasks = Object.entries(d.k as Record<string, number | [number, number]>).map(([taskId, v]) => {
-      const [score, tries] = Array.isArray(v) ? v : [v, 0];
-      return { taskId, taskTitle: taskTitle(taskId), score: Number(score) || 0, ...(tries ? { tries: Number(tries) } : {}) };
+    const completedTasks = Object.entries(d.k as Record<string, number | [number, number, number?]>).map(([taskId, v]) => {
+      const [score, tries, first] = Array.isArray(v) ? v : [v, 0];
+      return { taskId, taskTitle: taskTitle(taskId), score: Number(score) || 0, ...(tries ? { tries: Number(tries) } : {}), ...(first !== undefined ? { first: Number(first) || 0 } : {}) };
     });
     const assignedTasks = typeof d.x === 'string' ? cleanTaskList(d.x.split(',')) : [];
     const gradeRule = Math.max(1, Math.round(Number(d.g) || 1));

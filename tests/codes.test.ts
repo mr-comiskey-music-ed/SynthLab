@@ -84,3 +84,10 @@ test('a whole pasted Classroom page: links and file names are ignored, and a bro
   assert.equal(r.duplicatesRemoved, 1);
   assert.match(r.entries[1].flags.join(), /pasted 2 times \(next to Ben R and Eli W\)/);
 });
+
+test('both Patch Master submissions survive the trip, and decide the grade', async () => {
+  const task = { taskId: 'pm-flute', taskTitle: 'x', score: 90, tries: 2, first: 50 };
+  const d = await decodeSubmission(await encodeSubmission({ ...work, assignedTasks: undefined, completedTasks: [task] }, patch));
+  const { taskTitle: _title, ...back } = d!.submission.completedTasks[0];
+  assert.deepEqual(back, { taskId: 'pm-flute', score: 90, tries: 2, first: 50 });
+});

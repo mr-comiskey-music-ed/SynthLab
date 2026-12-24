@@ -59,9 +59,17 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   A link with tasks but no name still assigns its tasks (it used to be ignored).
 - Patch Master gets its own separate grade, graded on effort (rule 2, Dec 2026; `patchMasterPoints` in
   `taskCatalog.ts`): 50 points for a real try, plus up to 50 for how far the student got from that patch's
-  starting score to an 80% match (`PATCH_MASTER_FULL_MATCH`, the one number to tune). A test only counts as a
-  try once 2 settings have really changed (`PATCH_MIN_CHANGES`). Codes carry `g: 2`; codes without it are
-  graded by the old rule (50 + 50 x best/85), so work already turned in keeps its grade.
+  starting score to an 80% match (`PATCH_MASTER_FULL_MATCH`, the one number to tune). Codes carry `g: 2`; codes
+  without it are graded by the old rule (50 + 50 x best/85), so work already turned in keeps its grade.
+- Patch Master has two submissions (Miles' call, Dec 2026; same idea and words as 3D Mix Lab): "Check my match"
+  gives a score and up to 3 things to listen for (`firstCheckTips`: names the control, never a value or a
+  direction), then "Final submission" (asks "Ready?") locks the patch. Points gained or lost after the check count
+  at 75% (`KEEP_WORKING_SHARE`, `patchTaskPoints`). A check that is already a match (80%+) is full points, so it
+  locks right away. The part-by-part bars and "See the answer" come only after it's locked. A submission counts
+  only once 2 settings have really changed (`PATCH_MIN_CHANGES`), and a final only if the sound differs from the
+  check. A patch counts as done when it's locked; one that only has its check still counts in the grade, and Turn
+  In says "not final yet". The check's tips are in the autosave (`tips`), never in codes. Codes store `[final match, 2, match at the check]`. Work from before this rule keeps
+  its best score, and 2+ old tries count as locked.
 - On an assignment link, tasks that weren't picked are faded or tagged "extra, not graded" (`ExtraTag.tsx`),
   and a quest counts as finished when its assigned tasks are done. The assignment (name and task list) is part
   of the autosave, so reopening without the link still grades the right tasks. Then the restore dialog asks: Continue "<name>"
@@ -69,11 +77,14 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   over the remembered one, and gets the plain Restore / Start Fresh dialog. Turn In also has a "Not doing that
   assignment? Count every task" button.
 - Clues opened and answers revealed are remembered across tabs, reloads and codes (`helpUsed.ts`; codec keys
-  `c` and `q`). A revealed Patch Master patch can't raise its score.
+  `c` and `q`). Patch Master answers can only be revealed once the patch is locked.
 - Synth Doctor (`doctorCheck.ts`) accepts any setting change that truly fixes the complaint, not just the
   listed one, and says so ("That works!"). A patch that makes no sound is never a fix.
-- Sound Design briefs start from `LEARN_BASE` (EG Amount 0), so dark sounds like thunder are possible.
+- Sound Design briefs start from `LEARN_BASE` (EG Amount 0), so dark sounds are possible. The brief
+  `br-thunder` is Swirling Wind (it was Distant Thunder; ids never change).
 - Adventure steps set their own starting sound (`start` in `adventures.ts`), so no step is already done.
+- Finishing a quest scrolls its "what's next" banner into view. It points to the next quest that still has work,
+  and to Turn In once everything counted is done.
 - Unfinished work stays put: each My Presets slot, brief and patch keeps its own draft when students change
   tabs (`questSession.ts`, memory only). Two open tabs merge their saves instead of overwriting each other.
 - Synth Doctor clues cost 5 points each (`DOCTOR_CLUE_COST`).
@@ -115,8 +126,9 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   envelope steps open the synth's matching tab (Amp EG or Filter EG) by
   themselves, and use the synth's own envelope graph (no copy in the card). Step 1's
   wave chart is a plain legend, not buttons.
-- Learn and guide missions tick only when a note starts with the right
-  settings (not when a slider reaches them), in order. A mission whose
+- Learn and guide missions tick when a note is heard with the right
+  settings: a note starts, or the setting gets there while a note is
+  held (`useMissionTick` in `LessonParts.tsx`). Never in silence, one at a time and in order. A mission whose
   setting is already at the target by default is too easy: set the
   step's `start` so students have to move it.
 - Synth guides: optional, ungraded extras that map SynthLab onto the
@@ -162,8 +174,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   next unfinished assigned quest (pulses once the current one is done), then Turn In. A link opens on its
   first assigned quest; unassigned quest tabs are faded. Coming back to Challenges reopens the last quest.
 - Unfinished work never counts against a grade (Miles' call, Dec 2026). Everywhere shows how much is done
-  ("3/10"), then the % on that work (— if nothing is). Ear Training is 50 for answering plus 50 for hearing it
-  right (`earPoints`; codes still carry 0 or 100, so older codes regrade the same way), one answer per question.
+  ("3/10"), then the % on that work (— if nothing is). Ear Training is 25 for answering plus 75 for hearing it
+  right (`EAR_FLOOR`, `earPoints`; 6 of 10 right is 70%; codes still carry 0 or 100, so older codes regrade the same way), one answer per question.
 - Turn In keeps the name and code across tabs (`useKept`, memory only, never stored).
 - When earlier work is restored (browser save or code), each task keeps its best score, Ear Training included
   (Miles' call, Dec 2026; `mergeTasks` in `autosave.ts`).

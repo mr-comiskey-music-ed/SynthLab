@@ -205,7 +205,7 @@ export async function parseBatch(text: string): Promise<BatchParseResult> {
     const hasOwnWork = Object.keys(s.briefs ?? {}).length > 0;
     if (!hasOwnWork) continue; // scores alone can match honestly
     const sig = JSON.stringify([
-      [...s.completedTasks].map((t) => [t.taskId, t.score, t.tries ?? 0]).sort(),
+      [...s.completedTasks].map((t) => [t.taskId, t.score, t.tries ?? 0, t.first ?? null]).sort(),
       Object.entries(s.briefs ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([id, w]) => [id, w.params]),
     ]);
     work.set(sig, [...(work.get(sig) || []), e]);
@@ -287,7 +287,7 @@ export function downloadBatchCsv(entries: BatchEntry[]) {
     'Student', 'Assignment', 'Submitted',
     'Ear Training Grade %', 'Synth Doctor Grade %',
     'Ear + Doctor Grade', 'Ear + Doctor Letter',
-    'Patch Master Grade %', 'Patch Master Tried', 'Patch Master Avg Best Match', 'Patch Master Total Tries',
+    'Patch Master Grade %', 'Patch Master Tried', 'Patch Master Avg Match', 'Patch Master Submissions',
     'Sound Design Turned In', 'Sound Design Grade (by ear)',
     'My Presets Turned In', 'My Presets Grade (by ear)',
     'Assigned Tasks Done',

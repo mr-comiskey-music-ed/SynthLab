@@ -4,7 +4,7 @@ import confetti from 'canvas-confetti';
 import { SynthParams, ThemeMode, BriefWork } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { PATCH_MATCHER_CHALLENGES, SYNTH_DOCTOR_TICKETS, BLIND_TEST_CHALLENGES } from '../utils/presets';
-import { scorePatch, nextPatchHint, AspectResult } from '../utils/patchScore';
+import { scorePatch, nextPatchHint, firstCheckTips, tipText } from '../utils/patchScore';
 import { doctorNearMiss, MATCH_SCORE, CLOSE_SCORE } from '../utils/nearMiss';
 import { playPhrase, stopPhrase } from '../utils/playback';
 import { PatchParamList } from './PatchParamList';
@@ -13,7 +13,7 @@ import { ModeMyPresets } from './ModeMyPresets';
 import { ExtraTag } from './ExtraTag';
 import { PhraseButtons, PLAY_LABEL } from './PhraseButtons';
 import { QuestComplete } from './QuestComplete';
-import { ALL_TASKS, DESIGN_REQUIRED, PATCH_GRADE_NOTE, PATCH_MIN_CHANGES, gradedTaskIds, questNeed, taskInfo, type TaskCategory } from '../utils/taskCatalog';
+import { ALL_TASKS, DESIGN_REQUIRED, PATCH_GRADE_NOTE, PATCH_MIN_CHANGES, gradedTaskIds, isTaskFinished, patchLocked, patchTaskPoints, questNeed, taskInfo, type TaskCategory } from '../utils/taskCatalog';
 import { checkFix } from '../utils/doctorCheck';
 import { significantChanges } from '../utils/significance';
 import { questSession, useKeepDraft } from '../utils/questSession';
@@ -32,13 +32,10 @@ import {
   Lightbulb,
   Eye,
   Palette,
-  Lock,
   Library,
 } from 'lucide-react';
 
 export const HINTS_PER_PATCH = 4;
-/** Tries before a student may reveal a Patch Master answer. */
-export const TRIES_BEFORE_REVEAL = 3;
 /** Points a Synth Doctor fix loses for each clue opened. */
 export const DOCTOR_CLUE_COST = 5;
 
@@ -49,6 +46,8 @@ interface FinishedTask {
   taskTitle: string;
   score: number;
   tries?: number;
+  first?: number;
+  tips?: string[];
 }
 const NO_TASKS: FinishedTask[] = [];
 
@@ -58,7 +57,7 @@ interface ModeChallengesProps {
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onLoadParams: (newParams: SynthParams) => void;
-  onRecordScore?: (taskId: string, title: string, score: number) => void;
+  onRecordScore?: (taskId: string, title: string, score: number, tips?: string[]) => void;
   /** Everything finished so far, including work restored from a code. Drives the checkmarks. */
   completedTasks?: FinishedTask[];
   briefWork: Record<string, BriefWork>;
@@ -243,34 +242,25 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
 
   // ---------------- 3. Patch Master ----------------
   const [activePatchIdx, setActivePatchIdx] = useState(() => questSession.patch ?? firstCounted(PATCH_MATCHER_CHALLENGES));
-  // Pressed Test Match without really changing anything yet: how many settings were changed.
-  const [notATry, setNotATry] = useState<number | null>(null);
-  useEffect(() => setNotATry(null), [params]);
-  const [lastResult, setLastResult] = useState<{ patchId: string; score: number; aspects: AspectResult[] } | null>(null);
+  // Each patch gets one check (a score and things to listen for), then a final submission that locks it.
+  /** Why the last press didn't count: how many settings were changed, or 'same' as at the check. */
+  const [notATry, setNotATry] = useState<number | 'same' | null>(null);
+  const [confirmFinal, setConfirmFinal] = useState(false);
+  useEffect(() => {
+    setNotATry(null);
+    setConfirmFinal(false);
+  }, [params]);
+  const [checks, setChecks] = useState(questSession.patchChecks);
   const [hintsByPatch, setHintsByPatch] = useState(questSession.patchHints);
   const [noMoreHints, setNoMoreHints] = useState<string | null>(null);
-  const triesByPatch = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const p of PATCH_MATCHER_CHALLENGES) {
-      const rec = doneById.get(p.id);
-      if (rec) out[p.id] = rec.tries ?? 1;
-    }
-    return out;
-  }, [doneById]);
-  const bestByPatch = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const p of PATCH_MATCHER_CHALLENGES) {
-      const rec = doneById.get(p.id);
-      if (rec) out[p.id] = rec.score;
-    }
-    return out;
-  }, [doneById]);
   const currentPatch = PATCH_MATCHER_CHALLENGES[activePatchIdx];
   const currentHints = hintsByPatch[currentPatch.id] ?? [];
   const hintsLeft = HINTS_PER_PATCH - currentHints.length;
-  const tries = triesByPatch[currentPatch.id] ?? 0;
-  const isRevealed = help.revealed.includes(currentPatch.id);
-  const result = lastResult?.patchId === currentPatch.id ? lastResult : null;
+  const patchRec = doneById.get(currentPatch.id);
+  const isLocked = patchLocked(patchRec);
+  const isChecked = !!patchRec && !isLocked;
+  const lastCheck = checks[currentPatch.id];
+  const isRevealed = isLocked && help.revealed.includes(currentPatch.id);
 
   // Each patch keeps the student's work-in-progress while they look at another one.
   const work = questSession.patchWork;
@@ -283,7 +273,8 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     questSession.ticket = activeTicketIdx;
     questSession.patch = activePatchIdx;
     questSession.patchHints = hintsByPatch;
-  }, [activeBlindIdx, activeTicketIdx, activePatchIdx, hintsByPatch]);
+    questSession.patchChecks = checks;
+  }, [activeBlindIdx, activeTicketIdx, activePatchIdx, hintsByPatch, checks]);
   const loadPatch = (idx: number) => {
     const p = PATCH_MATCHER_CHALLENGES[idx];
     onLoadParams({ ...(work[p.id] ?? p.startParams) });
@@ -299,11 +290,11 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     setNoMoreHints(null);
   };
   const countedPatches = counted(PATCH_MATCHER_CHALLENGES);
-  const allPatchesTried = countedPatches.every((p) => bestByPatch[p.id] !== undefined);
+  const allPatchesDone = countedPatches.every((p) => patchLocked(doneById.get(p.id)));
   const nextPatch = nextCounted(PATCH_MATCHER_CHALLENGES, activePatchIdx);
 
   const handleHint = () => {
-    if (hintsLeft <= 0) return;
+    if (hintsLeft <= 0 || isLocked) return;
     const next = nextPatchHint(params, currentPatch, currentHints.map((h) => h.key));
     if (!next) {
       setNoMoreHints(currentPatch.id);
@@ -313,20 +304,29 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     setHintsByPatch((prev) => ({ ...prev, [currentPatch.id]: [...currentHints, next] }));
   };
 
-  const handleTestMatch = () => {
+  /** First press: the check. Second: asks "Ready?", then the final submission. */
+  const handleSubmitPatch = (confirmed = false) => {
+    if (isLocked) return;
     const { score, aspects } = scorePatch(params, currentPatch);
-    // The starting sound already scores something, so a try only counts once the student has really changed it.
+    // The starting sound already scores something, so a submission only counts once the student has really changed it.
     const changes = significantChanges(params, currentPatch.startParams).length;
     if (changes < PATCH_MIN_CHANGES && score < MATCH_SCORE) {
-      setLastResult(null);
       setNotATry(changes);
       return;
     }
+    if (isChecked && lastCheck && score === patchRec.score && !significantChanges(params, lastCheck.params).length) {
+      setNotATry('same');
+      return;
+    }
     setNotATry(null);
-    setLastResult({ patchId: currentPatch.id, score, aspects });
+    if (isChecked && !confirmed) {
+      setConfirmFinal(true);
+      return;
+    }
+    setConfirmFinal(false);
+    setChecks((prev) => ({ ...prev, [currentPatch.id]: { params: { ...params }, aspects } }));
     if (score >= MATCH_SCORE) confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
-    // After the answer is revealed, matching it no longer counts.
-    if (!isRevealed) onRecordScore?.(currentPatch.id, `Patch Matcher: ${currentPatch.title}`, score);
+    onRecordScore?.(currentPatch.id, `Patch Matcher: ${currentPatch.title}`, score, patchRec ? undefined : firstCheckTips(aspects).map((t) => t.aspect));
   };
 
   const playReference = () =>
@@ -339,17 +339,12 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     playPhrase(engine, currentPatch.phrase);
   };
 
-  const matchFeedback = (score: number, aspects: AspectResult[]) => {
+  const matchFeedback = (score: number) => {
     if (score >= MATCH_SCORE) return 'Superb ear! That’s a close match.';
-    if (score >= CLOSE_SCORE) {
-      // Name the part that is costing the most points, so the last few points are easy to find.
-      const worst = [...aspects].sort((a, b) => b.weight * b.gap - a.weight * a.gap)[0];
-      const left = MATCH_SCORE - score;
-      return `So close! Just ${left} more point${left === 1 ? '' : 's'} to a match.${worst ? ` The biggest gap left is ${worst.label.toLowerCase()}.` : ''}`;
-    }
-    return score >= 55
-      ? 'Good progress. Check the bars below to see which parts are still off.'
-      : 'Keep going. Listen to the reference again and focus on the parts marked “far off.”';
+    if (isLocked) return score >= 55 ? 'Good work. The bars show how close each part got.' : 'This one is tricky. The bars show which parts were still off.';
+    const left = MATCH_SCORE - score;
+    if (score >= CLOSE_SCORE) return `So close! Just ${left} more point${left === 1 ? '' : 's'} to a match.`;
+    return score >= 55 ? 'Good progress. A few parts are still off.' : 'Keep going. Play the target again and compare it with yours.';
   };
 
   // ---------------- Tabs ----------------
@@ -367,7 +362,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
       // Only count what this student is graded on (an assignment link can pick a subset).
       const tasks = ALL_TASKS.filter((t) => t.category === cat && graded.has(t.id));
       const total = questNeed(cat, tasks.length);
-      return { done: Math.min(total, tasks.filter((t) => doneById.has(t.id) || !!briefWork[t.id]).length), total };
+      return { done: Math.min(total, tasks.filter((t) => (doneById.has(t.id) && isTaskFinished(doneById.get(t.id)!)) || !!briefWork[t.id]).length), total };
     };
     return {
       blind: count('Blind Ear Test'),
@@ -399,7 +394,8 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
   }, [openCategory]);
 
   // ---------------- Next quest ----------------
-  // When a quest is finished, point the student at the next one (skipping any the teacher didn't pick).
+  // When a quest is finished, point the student at the next one that still has work (skipping any the teacher
+  // didn't pick), then back to an earlier one, and to Turn In once everything is done.
   const CATEGORY_TASKS: Record<Category, TaskCategory> = {
     blind: 'Blind Ear Test',
     doctor: 'Synth Doctor',
@@ -411,7 +407,7 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
     gradedTaskIds(assignedTasks).some((taskId) => taskInfo(taskId)?.category === CATEGORY_TASKS[id]);
   const nextQuestFor = (from: Category): { label: string; onGo: () => void } | undefined => {
     const start = tabs.findIndex((t) => t.id === from);
-    const next = tabs.slice(start + 1).find((t) => questIsAssigned(t.id));
+    const next = [...tabs.slice(start + 1), ...tabs.slice(0, start)].find((t) => questIsAssigned(t.id) && tabProgress[t.id].done < tabProgress[t.id].total);
     if (!next) return undefined;
     return {
       label: next.label,
@@ -421,6 +417,17 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
       },
     };
   };
+
+  // The moment a quest is finished, bring its "what's next" banner into view: it can be below the fold.
+  const questDone = tabProgress[activeCategory].total > 0 && tabProgress[activeCategory].done >= tabProgress[activeCategory].total;
+  const wasDone = useRef({ cat: activeCategory, done: questDone });
+  useEffect(() => {
+    const before = wasDone.current;
+    wasDone.current = { cat: activeCategory, done: questDone };
+    if (before.cat !== activeCategory || before.done || !questDone) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelector('[data-testid="quest-complete"]')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
+  }, [activeCategory, questDone]);
 
   return (
     <div id="mode-challenges-panel" className="mb-4 space-y-3">
@@ -715,10 +722,10 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
                 <button
                   type="button"
                   onClick={handleHint}
-                  disabled={hintsLeft <= 0 || isRevealed}
+                  disabled={hintsLeft <= 0 || isLocked}
                   title={hintsLeft > 0 ? `A clue about a setting that is still off right now (${hintsLeft} of ${HINTS_PER_PATCH} left)` : 'No hints left for this patch. Trust your ears!'}
                   className={`px-2.5 py-0.5 rounded-full text-xs font-mono font-bold flex items-center gap-1 ${
-                    hintsLeft > 0 && !isRevealed
+                    hintsLeft > 0 && !isLocked
                       ? 'bg-yellow-300 hover:bg-yellow-200 text-black'
                       : 'bg-slate-800 text-slate-500 border border-white/10 cursor-not-allowed'
                   }`}
@@ -733,12 +740,12 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               count={PATCH_MATCHER_CHALLENGES.length}
               index={activePatchIdx}
               onPick={choosePatch}
-              isDone={(i) => bestByPatch[PATCH_MATCHER_CHALLENGES[i].id] !== undefined}
+              isDone={(i) => patchLocked(doneById.get(PATCH_MATCHER_CHALLENGES[i].id))}
               itemTitle={(i) => {
                 const p = PATCH_MATCHER_CHALLENGES[i];
-                return bestByPatch[p.id] !== undefined ? `${p.title}: best so far ${bestByPatch[p.id]}%` : p.title;
+                const rec = doneById.get(p.id);
+                return rec ? `${p.title}: ${patchLocked(rec) ? 'final' : 'checked, no final submission yet'}, ${rec.score}%` : p.title;
               }}
-              doneLabel="tried"
               isExtra={(i) => isExtra(PATCH_MATCHER_CHALLENGES[i].id)}
             />
           </div>
@@ -785,7 +792,6 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               </button>
             </div>
             <div className="flex items-center gap-2">
-              {tries > 0 && <span className="text-[11px] font-mono text-slate-400">{tries} {tries === 1 ? 'try' : 'tries'} · best {bestByPatch[currentPatch.id]}%</span>}
               <button
                 type="button"
                 onClick={restartPatch}
@@ -794,93 +800,139 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Restart patch
               </button>
-              <button
-                type="button"
-                onClick={handleTestMatch}
-                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-bold font-mono text-xs uppercase flex items-center gap-2 active:scale-95"
-              >
-                <Trophy className="w-4 h-4" />
-                Test Match
-              </button>
+              {!isLocked && (
+                <button
+                  type="button"
+                  onClick={() => handleSubmitPatch()}
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-bold font-mono text-xs uppercase flex items-center gap-2 active:scale-95"
+                >
+                  <Trophy className="w-4 h-4" />
+                  {isChecked ? 'Final submission' : 'Check my match'}
+                </button>
+              )}
             </div>
           </div>
 
-          {notATry !== null && (
-            <div className="p-3 rounded-lg bg-amber-950/60 border border-amber-400/60 text-amber-100 text-xs flex items-center gap-3" role="status">
-              <AlertCircle className="w-5 h-5 text-amber-300 flex-shrink-0" />
+          {!patchRec && notATry === null && (
+            <p className="mb-3 text-xs text-slate-400">You get one check, with things to listen for. Then keep working and make your final submission.</p>
+          )}
+
+          {confirmFinal && (
+            <div className="mb-3 p-3 rounded-lg bg-white/5 border border-white/25 text-xs text-slate-100 flex flex-wrap items-center justify-between gap-3" role="status">
               <span>
-                {notATry === 0 ? 'This is still the starting sound, so it doesn’t count as a try yet.' : 'Only one setting has really changed, so this doesn’t count as a try yet.'} Play the
-                target, change at least {PATCH_MIN_CHANGES} things you can hear, then test again.
+                <b>This is your final submission.</b> It locks in your score for this patch. Ready?
+              </span>
+              <span className="flex gap-2">
+                <button type="button" onClick={() => handleSubmitPatch(true)} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold">
+                  Yes, submit
+                </button>
+                <button type="button" onClick={() => setConfirmFinal(false)} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-mono text-slate-200">
+                  Not yet
+                </button>
               </span>
             </div>
           )}
 
-          {result && (
-            <div className="p-3 rounded-lg bg-black/60 border border-white/15 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex flex-col items-center shrink-0">
-                  <span className="text-[11px] font-mono text-slate-400 uppercase">Match</span>
-                  <span className={`text-2xl font-mono font-bold ${result.score >= MATCH_SCORE ? 'text-emerald-400' : result.score >= CLOSE_SCORE ? 'text-amber-300' : result.score >= 50 ? 'text-amber-400' : 'text-red-400'}`}>
-                    {result.score}%
-                  </span>
-                </div>
-                <div className="text-xs text-slate-200">
-                  {matchFeedback(result.score, result.aspects)}
-                  {isRevealed && <span className="block text-slate-400 mt-0.5">This one doesn’t count, because you’ve seen the answer. Your best score stays {bestByPatch[currentPatch.id] ?? 0}%.</span>}
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-                {[...result.aspects]
-                  .sort((a, b) => b.weight - a.weight)
-                  .map((a) => (
-                    <div key={a.aspect} className="flex items-center gap-2 text-[11px] font-mono">
-                      <span className="w-40 shrink-0 text-slate-300 truncate">{a.label}</span>
-                      <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                        <div className={`h-full ${gapColor(a.gap)}`} style={{ width: `${Math.max(6, Math.round((1 - a.gap) * 100))}%` }} />
-                      </div>
-                      <span className="w-20 shrink-0 text-right text-slate-400">{gapWord(a.gap)}</span>
-                    </div>
-                  ))}
-              </div>
+          {notATry !== null && (
+            <div className="mb-3 p-3 rounded-lg bg-amber-950/60 border border-amber-400/60 text-amber-100 text-xs flex items-center gap-3" role="status">
+              <AlertCircle className="w-5 h-5 text-amber-300 flex-shrink-0" />
+              <span>
+                {notATry === 'same' ? (
+                  'This is the same sound you checked, so nothing was submitted. Use the tips to change something first.'
+                ) : (
+                  <>
+                    {notATry === 0 ? 'This is still the starting sound, so nothing was submitted.' : 'Only one setting has really changed, so nothing was submitted.'} Play the
+                    target, change at least {PATCH_MIN_CHANGES} things you can hear, then try again.
+                  </>
+                )}
+              </span>
             </div>
           )}
 
-          {tries > 0 && nextPatch >= 0 && (
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => choosePatch(nextPatch)}
-                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold text-xs uppercase flex items-center gap-1.5 active:scale-95"
-              >
-                Next patch <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+          {patchRec && (
+            <div className="p-3 rounded-lg bg-black/60 border border-white/15 space-y-3" data-testid="patch-result">
+              <div className="flex items-center gap-3">
+                <div className="flex flex-col items-center shrink-0">
+                  <span className="text-[11px] font-mono text-slate-400 uppercase">{isLocked ? 'Final match' : 'Your check'}</span>
+                  <span className={`text-2xl font-mono font-bold ${patchRec.score >= MATCH_SCORE ? 'text-emerald-400' : patchRec.score >= CLOSE_SCORE ? 'text-amber-300' : patchRec.score >= 50 ? 'text-amber-400' : 'text-red-400'}`}>
+                    {patchRec.score}%
+                  </span>
+                </div>
+                <div className="text-xs text-slate-200">
+                  {matchFeedback(patchRec.score)}
+                  {isLocked && (
+                    <span className="block text-slate-400 mt-0.5">
+                      {patchRec.first !== undefined && `At your check: ${patchRec.first}%. `}
+                      Your score for this patch: <b className="text-white">{Math.round(patchTaskPoints(patchRec))}%</b>
+                    </span>
+                  )}
+                </div>
+              </div>
+              {isChecked && !!patchRec.tips?.length && (
+                <ul className="space-y-1 text-xs text-slate-100" data-testid="patch-tips">
+                  {patchRec.tips.map((aspect) => (
+                    <li key={aspect} className="flex items-start gap-2">
+                      <Ear className="w-4 h-4 shrink-0 text-sky-300" />
+                      <span>{tipText(aspect)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {isChecked && <p className="text-xs text-slate-300">Changes you make now count for ¾ of what they gain.</p>}
+              {isLocked && lastCheck && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
+                  {[...lastCheck.aspects]
+                    .sort((a, b) => b.weight - a.weight)
+                    .map((a) => (
+                      <div key={a.aspect} className="flex items-center gap-2 text-[11px] font-mono">
+                        <span className="w-40 shrink-0 text-slate-300 truncate">{a.label}</span>
+                        <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                          <div className={`h-full ${gapColor(a.gap)}`} style={{ width: `${Math.max(6, Math.round((1 - a.gap) * 100))}%` }} />
+                        </div>
+                        <span className="w-20 shrink-0 text-right text-slate-400">{gapWord(a.gap)}</span>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           )}
-          {allPatchesTried && (
+
+          {isLocked && (
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+              {!isRevealed && (
+                <button
+                  type="button"
+                  onClick={() => revealPatch(currentPatch.id)}
+                  className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-mono font-bold text-xs text-slate-200 flex items-center gap-1.5"
+                >
+                  <Eye className="w-3.5 h-3.5" /> See the answer
+                </button>
+              )}
+              {nextPatch >= 0 && (
+                <button
+                  type="button"
+                  onClick={() => choosePatch(nextPatch)}
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-white text-slate-950 font-mono font-bold text-xs uppercase flex items-center gap-1.5 active:scale-95"
+                >
+                  Next patch <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+          {isLocked && nextPatch < 0 && !allPatchesDone && (
+            <p className="mt-2 text-xs text-amber-200">
+              That was the last patch, but some still need a final submission. Open the patch menu above to go back to them.
+            </p>
+          )}
+          {allPatchesDone && (
             <QuestComplete
               quest="Patch Master"
               nextQuest={nextQuestFor('matcher')}
               tone="amber"
-              summary={`You tried all ${countedPatches.length} patches and matched ${countedPatches.filter((p) => bestByPatch[p.id] >= MATCH_SCORE).length} of them (${MATCH_SCORE}% or better).`}
+              summary={`You finished ${countedPatches.length === 1 ? 'your patch' : `all ${countedPatches.length} patches`} and matched ${countedPatches.filter((p) => (doneById.get(p.id)?.score ?? 0) >= MATCH_SCORE).length} (${MATCH_SCORE}% or better).`}
               onGoToPlayground={onGoToPlayground}
               onGoToReport={onGoToReport}
             />
-          )}
-
-          {tries >= TRIES_BEFORE_REVEAL && !isRevealed && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-slate-400" />
-                Stuck? You can see the answer. Your best score so far ({bestByPatch[currentPatch.id]}%) stays, but new tries won't count.
-              </span>
-              <button
-                type="button"
-                onClick={() => revealPatch(currentPatch.id)}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 font-mono font-bold text-slate-200 flex items-center gap-1.5"
-              >
-                <Eye className="w-3.5 h-3.5" /> Reveal the answer
-              </button>
-            </div>
           )}
 
           {isRevealed && (

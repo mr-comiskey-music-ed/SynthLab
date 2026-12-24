@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ThemeMode, SynthParams } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
-import { useLessonScroll, MissionBox, MissionState, MissionStrip, StepChips, StepNav } from './LessonParts';
+import { useLessonScroll, useMissionTick, MissionBox, MissionState, MissionStrip, StepChips, StepNav } from './LessonParts';
 import { WaveformIcon } from './WaveformIcons';
 import { LEARN_STEPS, LEARN_BASE, FlowPart, fillKnobNames } from '../utils/learnSteps';
 import { playPhrase } from '../utils/playback';
@@ -139,12 +139,6 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
   const stepComplete = missionsDone >= step.missions.length;
   const current = step.missions[missionsDone];
 
-  // Latest values for the "did they listen?" check, which runs from an engine callback.
-  const paramsRef = useRef(params);
-  paramsRef.current = params;
-  const stateRef = useRef({ stepIdx, done });
-  stateRef.current = { stepIdx, done };
-
   useEffect(() => {
     progress.step = stepIdx;
     progress.done = done;
@@ -168,20 +162,13 @@ export const ModeLearn: React.FC<ModeLearnProps> = ({ engine, theme, params, onL
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepIdx, finished]);
 
-  // A mission counts once its settings are right AND a note is heard with them
-  // (from Listen, the on-screen keys, the computer keyboard or MIDI).
-  // One mission per listen: notes of a chord arrive together, so ignore the rest of that burst.
-  const lastAdvanceRef = useRef(0);
-  useEffect(() => {
-    return engine.subscribeEnvelope((isHeld) => {
-      if (!isHeld || performance.now() - lastAdvanceRef.current < 400) return;
-      const i = stateRef.current.stepIdx;
-      const m = LEARN_STEPS[i].missions[stateRef.current.done[i]];
-      if (!m || !m.check(paramsRef.current)) return;
-      lastAdvanceRef.current = performance.now();
-      setDone((prev) => prev.map((n, j) => (j === i ? Math.min(LEARN_STEPS[i].missions.length, n + 1) : n)));
-    });
-  }, [engine]);
+  // A mission counts once its settings are right AND a note is heard with them.
+  useMissionTick(
+    engine,
+    params,
+    () => !finished && !!current?.check(params),
+    () => setDone((prev) => prev.map((n, j) => (j === stepIdx ? Math.min(step.missions.length, n + 1) : n)))
+  );
 
   const lesson = useLessonScroll(stepIdx, finished);
 

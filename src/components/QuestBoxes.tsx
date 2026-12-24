@@ -8,19 +8,26 @@ import {
   isByEar,
   PATCH_GRADE_NOTE,
   earPoints,
+  patchLocked,
   taskInfo,
 } from '../utils/taskCatalog';
 import { BriefReviewList } from './BriefReviewList';
 import { Check, Circle, BookOpen, AlertTriangle } from 'lucide-react';
 
-/** "85%", "right · 100%" or "missed · 50%" for Ear Training, "best 85% · 3 tries" for Patch Master, or "turned in" for a saved sound. */
-export const scoreLabel = (t: { taskId?: string; score: number; tries?: number }) =>
+/** "85%", "right · 100%" or "missed · 25%" for Ear Training, "first check 60%" or "final 85% · was 60%" for Patch Master, or "turned in" for a saved sound. */
+export const scoreLabel = (t: { taskId?: string; score: number; tries?: number; first?: number }) =>
   t.taskId && isByEar(t.taskId)
     ? 'turned in'
     : t.taskId && taskInfo(t.taskId)?.category === 'Blind Ear Test'
     ? `${t.score >= 100 ? 'right' : 'missed'} · ${Math.round(earPoints(t.score))}%`
     : t.tries
-    ? `best ${Math.round(t.score)}% · ${t.tries} ${t.tries === 1 ? 'try' : 'tries'}`
+    ? t.first !== undefined
+      ? `final ${Math.round(t.score)}% · was ${Math.round(t.first)}%`
+      : t.tries > 1
+      ? `best ${Math.round(t.score)}% · ${t.tries} tries`
+      : patchLocked(t)
+      ? `match ${Math.round(t.score)}%`
+      : `first check ${Math.round(t.score)}% · no final yet`
     : `${Math.round(t.score)}%`;
 
 type Tone = { box: string; head: string; label: string };
@@ -264,7 +271,7 @@ export const QuestBoxes: React.FC<QuestBoxesProps> = ({ completedTasks, assigned
             </div>
             {isPatch && pmGrade && pmGrade.avgBestMatch !== null && (
               <p className="mt-1.5 text-[11px] text-slate-500">
-                avg best match {pmGrade.avgBestMatch}% · {pmGrade.totalTries} tries in all · {gradeRule === 1 ? 'older code: 50% for trying + 50% from match score (85%+ = full)' : PATCH_GRADE_NOTE}
+                avg match {pmGrade.avgBestMatch}% · {pmGrade.totalTries} submissions in all · {gradeRule === 1 ? 'older code: 50% for trying + 50% from match score (85%+ = full)' : PATCH_GRADE_NOTE}
               </p>
             )}
           </Shell>

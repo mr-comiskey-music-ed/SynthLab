@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasWork, loadSaved, writeSaved, type WorkSnapshot } from '../src/utils/autosave';
+import { hasWork, loadSaved, mergeTasks, writeSaved, type WorkSnapshot } from '../src/utils/autosave';
 import { LEARN_STEPS } from '../src/utils/learnSteps';
 import { ST_STEPS } from '../src/utils/soundtrap';
 import { RS_STEPS } from '../src/utils/retroSynth';
@@ -15,7 +15,7 @@ const blank = (): WorkSnapshot => ({
 test('work comes back exactly as it was saved', () => {
   const snap: WorkSnapshot = {
     ...blank(),
-    tasks: [{ taskId: 'sd-1', taskTitle: 'x', score: 95 }, { taskId: 'pm-kick', taskTitle: 'y', score: 71, tries: 4 }],
+    tasks: [{ taskId: 'sd-1', taskTitle: 'x', score: 95 }, { taskId: 'pm-kick', taskTitle: 'y', score: 71, tries: 4 }, { taskId: 'pm-clav', taskTitle: 'z', score: 60, tries: 2, first: 75 }, { taskId: 'pm-pad', taskTitle: 'w', score: 40, tries: 1, tips: ['cutoff', 'attack'] }],
     briefs: { 'my-original': { params: { ...DEFAULT_SYNTH_PARAMS, filterCutoff: 431, voiceMode: 'mono' }, hints: 0, name: 'Rain', note: 'soft', phrase: 'swell' } },
     learnDone: LEARN_STEPS.map((s, i) => (i < 2 ? s.missions.length : 0)),
     help: { clues: { 'sd-2': 2 }, revealed: ['pm-flute'] }
@@ -56,4 +56,13 @@ test('a browser that blocks saving is reported, not hidden', () => {
 test('the save has no place for a student name', () => {
   writeSaved({ ...blank(), tasks: [{ taskId: 'sd-1', taskTitle: 'x', score: 1 }], studentName: 'Zoë D' } as unknown as WorkSnapshot);
   assert.doesNotMatch(JSON.stringify(loadSaved()!.snapshot), /studentName|Zoë/);
+});
+
+test('a final Patch Master submission survives a merge, even when the earlier check scored higher', () => {
+  const check = { taskId: 'pm-clav', taskTitle: 'z', score: 75, tries: 1 };
+  const final = { taskId: 'pm-clav', taskTitle: 'z', score: 60, tries: 2, first: 75 };
+  assert.deepEqual(mergeTasks([check], [final]), [final]);
+  assert.deepEqual(mergeTasks([final], [check]), [final]);
+  const better = { ...final, score: 90 };
+  assert.deepEqual(mergeTasks([final], [better]), [better]);
 });

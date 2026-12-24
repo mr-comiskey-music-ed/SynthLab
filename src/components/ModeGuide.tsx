@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as Tone from 'tone';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { playPhrase, PHRASES } from '../utils/playback';
-import { useLessonScroll, MissionBox, MissionState, MissionStrip, StepChips, StepNav } from './LessonParts';
+import { useLessonScroll, useMissionTick, MissionBox, MissionState, MissionStrip, StepChips, StepNav } from './LessonParts';
 import { GuideProgress, GuideStartingPoint, GuideStep, NameRow } from '../utils/guides';
 import { RotateCcw, Ear, Trophy, ArrowRight, BookOpen, Compass, Play } from 'lucide-react';
 
@@ -78,11 +78,6 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
   const step = steps[stepIdx];
   const stepComplete = done[stepIdx] >= step.missions.length;
 
-  const patchRef = useRef(patch);
-  patchRef.current = patch;
-  const stateRef = useRef({ stepIdx, done, finished });
-  stateRef.current = { stepIdx, done, finished };
-
   useEffect(() => {
     progress.step = stepIdx;
     progress.done = done;
@@ -105,18 +100,12 @@ export function ModeGuide<P>({ guide, engine, patch, onLoadPatch, onHighlight, o
   }, [stepIdx, finished]);
 
   // Same rule as Learn: a mission counts once its settings are right AND a note is heard with them.
-  const lastAdvanceRef = useRef(0);
-  useEffect(() => {
-    return engine.subscribeEnvelope((isHeld) => {
-      if (!isHeld || performance.now() - lastAdvanceRef.current < 400) return;
-      const { stepIdx: i, done: d, finished: f } = stateRef.current;
-      if (f) return;
-      const m = steps[i].missions[d[i]];
-      if (!m || !m.check(patchRef.current)) return;
-      lastAdvanceRef.current = performance.now();
-      setDone((prev) => prev.map((n, j) => (j === i ? Math.min(steps[i].missions.length, n + 1) : n)));
-    });
-  }, [engine, steps]);
+  useMissionTick(
+    engine,
+    patch,
+    () => !finished && !!step.missions[done[stepIdx]]?.check(patch),
+    () => setDone((prev) => prev.map((n, j) => (j === stepIdx ? Math.min(step.missions.length, n + 1) : n)))
+  );
 
   const lesson = useLessonScroll(stepIdx, finished);
   /** Bring the first glowing section of the practice synth into view, below the strip. */

@@ -421,7 +421,7 @@ export const BatchGradeModal: React.FC<BatchGradeModalProps> = ({
                             )}
                           </span>
                           <Cell kind="count" tone="indigo" value={s.learn ? s.learn.done : null} total={s.learn?.total} unknown={!s.learn} title="Learn steps finished" />
-                          <ScoreCell g={e.grades.ear} title="Ear Training: answered, then the % on those (50% for answering, 50% more for hearing it right)" />
+                          <ScoreCell g={e.grades.ear} title="Ear Training: answered, then the % on those (25% for answering, 75% more for hearing it right)" />
                           <ScoreCell g={e.grades.doctor} title="Synth Doctor: tickets fixed, then the % on those" />
                           <Cell kind="count" tone="violet" value={e.grades.myPresets ? e.grades.myPresets.submitted : null} total={e.grades.myPresets?.total} title="My Presets turned in" />
                           <Cell kind="count" tone="fuchsia" value={e.grades.design ? e.grades.design.submitted : null} total={e.grades.design?.total} title="Sound Design briefs turned in" />

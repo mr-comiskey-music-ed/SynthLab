@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { SynthParams } from '../types';
+import type { AspectResult } from './patchScore';
 
 /**
  * Where a student is in the Challenges, and every patch they're in the middle of building. Memory only
@@ -13,6 +14,8 @@ export const questSession = {
   swapped: [] as boolean[],
   /** Unfinished Patch Master patches and the hints shown for each. */
   patchWork: {} as Record<string, SynthParams>,
+  /** The last Patch Master submission for each: the sound that was sent in and how each part did. */
+  patchChecks: {} as Record<string, { params: SynthParams; aspects: AspectResult[] }>,
   patchHints: {} as Record<string, { key: string; text: string }[]>,
 };
 

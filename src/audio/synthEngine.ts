@@ -794,6 +794,11 @@ export class SubtractiveEngine {
     this.notifyEnvelope(false);
   }
 
+  /** Whether any note (keys, a phrase, MIDI) is held down right now. */
+  public isNoteHeld(): boolean {
+    return this.activeNotes.size > 0;
+  }
+
   private notifyActiveNotes() {
     if (this.onActiveNotesChange) {
       this.onActiveNotesChange(Array.from(this.activeNotes.keys()));
@@ -831,6 +836,7 @@ export class SubtractiveEngine {
     const getIntervalMs = () => {
       const beatsPerSecond = this.arpConfig.bpm / 60;
       let multiplier = 4; // 16th note default
+      if (this.arpConfig.division === '32n') multiplier = 8;
       if (this.arpConfig.division === '8n') multiplier = 2;
       if (this.arpConfig.division === '4n') multiplier = 1;
       return 1000 / beatsPerSecond / multiplier;

@@ -95,14 +95,14 @@ export const SOUND_BRIEFS: SoundBrief[] = [
     phrase: 'shortHits',
   },
   {
-    id: 'br-thunder',
+    id: 'br-thunder', // was Distant Thunder until Dec 2026; the id stays, so older codes and links still work
     kind: 'Sound FX',
-    title: 'Distant Thunder',
-    ask: 'A storm is far away. Make a low rumble that builds and fades.',
-    listenFor: 'A deep, dark rumble with no clear pitch that slowly swells and dies away.',
+    title: 'Swirling Wind',
+    ask: 'Our hero is crossing a mountain pass at night. Make a cold wind that swirls and howls around them.',
+    listenFor: 'No clear notes: airy noise with a faint whistle that keeps drifting up and down.',
     hints: [
-      'Thunder is dark noise: keep only the lowest frequencies.',
-      'Noise up, VCOs down. Cutoff very low (80–250 Hz) with EG Amount near 0 so it stays dark, Attack 0.3–1 s, Release 2 s or more. Some Resonance or a slow LFO on Cutoff makes it rumble.',
+      'Wind is noise, not notes. The swirl comes from a filter that never sits still, and the howl comes from Resonance.',
+      'Noise up, VCOs down. Cutoff about 500–1,200 Hz, Resonance 5–10. LFO to Cutoff at a slow Rate (0.2–0.6 Hz), Depth 30–60%. Attack 0.5 s or more, Release 1.5 s or more.',
     ],
     phrase: 'swell',
   },
@@ -185,12 +185,12 @@ export function briefTips(id: string, p: SynthParams): string[] {
       if (p.ampAttack > 0.05) t.push('Your Amp Attack is too slow for a beep. Try near 0.');
       break;
     case 'br-thunder':
-      if (p.filterCutoff > 600) t.push(`Distant thunder is dark. Your Cutoff (${hz(Math.round(p.filterCutoff))}) is too high: try 80 to 250 Hz.`);
-      else if (p.filterCutoff + (p.filterEnvAmount / 100) * 8000 > 1200)
-        t.push('Your Filter EG opens the filter on every note, so the rumble starts bright. Turn EG Amount (Filter section) down to about 0.');
-      if (heardOsc(p) > 0.15) t.push('Thunder has no clear pitch, but your oscillators are still audible. Turn the VCOs down and use Noise.');
-      if (noiseHeard(p) < 0.3) t.push('Thunder is a rumble of noise. Turn the Noise level up.');
-      if (p.ampAttack < 0.2) t.push('Thunder builds. Slow the Amp Attack to 0.3 s or more and lengthen the Release.');
+      if (heardOsc(p) > 0.15) t.push('Wind has no clear pitch, but your oscillators are still audible. Turn the VCOs down and use Noise.');
+      if (noiseHeard(p) < 0.3) t.push('Wind is made of noise. Turn the Noise level up.');
+      if (p.lfoDestination !== 'cutoff' || p.lfoDepth < 0.2) t.push('Your wind blows steadily. To make it swirl, send a slow LFO to Cutoff and raise LFO Depth to 30% or more.');
+      else if (p.lfoRate > 2) t.push(`Your LFO Rate (${p.lfoRate} Hz) is too fast for wind. Try 0.2 to 0.6 Hz.`);
+      if (p.filterCutoff > 5000) t.push(`Your Cutoff (${hz(Math.round(p.filterCutoff))}) is so high that it sounds like static. Bring it down to about 500 to 1,200 Hz.`);
+      if (p.filterResonance < 3) t.push('For the howl, raise Resonance to 5 or more.');
       break;
   }
   return t.slice(0, 3);

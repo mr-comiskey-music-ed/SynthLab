@@ -184,3 +184,35 @@ export function nextPatchHint(
   const next = open[0];
   return next ? { key: next.aspect, text: hintText(next.aspect, p, patch.targetParams) } : null;
 }
+
+/** What to listen for in each part of the sound: points at the right control without saying which way to turn it. */
+const LISTEN_FOR: Record<PatchAspect, string> = {
+  wave: 'VCO 1 Waveform: is the target smooth, buzzy or hollow?',
+  octave: 'VCO 1 Octave: does the target sit in the same register as yours?',
+  pulseWidth: 'Pulse Width: how thin or full is the target\u2019s wave?',
+  osc2: 'VCO 2 Level: do you hear one oscillator in the target, or two?',
+  detune: 'VCO 2 detune: listen for slow wobbling (beating) in the target, and how fast it is.',
+  noise: 'Noise: how much hiss is in the target?',
+  oscMuted: 'VCO levels: is there a clear pitch in the target at all?',
+  cutoff: 'Filter Cutoff: how bright or dark is the target next to yours?',
+  resonance: 'Resonance: how much ring or whistle does the target have?',
+  filterEnv: 'EG Amount (Filter section): how far does the target\u2019s tone move on each note?',
+  filterDecay: 'Filter EG (Envelope section): how quickly does the target\u2019s brightness change?',
+  attack: 'Amp Attack: how does each note begin?',
+  decay: 'Amp Decay: how quickly does each note drop after it starts?',
+  sustain: 'Amp Sustain: what happens to the volume while a note is held?',
+  release: 'Amp Release: what happens after a note ends?',
+  lfo: 'LFO: what is moving in the target, how fast, and how much?',
+};
+export const FIRST_CHECK_TIPS = 3;
+/** The text for a saved tip; undefined if it isn't a real part of the sound. */
+export const tipText = (aspect: string): string | undefined => (Object.hasOwn(LISTEN_FOR, aspect) ? LISTEN_FOR[aspect as PatchAspect] : undefined);
+
+/** After the first check: the parts costing the most, worst first, as things to listen for (not answers). */
+export function firstCheckTips(aspects: AspectResult[]): { aspect: PatchAspect; text: string }[] {
+  return aspects
+    .filter((a) => a.weight * a.gap >= 1)
+    .sort((a, b) => b.weight * b.gap - a.weight * a.gap)
+    .slice(0, FIRST_CHECK_TIPS)
+    .map((a) => ({ aspect: a.aspect, text: LISTEN_FOR[a.aspect] }));
+}

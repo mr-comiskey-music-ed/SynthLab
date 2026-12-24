@@ -1,4 +1,5 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { SubtractiveEngine } from '../audio/synthEngine';
 import { useMissionStrip, measureHeader } from './useMissionStrip';
 import { CheckCircle2, ChevronRight, ChevronLeft, Volume2, RotateCcw, Circle, ArrowDown, ArrowUp, Lock } from 'lucide-react';
 
@@ -36,6 +37,34 @@ export function useLessonScroll(...watch: unknown[]) {
     });
 
   return { cardRef, missionsRef, stripRef, shellRef, stripShown, headerBottom, scrollUnderHeader, showBelowStrip, backToTop };
+}
+
+/** One mission per listen: the notes of a chord arrive together, so the rest of that burst is ignored. */
+const TICK_GAP_MS = 400;
+
+/**
+ * Ticks the current mission when its settings are right AND a note is heard with them: either a note starts
+ * (Listen, the on-screen keys, the computer keyboard or MIDI), or the setting gets there while one is held.
+ * `isRight` and `advance` are always the latest ones; `settings` is whatever object the knobs change.
+ */
+export function useMissionTick(engine: SubtractiveEngine, settings: unknown, isRight: () => boolean, advance: () => void) {
+  const latest = useRef({ isRight, advance });
+  latest.current = { isRight, advance };
+  const last = useRef(-TICK_GAP_MS);
+  const tick = useRef(() => {});
+  tick.current = () => {
+    if (performance.now() - last.current < TICK_GAP_MS || !latest.current.isRight()) return;
+    last.current = performance.now();
+    latest.current.advance();
+  };
+  useEffect(() => engine.subscribeEnvelope((isHeld) => isHeld && tick.current()), [engine]);
+  useEffect(() => {
+    if (!engine.isNoteHeld() || !latest.current.isRight()) return;
+    // Right after another mission ticked, wait out the gap, then look again.
+    const wait = Math.max(0, TICK_GAP_MS - (performance.now() - last.current));
+    const timer = setTimeout(() => engine.isNoteHeld() && tick.current(), wait);
+    return () => clearTimeout(timer);
+  }, [engine, settings]);
 }
 
 /** Where the student is in a step's missions. */

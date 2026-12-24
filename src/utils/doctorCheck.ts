@@ -20,8 +20,8 @@ const FILTER_ENV_HZ = 8000;
 const pitched = (p: SynthParams) => {
   const l = oscLevels(p);
   return [
-    { level: l.vco1, wave: p.vco1Waveform, semis: p.vco1Octave * 12 + p.vco1Semi },
-    { level: l.vco2, wave: p.vco2Waveform, semis: p.vco2Octave * 12 + p.vco2Semi },
+    { level: l.vco1, wave: p.vco1Waveform, duty: p.vco1PulseWidth, semis: p.vco1Octave * 12 + p.vco1Semi },
+    { level: l.vco2, wave: p.vco2Waveform, duty: p.vco2PulseWidth, semis: p.vco2Octave * 12 + p.vco2Semi },
   ].filter((o) => o.level >= HEARD);
 };
 
@@ -51,6 +51,10 @@ export function isLow(p: SynthParams): boolean {
   const oscs = pitched(p);
   return oscs.some((o) => o.semis <= -12) && !oscs.some((o) => o.semis >= 12);
 }
+
+/** Has body: something with a full wave is clearly heard, at the written pitch or lower (not just a thin pulse). */
+export const isFull = (p: SynthParams): boolean =>
+  pitched(p).some((o) => o.level >= 0.4 && o.semis < 12 && (o.wave !== 'square' || (o.duty >= 0.35 && o.duty <= 0.65)));
 
 function expectedFix(t: SynthDoctorTicket, p: SynthParams): boolean {
   const v = p[t.paramKey];

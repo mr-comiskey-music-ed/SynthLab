@@ -77,7 +77,7 @@ export type ThemeMode = 'studio-retro' | 'hardware-bench';
  */
 export type AppMode = 'learn' | 'playground' | 'challenges' | 'teacher' | 'soundtrap' | 'retro';
 
-export type ArpDivision = '16n' | '8n' | '4n';
+export type ArpDivision = '32n' | '16n' | '8n' | '4n';
 export type ArpDirection = 'up' | 'down' | 'upDown' | 'random';
 
 export interface ArpConfig {
@@ -227,8 +227,12 @@ export interface StudentSubmission {
     taskId: string;
     taskTitle: string;
     score: number;
-    /** Patch Master only: how many times Test Match was pressed (score is the best). */
+    /** Patch Master only: submissions made (2 = final). Older work could have more, and its score is the best one. */
     tries?: number;
+    /** Patch Master only: match % at the first check, once the final submission is in (`score` is then the final match). */
+    first?: number;
+    /** Patch Master only, kept in the browser and never in codes: which parts the check said to listen for. */
+    tips?: string[];
   }[];
   encodedVerification: string;
   patchUrl: string;

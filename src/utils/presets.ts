@@ -1,5 +1,5 @@
 import { SynthParams, Preset, PatchMatcherChallenge, SynthDoctorTicket, BlindTestChallenge } from '../types';
-import { heldCutoff, isLow, isSmooth, oscLevels } from './doctorCheck';
+import { heldCutoff, isFull, isLow, isSmooth, oscLevels } from './doctorCheck';
 import { seq, chord, at } from './playback';
 
 export const DEFAULT_SYNTH_PARAMS: SynthParams = {
@@ -836,6 +836,9 @@ export const SYNTH_DOCTOR_TICKETS: SynthDoctorTicket[] = [
     paramKey: 'vco1PulseWidth',
     targetMin: 0.35,
     targetMax: 0.65,
+    // A full second oscillator gives the body back too; so does the knob itself, whatever else was changed.
+    isFixed: (p) => (p.vco1PulseWidth >= 0.35 && p.vco1PulseWidth <= 0.65) || isFull(p),
+    altExplanation: "That works! There is a full wave in the sound now, so the body is back. The most direct fix is VCO 1's own Pulse Width: near 50% it's a full square again.",
     fixExplanation: "Outstanding! Bringing Pulse Width back toward 50% restored the full, hollow tone of a square wave.",
     recommendedTheme: 'studio-retro',
     phrase: seq(['C5', 'E5', 'G5', 'C6', 'G5', 'E5'], 0.22, 0.18),
