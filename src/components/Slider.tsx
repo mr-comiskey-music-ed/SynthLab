@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ThemeMode } from '../types';
 import { taperPosition, taperValue } from '../utils/taper';
-import { sliderKeys } from './dragUtils';
+import { sliderKeys, startDrag } from './dragUtils';
 
 interface SliderProps {
   id: string;
@@ -43,64 +43,24 @@ export const VerticalSlider: React.FC<SliderProps> = ({
       ? taperPosition(value, min, max, centerValue)
       : Math.max(0, Math.min(1, (value - min) / (max - min)));
 
+  const toValue = (ratio: number) => {
+    if (centerValue !== undefined) return Math.round(taperValue(ratio, min, max, centerValue) * 1000) / 1000;
+    const v = min + ratio * (max - min);
+    return step ? Math.round(v / step) * step : v;
+  };
+
   const updateFromY = (clientY: number) => {
     if (!trackRef.current) return;
+    // Measured from the top of the track; the value runs from the bottom (min) to the top (max)
     const rect = trackRef.current.getBoundingClientRect();
-    const trackHeight = rect.height;
-    // clientY measured from top of track, value goes from bottom (min) to top (max)
-    const ratio = 1 - (clientY - rect.top) / trackHeight;
-    const clampedRatio = Math.max(0, Math.min(1, ratio));
-    let newVal: number;
-    if (centerValue !== undefined) {
-      newVal = Math.round(taperValue(clampedRatio, min, max, centerValue) * 1000) / 1000;
-    } else {
-      newVal = min + clampedRatio * (max - min);
-      if (step) newVal = Math.round(newVal / step) * step;
-    }
-    onChange(newVal);
+    onChange(toValue(Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height))));
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
+  const handleDragStart = (e: React.MouseEvent | React.TouchEvent) => {
+    if ('touches' in e && e.touches.length !== 1) return;
     setIsDragging(true);
-    updateFromY(e.clientY);
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      updateFromY(moveEvent.clientY);
-    };
-
-    const handleMouseUp = () => {
-      setIsDragging(false);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return;
-    setIsDragging(true);
-    updateFromY(e.touches[0].clientY);
-
-    const handleTouchMove = (moveEvent: TouchEvent) => {
-      if (moveEvent.touches.length !== 1) return;
-      // Backup for browsers that ignore touch-action: keep the page still while sliding.
-      if (moveEvent.cancelable) moveEvent.preventDefault();
-      updateFromY(moveEvent.touches[0].clientY);
-    };
-
-    const handleTouchEnd = () => {
-      setIsDragging(false);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('touchcancel', handleTouchEnd);
-    };
-
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-    window.addEventListener('touchend', handleTouchEnd);
-    window.addEventListener('touchcancel', handleTouchEnd);
+    updateFromY('touches' in e ? e.touches[0].clientY : e.clientY);
+    startDrag(e, (_x, y) => updateFromY(y), () => setIsDragging(false));
   };
 
   const handleDoubleClick = () => {
@@ -109,11 +69,6 @@ export const VerticalSlider: React.FC<SliderProps> = ({
     }
   };
 
-  const toValue = (ratio: number) => {
-    if (centerValue !== undefined) return Math.round(taperValue(ratio, min, max, centerValue) * 1000) / 1000;
-    const v = min + ratio * (max - min);
-    return step ? Math.round(v / step) * step : v;
-  };
   const handleKeyDown = sliderKeys(normVal, toValue, value, onChange);
 
   const formatDisplay = (v: number): string => {
@@ -148,8 +103,8 @@ export const VerticalSlider: React.FC<SliderProps> = ({
         ref={trackRef}
         className="relative flex items-center justify-center cursor-ns-resize px-2 py-1 touch-none rounded outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         style={{ height: `${height}px` }}
-        onMouseDown={handleMouseDown}
-        onTouchStart={handleTouchStart}
+        onMouseDown={handleDragStart}
+        onTouchStart={handleDragStart}
         tabIndex={0}
         role="slider"
         aria-label={label}

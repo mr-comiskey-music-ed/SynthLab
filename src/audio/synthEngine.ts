@@ -436,7 +436,8 @@ export class SubtractiveEngine {
   private softClip!: Tone.WaveShaper;
   private waveformAnalyzer!: Tone.Waveform;
   private fftAnalyzer!: Tone.FFT;
-  private recorder!: Tone.Recorder;
+  /** Made the first time a student records, so it costs nothing until then. */
+  private recorder: Tone.Recorder | null = null;
   private lfo!: Tone.LFO;
   /** Shared LFO sends; every voice listens to these. */
   lfoPitchGain!: Tone.Gain;
@@ -524,7 +525,6 @@ export class SubtractiveEngine {
     this.waveformAnalyzer = new Tone.Waveform(1024);
     // 4096 bins (~5 Hz each) so low notes land on a sharp peak instead of a blocky 86 Hz-wide step.
     this.fftAnalyzer = new Tone.FFT({ size: 4096, smoothing: 0.6 });
-    this.recorder = new Tone.Recorder();
 
     this.voiceBus.connect(this.masterGain);
     this.masterGain.connect(this.limiter);
@@ -534,7 +534,6 @@ export class SubtractiveEngine {
     this.softClip.connect(Tone.getDestination());
     this.softClip.connect(this.waveformAnalyzer);
     this.softClip.connect(this.fftAnalyzer);
-    this.softClip.connect(this.recorder);
 
     // One LFO for the whole synth, so every note wobbles together (like most analog polysynths).
     this.lfo = new Tone.LFO({
@@ -892,12 +891,15 @@ export class SubtractiveEngine {
   // --- Audio Recording (Snippet) ---
   public async startRecording(): Promise<void> {
     await this.startAudioContext();
-    this.recorder.start();
+    if (!this.recorder) {
+      this.recorder = new Tone.Recorder();
+      this.softClip.connect(this.recorder);
+    }
+    await this.recorder.start();
   }
 
   public async stopRecording(): Promise<Blob> {
-    const recording = await this.recorder.stop();
-    return recording;
+    return this.recorder!.stop();
   }
 
   public getParams(): SynthParams {

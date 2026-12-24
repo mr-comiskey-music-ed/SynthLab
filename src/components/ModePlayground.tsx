@@ -52,6 +52,11 @@ export const ModePlayground: React.FC<ModePlaygroundProps> = ({
   const [recordingProgress, setRecordingProgress] = useState<number>(0);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
 
+  // Let go of the last recording's memory once a new one replaces it (or the student leaves).
+  useEffect(() => () => {
+    if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+  }, [recordedAudioUrl]);
+
   // Preset / Patch Code State
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [savedPresets, setSavedPresets] = useState<Preset[]>(INITIAL_PRESETS);

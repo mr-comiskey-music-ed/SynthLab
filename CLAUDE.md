@@ -30,8 +30,15 @@ themselves with sound.
 - Vite + React 19 + TypeScript, Tailwind 4, Tone.js for audio
   (`src/audio/synthEngine.ts`). The engine builds its voices on the
   first sound (first click or key), not on page load.
-- `npm run dev` (port 3000), `npm run build`, `npm run lint` (tsc only;
-  there are no tests).
+- `npm run dev` (port 3000), `npm run build`, `npm run lint` (tsc only).
+- `npm test` checks codes, grading, autosave, and the activities (`tests/`,
+  no extra packages). `npm run build` runs it first, so a failing test
+  keeps the new version from going live. Old codes in
+  `tests/fixtures/old-codes.json` must always open; never edit them. If a
+  grading rule changes on purpose, update the expected numbers too. Add
+  a test with every new grading rule, code field, or activity.
+- Learn and the synth guides share `LessonParts.tsx` (Try it box, mission
+  strip, step chips, Back / Reset / Next). Change it once, not per screen.
 - Content lives in `src/utils/`: `learnSteps.ts`, `presets.ts`
   (Playground presets, Patch Master, Synth Doctor, Ear Training),
   `briefs.ts`, `myPresets.ts`, `adventures.ts`, `soundtrap.ts`
@@ -65,6 +72,7 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   `c` and `q`). A revealed Patch Master patch can't raise its score.
 - Synth Doctor (`doctorCheck.ts`) accepts any setting change that truly fixes the complaint, not just the
   listed one, and says so ("That works!"). A patch that makes no sound is never a fix.
+- Sound Design briefs start from `LEARN_BASE` (EG Amount 0), so dark sounds like thunder are possible.
 - Adventure steps set their own starting sound (`start` in `adventures.ts`), so no step is already done.
 - Unfinished work stays put: each My Presets slot, brief and patch keeps its own draft when students change
   tabs (`questSession.ts`, memory only). Two open tabs merge their saves instead of overwriting each other.
@@ -153,6 +161,10 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   row under the header: a chip per assigned quest (n/m, ticked when done), then Turn In; "Next" goes to the
   next unfinished assigned quest (pulses once the current one is done), then Turn In. A link opens on its
   first assigned quest; unassigned quest tabs are faded. Coming back to Challenges reopens the last quest.
+- Unfinished work never counts against a grade (Miles' call, Dec 2026). Everywhere shows how much is done
+  ("3/10"), then the % on that work (— if nothing is). Ear Training is 50 for answering plus 50 for hearing it
+  right (`earPoints`; codes still carry 0 or 100, so older codes regrade the same way), one answer per question.
+- Turn In keeps the name and code across tabs (`useKept`, memory only, never stored).
 - When earlier work is restored (browser save or code), each task keeps its best score, Ear Training included
   (Miles' call, Dec 2026; `mergeTasks` in `autosave.ts`).
 - Batch paste (`batchGrading.ts`) reads codes inside links, brackets, quotes, bold, or wrapped over lines, and

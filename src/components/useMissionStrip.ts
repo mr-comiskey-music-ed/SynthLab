@@ -1,8 +1,11 @@
 import { RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-/** The header is sticky only on wider screens; on phones it scrolls away, so never go above 0. */
+/**
+ * Bottom of whatever is pinned to the top: the header, plus the assignment bar when there is one. Both are
+ * sticky only on wider screens; on phones they scroll away, so never go above 0.
+ */
 export const measureHeader = () =>
-  Math.max(0, Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0));
+  Math.max(0, ...[...document.querySelectorAll('header, [data-testid="assignment-bar"]')].map((el) => Math.round(el.getBoundingClientRect().bottom)));
 
 const FLIGHT_MS = 520;
 /** Scroll this much further back before the strip returns to the box, so it can't flicker at the edge. */

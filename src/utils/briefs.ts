@@ -102,7 +102,7 @@ export const SOUND_BRIEFS: SoundBrief[] = [
     listenFor: 'A deep, dark rumble with no clear pitch that slowly swells and dies away.',
     hints: [
       'Thunder is dark noise: keep only the lowest frequencies.',
-      'Noise up, VCOs down. Cutoff very low (80–250 Hz), Attack 0.3–1 s, Release 2 s or more. Some Resonance or a slow LFO on Cutoff makes it rumble.',
+      'Noise up, VCOs down. Cutoff very low (80–250 Hz) with EG Amount near 0 so it stays dark, Attack 0.3–1 s, Release 2 s or more. Some Resonance or a slow LFO on Cutoff makes it rumble.',
     ],
     phrase: 'swell',
   },
@@ -110,7 +110,6 @@ export const SOUND_BRIEFS: SoundBrief[] = [
 
 const BY_ID = new Map(SOUND_BRIEFS.map((b) => [b.id, b]));
 export const briefInfo = (id: string) => BY_ID.get(id);
-export const isBrief = (id: string) => BY_ID.has(id);
 
 const diffCount = (p: SynthParams, base: SynthParams) =>
   (Object.keys(base) as (keyof SynthParams)[]).filter((k) => k !== 'masterVolume' && p[k] !== base[k]).length;
@@ -187,6 +186,8 @@ export function briefTips(id: string, p: SynthParams): string[] {
       break;
     case 'br-thunder':
       if (p.filterCutoff > 600) t.push(`Distant thunder is dark. Your Cutoff (${hz(Math.round(p.filterCutoff))}) is too high: try 80 to 250 Hz.`);
+      else if (p.filterCutoff + (p.filterEnvAmount / 100) * 8000 > 1200)
+        t.push('Your Filter EG opens the filter on every note, so the rumble starts bright. Turn EG Amount (Filter section) down to about 0.');
       if (heardOsc(p) > 0.15) t.push('Thunder has no clear pitch, but your oscillators are still audible. Turn the VCOs down and use Noise.');
       if (noiseHeard(p) < 0.3) t.push('Thunder is a rumble of noise. Turn the Noise level up.');
       if (p.ampAttack < 0.2) t.push('Thunder builds. Slow the Amp Attack to 0.3 s or more and lengthen the Release.');

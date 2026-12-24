@@ -520,7 +520,13 @@ export const ModeChallenges: React.FC<ModeChallengesProps> = ({
               quest="A/B Ear Training"
               nextQuest={nextQuestFor('blind')}
               tone="cyan"
-              summary={`${blindCorrectCount} of ${blindAnsweredCount} correct. Your ears are getting sharp!`}
+              summary={`${blindCorrectCount} of ${blindAnsweredCount} correct. ${
+                blindCorrectCount >= blindAnsweredCount * 0.8
+                  ? 'Your ears are getting sharp!'
+                  : blindCorrectCount >= blindAnsweredCount * 0.5
+                  ? 'Good listening. Replay the ones you missed: the two tones stay here to compare.'
+                  : 'These are hard to hear at first. Replay the ones you missed and read what to listen for.'
+              }`}
               onGoToPlayground={onGoToPlayground}
               onGoToReport={onGoToReport}
             />

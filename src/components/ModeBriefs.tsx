@@ -5,7 +5,7 @@ import { SynthParams, BriefWork, SoundBrief } from '../types';
 import { SubtractiveEngine } from '../audio/synthEngine';
 import { SOUND_BRIEFS, changedSettingsCount, MIN_CHANGES_TO_SAVE, BRIEF_NOTE_MAX, briefTips } from '../utils/briefs';
 import { QuestComplete } from './QuestComplete';
-import { DEFAULT_SYNTH_PARAMS } from '../utils/presets';
+import { LEARN_BASE } from '../utils/learnSteps';
 import { stopPhrase } from '../utils/playback';
 import { PhraseButtons } from './PhraseButtons';
 import { PatchParamList } from './PatchParamList';
@@ -29,11 +29,12 @@ interface ModeBriefsProps {
 // Kept for this visit only (nothing is stored): hints opened and notes typed, per brief.
 const openedHints: Record<string, number> = {};
 const draftNotes: Record<string, string> = {};
-// Each brief starts from a blank patch. The patch a student was building is kept per brief (this visit
+// Each brief starts from Learn's plain patch: one saw, filter open, nothing moving, EG Amount at 0 (the Init
+// patch's 40% opened the filter on every note, which spoiled dark sounds like thunder). The patch a student was building is kept per brief (this visit
 // only), so going back to a brief picks up where they left off instead of losing their work.
 const briefDrafts: Record<string, SynthParams> = {};
 let currentBriefId: string | null = null;
-const startPatchFor = (id: string): SynthParams => ({ ...(briefDrafts[id] ?? DEFAULT_SYNTH_PARAMS) });
+const startPatchFor = (id: string): SynthParams => ({ ...(briefDrafts[id] ?? LEARN_BASE) });
 
 /**
  * Quest 4: Sound Design Briefs. Open-ended requests with no single right answer.
@@ -157,9 +158,9 @@ export const ModeBriefs: React.FC<ModeBriefsProps> = ({ engine, params, briefWor
             <PhraseButtons engine={engine} params={params} phrase={brief.phrase} accent="fuchsia" />
             <button
               type="button"
-              onClick={() => onLoadParams({ ...DEFAULT_SYNTH_PARAMS })}
+              onClick={() => onLoadParams({ ...LEARN_BASE })}
               className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs flex items-center gap-1.5 border border-white/10"
-              title="Start over from the plain Init patch"
+              title="Start over from a blank patch: one saw, filter open, nothing moving"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Start from scratch
             </button>
