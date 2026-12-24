@@ -98,8 +98,8 @@ Learn, then five challenges in this order: 1. A/B Ear Training,
   "So close!" when the fix control has covered 85%+ of the way from the
   broken value to the fix (`CLOSE_SHARE`; Cutoff is measured in octaves,
   Octave counts one step away). Patch Master says "So close!" at 70-79
-  (a match is 80+) and names the biggest gap left. Learn missions do not
-  have this yet.
+  (a match is 80+) and how many points are left; the check's listening
+  tips say where to look. Learn missions do not have this yet.
 - Checkmarks come from the app's `completedTasks`, not from the
   Challenges screen's own state, so they survive switching tabs and
   restoring a code: each quest tab shows a check (all done) or n/m, the
